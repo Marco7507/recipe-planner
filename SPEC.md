@@ -89,18 +89,29 @@ composition ──────────┴── infrastructure ────�
 
 ### 2.2 Enforcement — machine-checked, part of the build
 
-- **`eslint-plugin-boundaries`** configured with one element type per layer and
-  the allow-matrix from the table above. Violations are lint errors.
-- **`tests/architecture/layer-dependencies.test.ts`** walks every file under
-  `src/`, extracts import specifiers, and asserts:
-  - no file under `domain/` or `application/` imports `dexie`, `react`,
-    `react-dom`, `dexie-react-hooks`, or anything under `infrastructure/` or `ui/`;
-  - no file under `domain/` references the identifiers `Date.now`, `Math.random`,
-    `crypto.randomUUID`, `window`, `document`, `navigator`, `localStorage`;
-  - only `src/composition/**` and `src/main.tsx` import from `infrastructure/`.
+**`tests/architecture/layer-dependencies.test.ts` is the primary guarantee.**
+It walks every file under `src/`, resolves each relative import specifier to a
+layer, and asserts:
 
-  This test failing fails the build. It is the guarantee behind §2, and it must
-  be written **first**, before any feature code.
+- no file under `domain/` or `application/` imports **any** external package
+  (test files may import `vitest` and `fake-indexeddb`);
+- no file imports a layer its own layer is not allowed to see, per the matrix above;
+- only `src/composition/**` and `src/main.tsx` import from `infrastructure/`;
+- no file under `domain/` mentions `Date.now`, `Math.random`, `crypto.`,
+  `window.`, `document.`, `navigator.`, `localStorage`, `sessionStorage`,
+  `indexedDB` or `fetch(` — inject a port instead;
+- the scan found files at all, so the suite can never pass vacuously.
+
+This test failing fails the build. **It is already written and verified against
+deliberately planted violations** — do not weaken it. If a change makes it fail,
+the change is wrong, not the test.
+
+ESLint adds a second, narrower line of defence: `no-restricted-imports` bans
+`dexie`, `dexie-react-hooks`, `react`, `react-dom` and `react-router` by exact
+name in `domain/` and `application/`, and the Dexie packages in `ui/`. Path-based
+rules are deliberately **not** expressed in ESLint — glob matching against
+relative specifiers is unreliable, and `eslint-plugin-boundaries` was dropped for
+that reason. Paths are the architecture test's job.
 
 ---
 
@@ -220,16 +231,17 @@ tests/
 
 | Concern | Choice | Notes |
 |---|---|---|
-| Build | Vite 6 + TypeScript | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` |
+| Build | Vite 8 + TypeScript 6 | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `verbatimModuleSyntax` |
 | UI | React 19 | |
-| Routing | React Router 7, `createBrowserRouter` | |
+| Routing | React Router 8, `createBrowserRouter` | |
 | Styles | Tailwind CSS v4 | mobile-first, no component library |
 | Persistence | Dexie 4 — **infrastructure only** | `dexie-react-hooks` is **forbidden**, cf. §5.4 |
+| Styles runtime | `@tailwindcss/vite` 4 | |
 | PWA | `vite-plugin-pwa` (Workbox), `registerType: 'autoUpdate'` | |
-| Unit tests | Vitest | |
+| Unit tests | Vitest 5 (config in `vite.config.ts` via `vitest/config`) | |
 | IndexedDB in tests | `fake-indexeddb` | for Dexie contract tests |
 | E2E | Playwright, mobile viewport | |
-| Lint | ESLint + `eslint-plugin-boundaries` + Prettier | |
+| Lint | ESLint 10 (flat config) + Prettier | package bans only, cf. §2.2 |
 | Hosting | static (Cloudflare Pages / Vercel / Netlify) | |
 
 ---
@@ -915,8 +927,9 @@ absent and present.
 
 ### 11.7 Build exit criteria
 
-`npm run typecheck && npm run lint && npm run test && npm run test:e2e && npm run build`
-must pass in full. No skipped tests. No `any` without a comment justifying it.
+`npm run verify` (typecheck → lint → test → build) plus `npm run test:e2e` must
+pass in full. No skipped tests. No `any` without a comment justifying it.
+**Never commit with `verify` red.**
 
 ---
 
