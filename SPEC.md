@@ -84,8 +84,8 @@ composition ──────────┴── infrastructure ────�
    container via React context.
 4. Time, randomness and identity are **injected ports** (`Clock`, `RandomSource`,
    `IdGenerator`). This is what makes the business logic deterministically testable.
-5. Every port has **at least two implementations** (in-memory and real). An
-   abstraction with one implementation is not an abstraction.
+5. A port exists to mark a **boundary that will realistically move**, not to
+   satisfy a pattern. See §2.3.
 
 ### 2.2 Enforcement — machine-checked, part of the build
 
@@ -113,6 +113,41 @@ rules are deliberately **not** expressed in ESLint — glob matching against
 relative specifiers is unreliable, and `eslint-plugin-boundaries` was dropped for
 that reason. Paths are the architecture test's job.
 
+### 2.3 Proportionality — what this architecture deliberately does NOT do
+
+This is a single-user personal app, not an enterprise system. The layering above
+exists for **one concrete reason**: replacing local persistence with an
+authenticated synced backend must not touch the domain or the UI. Anything that
+does not serve that goal, or does not make the business logic testable, is
+ceremony and is deliberately omitted:
+
+| Omitted | Why |
+|---|---|
+| In-memory duplicates of every repository | Dexie on `fake-indexeddb` is already fast and deterministic. A second implementation would be redundant test scaffolding, not an extra guarantee. |
+| Separate persistence record types plus mappers | Domain entities are already plain, immutable, structured-cloneable data. The mapping would be the identity function, and its round-trip tests would assert nothing. Entities are stored as-is (§6.4). |
+| One file per use case | Around 25 one-function files for operations that mostly load an aggregate, change it and save it. They are grouped into ~6 cohesive services instead (§6.2). |
+| Branded id types | `type RecipeId = string` reads the same and costs no casts at every boundary. |
+| A separate read-model layer | Folded into the application services that already own the data. |
+| Ports for image compression and file download | Browser-only concerns with no second implementation in sight and nothing to swap. Plain modules. |
+| A DI framework or container library | The container is one function returning one object literal (§6.3). |
+
+**The rule to apply when in doubt:** if an indirection does not make the domain
+purer, the tests more deterministic, or the persistence swap smaller, do not add
+it. Prefer the version with fewer files.
+
+What is kept, because each of these earns its place:
+
+- a pure, exhaustively tested `domain/`;
+- repository **ports** — the actual swap point;
+- the `Subscribable` contract, so reactivity does not tie the UI to Dexie (§5.4);
+- injected `Clock`, `RandomSource` and `IdGenerator`, which is what makes the
+  generator and the statistics deterministically testable;
+- `updatedAt` and `deletedAt` on every aggregate root — the one thing that
+  cannot be retrofitted once a sync layer exists;
+- the architecture test (§2.2), which is cheap and machine-checked;
+- adapter test suites written as reusable factories (§11.3), so a future adapter
+  inherits its acceptance criteria at no cost today.
+
 ---
 
 ## 3. Directory layout
@@ -129,7 +164,7 @@ src/
       cook-log.ts
       app-settings.ts
       tag.ts                    # tag vocabulary + parsing helpers
-      identifiers.ts            # branded id types
+      identifiers.ts            # plain string aliases, not branded types (§2.3)
     units/
       convert.ts                # toBaseUnit, family lookup, addQuantities
       normalize.ts              # 1200 g -> { value: 1.2, unit: 'kg' }  (locale-free)
@@ -145,57 +180,28 @@ src/
       random.ts                 # RandomSource interface + mulberry32 factory (pure)
     errors.ts
   application/
-    ports/
-      clock.ts
-      id-generator.ts
-      subscribable.ts
-      recipe-repository.ts
+    ports.ts                    # every port interface, one file, cf. §6.1
+    reactive.ts                 # Subscribable helpers + combineLatest, tested
+    services/                   # ~6 cohesive services, cf. §6.2
+      shopping-list-service.ts
+      recipe-service.ts
+      catalog-service.ts
+      import-service.ts
+      statistics-service.ts
+      backup-service.ts
+  infrastructure/
+    dexie/
+      database.ts               # Dexie subclass, schema versions
+      recipe-repository.ts      # stores domain entities as-is, cf. §6.4
       ingredient-repository.ts
       shopping-list-repository.ts
       cook-log-repository.ts
       settings-repository.ts
       photo-store.ts
-      document-fetcher.ts
-      image-processor.ts
-      backup-gateway.ts
-    reactive/
-      combine.ts                # combineLatest over Subscribable, ~40 lines, tested
-    use-cases/                  # one file per use case, cf. §6
-    read-models/
-      shopping-list-read-model.ts
-      recipe-catalog-read-model.ts
-      statistics-read-model.ts
-  infrastructure/
-    persistence/
-      dexie/
-        database.ts             # Dexie subclass, schema versions
-        records.ts              # persisted record shapes (NOT domain types)
-        mappers.ts              # record <-> domain, both directions, tested
-        dexie-recipe-repository.ts
-        dexie-ingredient-repository.ts
-        dexie-shopping-list-repository.ts
-        dexie-cook-log-repository.ts
-        dexie-settings-repository.ts
-        dexie-photo-store.ts
-      memory/
-        in-memory-recipe-repository.ts
-        in-memory-ingredient-repository.ts
-        in-memory-shopping-list-repository.ts
-        in-memory-cook-log-repository.ts
-        in-memory-settings-repository.ts
-        in-memory-photo-store.ts
-    media/
-      canvas-image-processor.ts
-    http/
-      proxy-document-fetcher.ts
-    system/
-      system-clock.ts
-      crypto-id-generator.ts
-      web-crypto-random-source.ts
-    backup/
-      download-backup-gateway.ts
-    seed/
-      seed-database.ts
+    system.ts                   # SystemClock, CryptoIdGenerator, WebCryptoRandomSource
+    proxy-document-fetcher.ts
+    image-compression.ts        # canvas; called from ui/, not a port
+    seed-database.ts
   composition/
     container.ts                # buildContainer(): Container
     container-context.tsx       # provider + typed hooks
@@ -220,7 +226,7 @@ worker/                         # import proxy, NOT deployed by the build
   wrangler.toml
 tests/
   architecture/
-  contract/                     # shared port contract suites, cf. §11.3
+  repositories/                 # reusable adapter suites, cf. §11.3
   fixtures/
   e2e/
 ```
@@ -279,6 +285,11 @@ results. Quantities are summed within a family and listed side by side otherwise
 ### 5.2 Entities
 
 Every aggregate root carries `updatedAt` and an optional `deletedAt`.
+
+Id types are **plain aliases** — `export type RecipeId = string` — not branded
+types. Branding would buy compile-time protection against mixing ids, at the
+cost of a cast at every literal and every boundary. On a project this size the
+alias reads the same and stays out of the way (§2.3).
 
 ```ts
 export interface Ingredient {
@@ -606,7 +617,7 @@ Period selector: 3 months / 12 months / all time. Outputs:
 
 ## 6. Ports and use cases
 
-### 6.1 Port interfaces (`application/ports/`)
+### 6.1 Port interfaces (`application/ports.ts`)
 
 ```ts
 export interface Clock { now(): number }
@@ -640,37 +651,73 @@ export interface DocumentFetcher {
   fetchHtml(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }>
 }
 
-export interface ImageProcessor {
-  compress(file: Blob, options: { maxWidth: number; quality: number }): Promise<Blob>
-}
-
-export interface BackupGateway {
-  export(payload: string, filename: string): Promise<void>
-  read(file: File): Promise<string>
+export interface RandomSource {
+  next(): number
 }
 ```
 
 `IngredientRepository`, `CookLogRepository` and `SettingsRepository` follow the
-same shape. **No port exposes a transaction, a query builder, or anything
-resembling a Dexie or SQL concept.** Method names state intent.
+same shape. All of them live in this **single file** — they are interfaces, they
+are read together, and splitting eleven of them across eleven files buys nothing.
 
-### 6.2 Use cases (`application/use-cases/`)
+**No port exposes a transaction, a query builder, or anything resembling a Dexie
+or SQL concept.** Method names state intent.
 
-One file, one exported function, dependencies passed explicitly:
+Image compression and file download are deliberately **not** ports (§2.3): they
+are browser-only concerns with nothing to swap. `infrastructure/image-compression.ts`
+is called straight from the recipe edit screen, and the backup download is a few
+lines in the UI acting on the JSON string that `backup-service.ts` produces.
 
-`addRecipeToList` · `removeRecipeFromList` · `changeEntryServings` ·
-`addFreeItem` · `removeFreeItem` · `toggleLineChecked` · `dismissQuantityBadge` ·
-`completeShopping` · `generateMeals` · `commitGeneratedMeals` ·
-`importRecipeFromUrl` · `importRecipeFromHtml` · `saveRecipe` · `deleteRecipe` ·
-`parseIngredientText` · `resolveOrCreateIngredients` · `saveIngredient` ·
-`deleteIngredient` · `confirmIngredientAisle` · `logCooking` · `rateCooking` ·
-`restoreArchivedList` · `exportBackup` · `importBackup` · `findCookableRecipes` ·
-`reorderAisles` · `updateSettings`
+### 6.2 Application services (`application/services/`)
+
+Six services grouped by the aggregate they own, rather than one file per
+operation (§2.3). Each is a factory taking its ports explicitly and returning an
+object of methods — no classes, no decorators, no container magic:
+
+```ts
+export function createShoppingListService(deps: {
+  lists: ShoppingListRepository
+  recipes: RecipeRepository
+  ingredients: IngredientRepository
+  settings: SettingsRepository
+  clock: Clock
+  ids: IdGenerator
+}) { /* ... */ }
+```
+
+| Service | Owns |
+|---|---|
+| `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists` |
+| `recipe-service` | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes` |
+| `catalog-service` | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `reorderAisles`, `updateSettings` |
+| `import-service` | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing |
+| `statistics-service` | `observeStatistics(period)` |
+| `backup-service` | `exportToJson`, `importFromJson` |
 
 `completeShopping` archives the active list (`status`, `closedAt`), creates a
 fresh active one, and optionally writes cook logs for the selected recipes.
 
-### 6.3 Composition root
+The read models of §5.5 and §5.10 are exposed as `observe*` methods on the
+service that owns the data, composed with `combineLatest` from
+`application/reactive.ts`. There is no separate read-model layer.
+
+### 6.3 Persistence shape — entities stored as-is
+
+Dexie stores domain entities **directly**, with no intermediate record type and
+no mapper (§2.3). The entities are plain immutable objects of primitives, arrays
+and nested plain objects, which is exactly what IndexedDB's structured clone
+accepts. Photos are the one exception and live in their own table as `Blob`s.
+
+Two consequences to respect:
+
+- **Never put a class instance, a `Map`, a `Set` or a `Date` in an entity.**
+  Timestamps are `number` (epoch milliseconds) throughout, which is why every
+  entity in §5.2 uses `number` and not `Date`.
+- If a future backend needs a different wire shape, the mapping appears **then**,
+  inside that adapter, where it belongs. It is not needed now and writing it now
+  would only add identity functions and vacuous round-trip tests.
+
+### 6.4 Composition root
 
 `composition/container.ts` exports `buildContainer(overrides?): Container`, the
 single place where concrete adapters are instantiated. `container-context.tsx`
@@ -885,37 +932,39 @@ form of the whole architecture requirement; it must exist before feature code.
 - **reactive/combine** — emission order; late subscriber; unsubscribe cleanup;
   error propagation.
 
-### 11.3 Port contract tests — the swappability proof
+### 11.3 Repository tests — written as reusable suites
 
-For each repository port, `tests/contract/<port>.contract.ts` exports a suite
-factory, run against **both** implementations:
+For each repository port, `tests/repositories/<name>.suite.ts` exports a suite
+**factory** rather than a flat set of tests:
 
 ```ts
-describeRecipeRepositoryContract('InMemoryRecipeRepository', () => new InMemoryRecipeRepository())
-describeRecipeRepositoryContract('DexieRecipeRepository',    () => new DexieRecipeRepository(freshTestDatabase()))
+export function describeRecipeRepository(
+  name: string,
+  createRepository: () => Promise<RecipeRepository>,
+) { /* describe(name, ...) */ }
+
+// tests/repositories/dexie.test.ts
+describeRecipeRepository('DexieRecipeRepository', () => createTestDatabase().then(...))
 ```
 
-Dexie runs on `fake-indexeddb`. Each suite covers: save then read back
-identically; `findById` on a missing id; soft delete removed from reads;
-`observe*` emits an initial value then emits again on write; unsubscribe stops
-emissions; aggregate persisted whole (mutating a nested array is not lost).
+Today there is exactly **one** implementation to run them against — Dexie on
+`fake-indexeddb`, which is already fast and deterministic. The factory shape
+costs a handful of extra lines and means a future remote adapter inherits its
+acceptance criteria for free. Writing a second, in-memory implementation today
+would be redundant scaffolding, not an extra guarantee (§2.3).
 
-This is what actually guarantees the repository can be replaced. **A port
-without a passing contract suite on two implementations is not done.**
+Each suite covers: save then read back identically; `findById` on a missing id;
+soft-deleted records absent from reads; `observe*` emitting an initial value and
+emitting again on write; unsubscribe stopping emissions; and the aggregate
+persisted whole, so a change to a nested array is not lost.
 
-### 11.4 Use-case tests
+### 11.4 Application service tests
 
-Every use case tested against in-memory adapters with a `FixedClock`, a
-`SequentialIdGenerator` and a seeded `RandomSource`. Fully deterministic; no
-Dexie, no DOM.
+Every service method is tested against the Dexie adapters on `fake-indexeddb`,
+with a `FixedClock`, a `SequentialIdGenerator` and a seeded `RandomSource`.
+Fully deterministic, no DOM, and each test gets a fresh database.
 
-### 11.5 Mapper tests
-
-`infrastructure/persistence/dexie/mappers.ts` round-trip: domain → record →
-domain returns a deep-equal value, for every entity, including optional fields
-absent and present.
-
-### 11.6 E2E (Playwright, mobile viewport)
+### 11.5 E2E (Playwright, mobile viewport)
 
 1. Create a recipe → add it at 3 servings → check the aggregated quantities →
    tick a line → complete shopping → it appears in history and the selection
@@ -925,7 +974,7 @@ absent and present.
 3. Quick-add `2 kg pommes de terre` then `papier toilette` → both land in the
    correct aisles.
 
-### 11.7 Build exit criteria
+### 11.6 Build exit criteria
 
 `npm run verify` (typecheck → lint → test → build) plus `npm run test:e2e` must
 pass in full. No skipped tests. No `any` without a comment justifying it.
@@ -937,16 +986,18 @@ pass in full. No skipped tests. No `any` without a comment justifying it.
 
 When authentication and cross-device sync are added later, the change set is:
 
-1. new adapters under `infrastructure/persistence/remote/` implementing the
-   **same** ports, backed by a local cache plus a sync engine;
-2. the existing contract suites run against them unchanged — they are the
-   acceptance criteria, already written;
-3. `composition/container.ts` picks the adapter set;
-4. auth screens added under `ui/`, plus an `AuthGateway` port.
+1. new adapters under `infrastructure/remote/` implementing the **same** ports
+   in `application/ports.ts`, backed by a local cache plus a sync engine;
+2. the repository suites of §11.3 are pointed at them — they are the acceptance
+   criteria, already written, which is the whole reason they are factories;
+3. `composition/container.ts` picks the adapter set — one object literal;
+4. auth screens added under `ui/`, plus an `AuthGateway` port;
+5. if the backend wants a different wire shape, a mapper appears inside that
+   adapter — the only place it was ever needed.
 
-`domain/` and `application/use-cases/` are untouched. `updatedAt` and
-`deletedAt` on every aggregate root, plus whole-aggregate persistence, already
-give last-write-wins sync the granularity and tombstones it needs.
+`domain/` and `application/services/` are untouched. `updatedAt` and `deletedAt`
+on every aggregate root, plus whole-aggregate persistence, already give
+last-write-wins sync the granularity and the tombstones it needs.
 
 ---
 
@@ -956,6 +1007,9 @@ give last-write-wins sync the granularity and tombstones it needs.
   `camelCase`, unions of string literals `'kebab-case'`.
 - Prefer `type`/`interface` over classes in `domain/`. Entities are immutable
   `readonly` data; state changes are functions returning new values.
+- No classes in `application/` either: a service is a factory function returning
+  an object of methods, and adapters are factory functions too. Dexie adapters
+  may hold the `Dexie` instance in a closure.
 - No barrel `index.ts` re-export files — they defeat the boundary lint rules.
 - Tests sit next to the code as `*.test.ts`, except architecture, contract,
   fixture and E2E suites which live under `tests/`.
