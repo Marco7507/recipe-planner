@@ -30,7 +30,7 @@ Never commit with `verify` red.
       including the exact relaxation order.
 - [x] 8. `domain/services/parse-recipe-document.ts` + 4 HTML fixtures in `tests/fixtures/` — §5.8.
 - [x] 9. `domain/services/find-cookable-recipes.ts` — §5.9.
-- [ ] 10. `domain/services/compute-statistics.ts` — §5.10, the six outputs.
+- [x] 10. `domain/services/compute-statistics.ts` — §5.10, the six outputs.
 
 ## Application (SPEC §6)
 
