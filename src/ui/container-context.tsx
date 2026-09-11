@@ -1,19 +1,19 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import type { Container } from './container'
+import type { AppServices } from '../application/app-services'
 
 /**
  * How the UI reaches the services without ever importing an adapter (§2.1).
  */
 
-const ContainerContext = createContext<Container | null>(null)
+const ContainerContext = createContext<AppServices | null>(null)
 
-export function ContainerProvider(props: { container: Container; children: ReactNode }) {
+export function ContainerProvider(props: { container: AppServices; children: ReactNode }) {
   return (
     <ContainerContext.Provider value={props.container}>{props.children}</ContainerContext.Provider>
   )
 }
 
-export function useContainer(): Container {
+export function useContainer(): AppServices {
   const container = useContext(ContainerContext)
   if (!container) throw new Error('useContainer must be used inside a ContainerProvider')
   return container

@@ -1,16 +1,11 @@
-import type { Clock, IdGenerator, PhotoStore, RandomSource } from '../application/ports'
-import { createBackupService, type BackupService } from '../application/services/backup-service'
-import { createCatalogService, type CatalogService } from '../application/services/catalog-service'
-import { createImportService, type ImportService } from '../application/services/import-service'
-import { createRecipeService, type RecipeService } from '../application/services/recipe-service'
-import {
-  createShoppingListService,
-  type ShoppingListService,
-} from '../application/services/shopping-list-service'
-import {
-  createStatisticsService,
-  type StatisticsService,
-} from '../application/services/statistics-service'
+import type { AppServices } from '../application/app-services'
+import type { Clock, IdGenerator, RandomSource } from '../application/ports'
+import { createBackupService } from '../application/services/backup-service'
+import { createCatalogService } from '../application/services/catalog-service'
+import { createImportService } from '../application/services/import-service'
+import { createRecipeService } from '../application/services/recipe-service'
+import { createShoppingListService } from '../application/services/shopping-list-service'
+import { createStatisticsService } from '../application/services/statistics-service'
 import { createDexieCookLogRepository } from '../infrastructure/dexie/cook-log-repository'
 import { RecipePlannerDatabase } from '../infrastructure/dexie/database'
 import { createDexieIngredientRepository } from '../infrastructure/dexie/ingredient-repository'
@@ -34,18 +29,7 @@ import {
  * framework would be ceremony (§2.3).
  */
 
-export interface Container {
-  readonly shoppingList: ShoppingListService
-  readonly recipeBook: RecipeService
-  readonly catalog: CatalogService
-  readonly imports: ImportService
-  readonly statistics: StatisticsService
-  readonly backup: BackupService
-  readonly photos: PhotoStore
-  /** Not a port (§2.3): a browser-only concern the UI calls through here. */
-  readonly compressImage: typeof compressImage
-  readonly clock: Clock
-  readonly ids: IdGenerator
+export interface Container extends AppServices {
   /** Housekeeping to run once the app is up. */
   startup(): Promise<void>
 }
@@ -115,7 +99,6 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     photos,
     compressImage,
     clock,
-    ids,
 
     async startup(): Promise<void> {
       // Ask the browser to keep the data: IndexedDB is the only copy there is.

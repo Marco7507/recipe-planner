@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import './ui/styles.css'
 import { buildContainer } from './composition/container'
-import { ContainerProvider } from './composition/container-context'
+import { ContainerProvider } from './ui/container-context'
+import { ToastProvider } from './ui/components/toast'
 import { App } from './ui/app'
 
 /**
@@ -16,6 +17,8 @@ void container.startup()
 
 createRoot(root).render(
   <ContainerProvider container={container}>
-    <App />
+    <ToastProvider>
+      <App />
+    </ToastProvider>
   </ContainerProvider>,
 )
