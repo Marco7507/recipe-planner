@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { CookLog } from '../model/cook-log'
 import type { Recipe } from '../model/recipe'
-import type { Tag } from '../model/tag'
+import { Tag } from '../model/tag'
 import {
   DEFAULT_EXCLUDE_SELECTED_WITHIN_DAYS,
   DEFAULT_MAX_PER_FAMILY,
   generateMealSelection,
+  RelaxedConstraint,
+  Weighting,
   type GenerateMealSelectionInput,
 } from './generate-meal-selection'
 import { mulberry32 } from './random'
@@ -28,14 +30,14 @@ const recipe = (id: string, over: Partial<Recipe> = {}): Recipe => ({
 
 /** Twelve dishes, two per family tag, so diversity is genuinely testable. */
 const CATALOGUE: readonly Recipe[] = [
-  recipe('pasta-1', { tags: ['family:pasta', 'diet:vegetarian'], durationMinutes: 20 }),
-  recipe('pasta-2', { tags: ['family:pasta', 'diet:meat'], durationMinutes: 40 }),
-  recipe('rice-1', { tags: ['family:rice', 'diet:vegan'], durationMinutes: 25 }),
-  recipe('rice-2', { tags: ['family:rice', 'diet:fish'], durationMinutes: 50 }),
-  recipe('soup-1', { tags: ['family:soup', 'diet:vegetarian'], durationMinutes: 30 }),
-  recipe('soup-2', { tags: ['family:soup', 'diet:vegan'], durationMinutes: 60 }),
-  recipe('oven-1', { tags: ['family:oven', 'diet:meat'], durationMinutes: 75 }),
-  recipe('oven-2', { tags: ['family:oven', 'diet:vegetarian'], durationMinutes: 90 }),
+  recipe('pasta-1', { tags: [Tag.FamilyPasta, Tag.DietVegetarian], durationMinutes: 20 }),
+  recipe('pasta-2', { tags: [Tag.FamilyPasta, Tag.DietMeat], durationMinutes: 40 }),
+  recipe('rice-1', { tags: [Tag.FamilyRice, Tag.DietVegan], durationMinutes: 25 }),
+  recipe('rice-2', { tags: [Tag.FamilyRice, Tag.DietFish], durationMinutes: 50 }),
+  recipe('soup-1', { tags: [Tag.FamilySoup, Tag.DietVegetarian], durationMinutes: 30 }),
+  recipe('soup-2', { tags: [Tag.FamilySoup, Tag.DietVegan], durationMinutes: 60 }),
+  recipe('oven-1', { tags: [Tag.FamilyOven, Tag.DietMeat], durationMinutes: 75 }),
+  recipe('oven-2', { tags: [Tag.FamilyOven, Tag.DietVegetarian], durationMinutes: 90 }),
 ]
 
 const generate = (over: Partial<GenerateMealSelectionInput> = {}) =>
@@ -47,7 +49,7 @@ const generate = (over: Partial<GenerateMealSelectionInput> = {}) =>
     filters: {},
     excludeSelectedWithinDays: DEFAULT_EXCLUDE_SELECTED_WITHIN_DAYS,
     maxPerFamily: DEFAULT_MAX_PER_FAMILY,
-    weighting: 'fair-rotation',
+    weighting: Weighting.FairRotation,
     lockedRecipeIds: [],
     now: NOW,
     random: mulberry32(1),
@@ -93,7 +95,7 @@ describe('generateMealSelection — counts', () => {
 
 describe('generateMealSelection — filters', () => {
   it('keeps only recipes matching the tag filter', () => {
-    const tags: readonly Tag[] = ['diet:vegetarian', 'diet:vegan']
+    const tags: readonly Tag[] = [Tag.DietVegetarian, Tag.DietVegan]
     const result = generate({ count: 3, filters: { tags } })
     expect(result.picked.every((item) => tags.some((tag) => item.tags.includes(tag)))).toBe(true)
     expect(result.relaxedConstraints).toEqual([])
@@ -105,10 +107,10 @@ describe('generateMealSelection — filters', () => {
   })
 
   it('lets a recipe with no stated duration through a duration filter', () => {
-    const unknown = recipe('mystery', { tags: ['family:pan'] })
+    const unknown = recipe('mystery', { tags: [Tag.FamilyPan] })
     const result = generate({
       count: 1,
-      candidates: [unknown, recipe('slow', { durationMinutes: 300, tags: ['family:oven'] })],
+      candidates: [unknown, recipe('slow', { durationMinutes: 300, tags: [Tag.FamilyOven] })],
       filters: { maxDurationMinutes: 30 },
     })
     expect(ids(result.picked)).toEqual(['mystery'])
@@ -193,13 +195,16 @@ describe('generateMealSelection — relaxation order', () => {
       maxPerFamily: 2,
       recentSelections: CATALOGUE.slice(0, 2).map((item) => ({ recipeId: item.id, at: NOW })),
     })
-    expect(result.relaxedConstraints).toEqual(['recent-selection'])
+    expect(result.relaxedConstraints).toEqual([RelaxedConstraint.RecentSelection])
     expect(result.shortfall).toBe(0)
   })
 
   it('relaxes family diversity second', () => {
     const result = generate({ count: 2, candidates: CATALOGUE.slice(0, 2) })
-    expect(result.relaxedConstraints).toEqual(['recent-selection', 'family-diversity'])
+    expect(result.relaxedConstraints).toEqual([
+      RelaxedConstraint.RecentSelection,
+      RelaxedConstraint.FamilyDiversity,
+    ])
     expect(ids(result.picked).sort()).toEqual(['pasta-1', 'pasta-2'])
   })
 
@@ -210,23 +215,23 @@ describe('generateMealSelection — relaxation order', () => {
       maxPerFamily: 99,
     })
     expect(result.relaxedConstraints).toEqual([
-      'recent-selection',
-      'family-diversity',
-      'max-duration',
+      RelaxedConstraint.RecentSelection,
+      RelaxedConstraint.FamilyDiversity,
+      RelaxedConstraint.MaxDuration,
     ])
   })
 
   it('relaxes the tag filter last, because it is the most intentional', () => {
     const result = generate({
       count: 3,
-      filters: { tags: ['diet:fish'] },
+      filters: { tags: [Tag.DietFish] },
       maxPerFamily: 99,
     })
     expect(result.relaxedConstraints).toEqual([
-      'recent-selection',
-      'family-diversity',
-      'max-duration',
-      'tags',
+      RelaxedConstraint.RecentSelection,
+      RelaxedConstraint.FamilyDiversity,
+      RelaxedConstraint.MaxDuration,
+      RelaxedConstraint.Tags,
     ])
     expect(result.picked).toHaveLength(3)
     expect(ids(result.picked)[0]).toBe('rice-2')
@@ -239,7 +244,7 @@ describe('generateMealSelection — relaxation order', () => {
   })
 
   it('reports no relaxation when relaxing bought nothing', () => {
-    const result = generate({ count: 3, candidates: [], filters: { tags: ['diet:fish'] } })
+    const result = generate({ count: 3, candidates: [], filters: { tags: [Tag.DietFish] } })
     expect(result.relaxedConstraints).toEqual([])
   })
 })
@@ -261,7 +266,7 @@ describe('generateMealSelection — weighting', () => {
       recipeId: item.id,
       at: NOW - (index === 0 ? 400 : 25) * DAY,
     }))
-    const counts = runMany({ weighting: 'fair-rotation', recentSelections })
+    const counts = runMany({ weighting: Weighting.FairRotation, recentSelections })
     expect(counts.get('pasta-1') ?? 0).toBeGreaterThan((counts.get('pasta-2') ?? 0) * 2)
   })
 
@@ -270,7 +275,7 @@ describe('generateMealSelection — weighting', () => {
       recipeId: item.id,
       at: NOW - 30 * DAY,
     }))
-    const counts = runMany({ weighting: 'fair-rotation', recentSelections })
+    const counts = runMany({ weighting: Weighting.FairRotation, recentSelections })
     expect(counts.get('pasta-1') ?? 0).toBeGreaterThan((counts.get('pasta-2') ?? 0) * 2)
   })
 
@@ -286,12 +291,12 @@ describe('generateMealSelection — weighting', () => {
       })),
       { recipeId: 'pasta-2', at: NOW - 60 * DAY },
     ]
-    const counts = runMany({ weighting: 'favorites', cookLogs, recentSelections })
+    const counts = runMany({ weighting: Weighting.Favorites, cookLogs, recentSelections })
     expect(counts.get('pasta-1') ?? 0).toBeGreaterThan(counts.get('pasta-2') ?? 0)
   })
 
   it('uniform gives every dish a turn', () => {
-    const counts = runMany({ weighting: 'uniform' })
+    const counts = runMany({ weighting: Weighting.Uniform })
     expect(counts.size).toBe(CATALOGUE.length)
   })
 })

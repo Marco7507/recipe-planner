@@ -1,5 +1,5 @@
 import type { Ingredient } from '../model/ingredient'
-import type { Unit } from '../model/unit'
+import { Unit } from '../model/unit'
 import { foldText, matchKey, singularizeWord } from '../text'
 
 /**
@@ -62,47 +62,47 @@ const VULGAR_FRACTIONS: Readonly<Record<string, number>> = {
 
 /** French spellings, folded, mapped to the English unit codes of §5.1. */
 const UNIT_WORDS: readonly (readonly [string, Unit])[] = [
-  ['g', 'g'],
-  ['gr', 'g'],
-  ['gramme', 'g'],
-  ['kg', 'kg'],
-  ['kilo', 'kg'],
-  ['kilogramme', 'kg'],
-  ['ml', 'ml'],
-  ['millilitre', 'ml'],
-  ['cl', 'cl'],
-  ['centilitre', 'cl'],
-  ['dl', 'dl'],
-  ['decilitre', 'dl'],
-  ['l', 'l'],
-  ['litre', 'l'],
-  ['cuillere a soupe', 'tbsp'],
-  ['cuillere a soupe rase', 'tbsp'],
-  ['c a s', 'tbsp'],
-  ['cas', 'tbsp'],
-  ['cs', 'tbsp'],
-  ['cuillere a cafe', 'tsp'],
-  ['petite cuillere', 'tsp'],
-  ['c a c', 'tsp'],
-  ['cac', 'tsp'],
-  ['cc', 'tsp'],
-  ['pincee', 'pinch'],
-  ['gousse', 'clove'],
-  ['botte', 'bunch'],
-  ['bouquet', 'bunch'],
-  ['tranche', 'slice'],
-  ['boite', 'can'],
-  ['conserve', 'can'],
-  ['brique', 'can'],
-  ['paquet', 'packet'],
-  ['sachet', 'packet'],
-  ['pot', 'packet'],
-  ['brin', 'sprig'],
-  ['branche', 'sprig'],
-  ['feuille', 'leaf'],
-  ['tete', 'head'],
-  ['piece', 'piece'],
-  ['unite', 'piece'],
+  ['g', Unit.Gram],
+  ['gr', Unit.Gram],
+  ['gramme', Unit.Gram],
+  ['kg', Unit.Kilogram],
+  ['kilo', Unit.Kilogram],
+  ['kilogramme', Unit.Kilogram],
+  ['ml', Unit.Millilitre],
+  ['millilitre', Unit.Millilitre],
+  ['cl', Unit.Centilitre],
+  ['centilitre', Unit.Centilitre],
+  ['dl', Unit.Decilitre],
+  ['decilitre', Unit.Decilitre],
+  ['l', Unit.Litre],
+  ['litre', Unit.Litre],
+  ['cuillere a soupe', Unit.Tablespoon],
+  ['cuillere a soupe rase', Unit.Tablespoon],
+  ['c a s', Unit.Tablespoon],
+  ['cas', Unit.Tablespoon],
+  ['cs', Unit.Tablespoon],
+  ['cuillere a cafe', Unit.Teaspoon],
+  ['petite cuillere', Unit.Teaspoon],
+  ['c a c', Unit.Teaspoon],
+  ['cac', Unit.Teaspoon],
+  ['cc', Unit.Teaspoon],
+  ['pincee', Unit.Pinch],
+  ['gousse', Unit.Clove],
+  ['botte', Unit.Bunch],
+  ['bouquet', Unit.Bunch],
+  ['tranche', Unit.Slice],
+  ['boite', Unit.Can],
+  ['conserve', Unit.Can],
+  ['brique', Unit.Can],
+  ['paquet', Unit.Packet],
+  ['sachet', Unit.Packet],
+  ['pot', Unit.Packet],
+  ['brin', Unit.Sprig],
+  ['branche', Unit.Sprig],
+  ['feuille', Unit.Leaf],
+  ['tete', Unit.Head],
+  ['piece', Unit.Piece],
+  ['unite', Unit.Piece],
 ]
 
 /** Stripped between a unit and the name it introduces. */
@@ -285,7 +285,7 @@ export function parseQuickAdd(
 
   // An explicit unit always wins; the catalogue only suggests one (§14.3).
   if (quantity !== null && unit === null) {
-    unit = ingredient?.defaultUnit ?? 'piece'
+    unit = ingredient?.defaultUnit ?? Unit.Piece
   }
 
   return { quantity, unit, name, ingredient, isVague }

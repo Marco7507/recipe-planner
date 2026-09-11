@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Recipe } from '../../domain/model/recipe'
-import type { RelaxedConstraint, Weighting } from '../../domain/services/generate-meal-selection'
+import { Weighting, type RelaxedConstraint } from '../../domain/services/generate-meal-selection'
 import { FAMILY_TAGS, DIET_TAGS, OCCASION_TAGS, type Tag } from '../../domain/model/tag'
 import { useRecipeService } from '../container-context'
 import { formatDuration } from '../format/date'
@@ -19,9 +19,9 @@ interface Slot {
 
 const DURATIONS = [30, 45, 60] as const
 const WEIGHTINGS: readonly (readonly [Weighting, string])[] = [
-  ['fair-rotation', fr.generate.weightingFair],
-  ['favorites', fr.generate.weightingFavorites],
-  ['uniform', fr.generate.weightingUniform],
+  [Weighting.FairRotation, fr.generate.weightingFair],
+  [Weighting.Favorites, fr.generate.weightingFavorites],
+  [Weighting.Uniform, fr.generate.weightingUniform],
 ]
 const FILTER_TAGS: readonly Tag[] = [...DIET_TAGS, ...OCCASION_TAGS, ...FAMILY_TAGS]
 
@@ -31,7 +31,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
   const [count, setCount] = useState(5)
   const [tags, setTags] = useState<readonly Tag[]>([])
   const [maxDuration, setMaxDuration] = useState<number | null>(null)
-  const [weighting, setWeighting] = useState<Weighting>('fair-rotation')
+  const [weighting, setWeighting] = useState<Weighting>(Weighting.FairRotation)
   const [slots, setSlots] = useState<readonly Slot[]>([])
   const [relaxed, setRelaxed] = useState<readonly RelaxedConstraint[]>([])
   const [shortfall, setShortfall] = useState(0)

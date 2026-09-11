@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Ingredient } from '../model/ingredient'
 import { parseIngredientLines } from './parse-ingredient-lines'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
 
 const flour: Ingredient = {
   id: 'i-flour',
   name: 'farine',
   aliases: [],
-  aisle: 'savory-grocery',
-  defaultUnit: 'g',
+  aisle: Aisle.SavoryGrocery,
+  defaultUnit: Unit.Gram,
   isPantryStaple: true,
   isAisleInferred: false,
   updatedAt: 0,
@@ -40,7 +42,7 @@ describe('parseIngredientLines', () => {
   it('mixes quantified and unquantified lines without complaining', () => {
     const lines = parseIngredientLines('400 g de tomates\nun peu de basilic\nsel')
     expect(lines.map((line) => [line.quantity, line.unit])).toEqual([
-      [400, 'g'],
+      [400, Unit.Gram],
       [null, null],
       [null, null],
     ])
@@ -50,7 +52,7 @@ describe('parseIngredientLines', () => {
   it('resolves against the catalogue it is given', () => {
     const lines = parseIngredientLines('250 farine', [flour])
     expect(lines[0]?.ingredient?.id).toBe('i-flour')
-    expect(lines[0]?.unit).toBe('g')
+    expect(lines[0]?.unit).toBe(Unit.Gram)
   })
 
   it('drops a line that carries no name', () => {

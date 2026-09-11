@@ -3,8 +3,12 @@ import type { CookLog } from '../model/cook-log'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe } from '../model/recipe'
 import type { ShoppingList } from '../model/shopping-list'
-import type { Tag } from '../model/tag'
+import { Tag } from '../model/tag'
 import { computeStatistics, periodStart, type ComputeStatisticsInput } from './compute-statistics'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
+import { ShoppingListStatus } from '../model/shopping-list'
+import { StatisticsPeriod } from '../services/compute-statistics'
 
 const DAY = 24 * 60 * 60 * 1000
 /** 2026-09-15T12:00:00Z — a fixed clock, injected everywhere. */
@@ -26,8 +30,8 @@ const ingredient = (id: string, name = id): Ingredient => ({
   id,
   name,
   aliases: [],
-  aisle: 'produce',
-  defaultUnit: 'g',
+  aisle: Aisle.Produce,
+  defaultUnit: Unit.Gram,
   isPantryStaple: false,
   isAisleInferred: false,
   updatedAt: 0,
@@ -39,7 +43,7 @@ const list = (
   over: Partial<ShoppingList> = {},
 ): ShoppingList => ({
   id,
-  status: 'archived',
+  status: ShoppingListStatus.Archived,
   recipeEntries: entries.map(([recipeId, addedAt]) => ({ recipeId, servings: 2, addedAt })),
   freeItems: [],
   checkedKeys: [],
@@ -50,15 +54,15 @@ const list = (
 })
 
 const RECIPES = [
-  recipe('pasta', ['diet:vegetarian'], 'Pâtes'),
-  recipe('beef', ['diet:meat'], 'Bœuf'),
-  recipe('fish', ['diet:fish'], 'Poisson'),
+  recipe('pasta', [Tag.DietVegetarian], 'Pâtes'),
+  recipe('beef', [Tag.DietMeat], 'Bœuf'),
+  recipe('fish', [Tag.DietFish], 'Poisson'),
   recipe('salad', [], 'Salade'),
 ]
 
 const compute = (over: Partial<ComputeStatisticsInput> = {}) =>
   computeStatistics({
-    period: 'all-time',
+    period: StatisticsPeriod.AllTime,
     now: NOW,
     recipes: RECIPES,
     ingredients: new Map([ingredient('tomato'), ingredient('pasta-i')].map((i) => [i.id, i])),
@@ -69,12 +73,12 @@ const compute = (over: Partial<ComputeStatisticsInput> = {}) =>
 
 describe('periodStart', () => {
   it('has no lower bound for all time', () => {
-    expect(periodStart('all-time', NOW)).toBeNull()
+    expect(periodStart(StatisticsPeriod.AllTime, NOW)).toBeNull()
   })
 
   it('goes back three or twelve calendar months', () => {
-    expect(periodStart('3-months', NOW)).toBe(Date.UTC(2026, 5, 15, 12))
-    expect(periodStart('12-months', NOW)).toBe(Date.UTC(2025, 8, 15, 12))
+    expect(periodStart(StatisticsPeriod.ThreeMonths, NOW)).toBe(Date.UTC(2026, 5, 15, 12))
+    expect(periodStart(StatisticsPeriod.TwelveMonths, NOW)).toBe(Date.UTC(2025, 8, 15, 12))
   })
 })
 
@@ -97,10 +101,10 @@ describe('computeStatistics — top selections', () => {
 
   it('counts selections only inside the period', () => {
     const lists = [list('l1', [['pasta', NOW - 10 * DAY]]), list('l2', [['beef', NOW - 200 * DAY]])]
-    expect(compute({ period: '3-months', lists }).topSelected.map((e) => e.recipe.id)).toEqual([
-      'pasta',
-    ])
-    expect(compute({ period: 'all-time', lists }).topSelected).toHaveLength(2)
+    expect(
+      compute({ period: StatisticsPeriod.ThreeMonths, lists }).topSelected.map((e) => e.recipe.id),
+    ).toEqual(['pasta'])
+    expect(compute({ period: StatisticsPeriod.AllTime, lists }).topSelected).toHaveLength(2)
   })
 
   it('drops a recipe deleted since it was selected', () => {
@@ -148,10 +152,9 @@ describe('computeStatistics — cooking history', () => {
   it('keeps "never cooked" a statement about the whole history', () => {
     // The 300-day-old log is outside a three-month window, yet the recipe has
     // been cooked, so it must not show up as never cooked.
-    expect(compute({ period: '3-months', cookLogs }).neverCooked.map((i) => i.id)).toEqual([
-      'fish',
-      'salad',
-    ])
+    expect(
+      compute({ period: StatisticsPeriod.ThreeMonths, cookLogs }).neverCooked.map((i) => i.id),
+    ).toEqual(['fish', 'salad'])
   })
 
   it('gives the latest cook date per recipe, oldest first, never-cooked leading', () => {
@@ -177,10 +180,10 @@ describe('computeStatistics — diet split', () => {
       ],
     })
     expect(stats.dietSplit).toEqual([
-      { diet: 'diet:meat', count: 1, share: 1 / 3 },
-      { diet: 'diet:fish', count: 1, share: 1 / 3 },
-      { diet: 'diet:vegetarian', count: 1, share: 1 / 3 },
-      { diet: 'diet:vegan', count: 0, share: 0 },
+      { diet: Tag.DietMeat, count: 1, share: 1 / 3 },
+      { diet: Tag.DietFish, count: 1, share: 1 / 3 },
+      { diet: Tag.DietVegetarian, count: 1, share: 1 / 3 },
+      { diet: Tag.DietVegan, count: 0, share: 0 },
     ])
   })
 
@@ -192,7 +195,7 @@ describe('computeStatistics — diet split', () => {
 describe('computeStatistics — monthly diversity', () => {
   it('counts distinct recipes per month, with no holes in the series', () => {
     const stats = compute({
-      period: '3-months',
+      period: StatisticsPeriod.ThreeMonths,
       lists: [
         list('l1', [
           ['pasta', Date.UTC(2026, 7, 3)],

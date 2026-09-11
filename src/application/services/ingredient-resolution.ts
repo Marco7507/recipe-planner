@@ -1,4 +1,5 @@
 import type { Ingredient } from '../../domain/model/ingredient'
+import { Unit } from '../../domain/model/unit'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import type { QuickAddParse } from '../../domain/services/parse-quick-add'
 import { resolveIngredient } from '../../domain/services/parse-quick-add'
@@ -46,7 +47,7 @@ export async function resolveOrCreateIngredients(
       name: parse.name,
       aliases: [],
       aisle: inferAisle(parse.name),
-      defaultUnit: parse.unit ?? 'piece',
+      defaultUnit: parse.unit ?? Unit.Piece,
       isPantryStaple: false,
       // Flagged so "Ranger mes ingrédients" (§8.6) can offer a tidy-up later.
       isAisleInferred: true,

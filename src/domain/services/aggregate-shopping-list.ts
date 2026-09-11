@@ -1,4 +1,4 @@
-import type { Aisle } from '../model/aisle'
+import { Aisle } from '../model/aisle'
 import type { AppSettings } from '../model/app-settings'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
@@ -162,7 +162,7 @@ export function aggregateShoppingList(
       key,
       ingredientId: null,
       label: item.label,
-      aisle: 'other',
+      aisle: Aisle.Other,
       isPantryStaple: false,
       quantities,
       hasUnspecifiedQuantity: quantities.length === 0,

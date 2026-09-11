@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Tag } from '../../src/domain/model/tag'
+import { Tag } from '../../src/domain/model/tag'
 import { collect, waitFor, waitForCount } from '../repositories/support'
 import { createHarness, DAY, T0, type Harness } from './harness'
+import { Unit } from '../../src/domain/model/unit'
 
 describe('recipe-service', () => {
   let harness: Harness
@@ -35,8 +36,8 @@ describe('recipe-service', () => {
       const ingredients = await harness.repositories.ingredients.findAll()
       expect(ingredients.map((item) => item.name)).toEqual(['tomates', 'ail', 'basilic'])
       expect(recipe.lines).toEqual([
-        { ingredientId: ingredients[0]?.id, quantity: 400, unit: 'g', isOptional: false },
-        { ingredientId: ingredients[1]?.id, quantity: 2, unit: 'clove', isOptional: false },
+        { ingredientId: ingredients[0]?.id, quantity: 400, unit: Unit.Gram, isOptional: false },
+        { ingredientId: ingredients[1]?.id, quantity: 2, unit: Unit.Clove, isOptional: false },
         { ingredientId: ingredients[2]?.id, quantity: null, unit: null, isOptional: false },
       ])
     })
@@ -68,14 +69,14 @@ describe('recipe-service', () => {
         name: 'Sauce',
         ingredientText: '400 g tomates',
         steps: ['Cuire'],
-        tags: ['type:main'],
+        tags: [Tag.TypeMain],
         durationMinutes: 30,
       })
       const updated = await harness.recipeBook.save({ id: created.id, name: 'Sauce tomate' })
 
       expect(updated.lines).toEqual(created.lines)
       expect(updated.steps).toEqual(['Cuire'])
-      expect(updated.tags).toEqual(['type:main'])
+      expect(updated.tags).toEqual([Tag.TypeMain])
       expect(updated.durationMinutes).toBe(30)
     })
 
@@ -89,13 +90,13 @@ describe('recipe-service', () => {
           {
             ingredientId: created.lines[0]?.ingredientId ?? '',
             quantity: 1,
-            unit: 'kg',
+            unit: Unit.Kilogram,
             isOptional: true,
           },
         ],
       })
       expect(updated.lines).toHaveLength(1)
-      expect(updated.lines[0]).toMatchObject({ quantity: 1, unit: 'kg', isOptional: true })
+      expect(updated.lines[0]).toMatchObject({ quantity: 1, unit: Unit.Kilogram, isOptional: true })
     })
 
     it('clears the photo when asked explicitly', async () => {
@@ -174,19 +175,19 @@ describe('recipe-service', () => {
 
   describe('generating a menu', () => {
     const FAMILIES: readonly Tag[] = [
-      'family:pasta',
-      'family:rice',
-      'family:soup',
-      'family:oven',
-      'family:salad',
-      'family:pan',
+      Tag.FamilyPasta,
+      Tag.FamilyRice,
+      Tag.FamilySoup,
+      Tag.FamilyOven,
+      Tag.FamilySalad,
+      Tag.FamilyPan,
     ]
 
     const catalogue = async (count: number) => {
       for (let index = 0; index < count; index += 1) {
         await harness.recipeBook.save({
           name: `Plat ${index}`,
-          tags: [FAMILIES[index % FAMILIES.length] ?? 'family:pan', 'type:main'],
+          tags: [FAMILIES[index % FAMILIES.length] ?? Tag.FamilyPan, Tag.TypeMain],
           durationMinutes: 20 + index,
         })
       }

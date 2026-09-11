@@ -4,7 +4,7 @@ import { useCatalogService, useContainer, useRecipeService } from '../container-
 import type { PhotoId } from '../../domain/model/identifiers'
 import type { RecipeLine } from '../../domain/model/recipe'
 import { ALL_TAGS, type Tag } from '../../domain/model/tag'
-import { COUNT_UNITS, type Unit } from '../../domain/model/unit'
+import { COUNT_UNITS, Unit } from '../../domain/model/unit'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import type { ImportedDraftState } from '../components/import-sheet'
@@ -23,7 +23,15 @@ import { useSubscribable } from '../hooks/use-subscribable'
  * else ever blocks the save (§1.1).
  */
 
-const UNITS: readonly Unit[] = ['g', 'kg', 'ml', 'cl', 'dl', 'l', ...COUNT_UNITS]
+const UNITS: readonly Unit[] = [
+  Unit.Gram,
+  Unit.Kilogram,
+  Unit.Millilitre,
+  Unit.Centilitre,
+  Unit.Decilitre,
+  Unit.Litre,
+  ...COUNT_UNITS,
+]
 
 export function RecipeEditPage() {
   const { id } = useParams()

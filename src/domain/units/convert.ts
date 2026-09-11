@@ -1,25 +1,41 @@
 import {
-  MASS_IN_GRAMS,
-  VOLUME_IN_MILLILITRES,
   isCountUnit,
   isMassUnit,
   isVolumeUnit,
+  MASS_IN_GRAMS,
+  Unit,
+  UnitFamilyKind,
+  VOLUME_IN_MILLILITRES,
   type Quantity,
-  type Unit,
   type UnitFamily,
 } from '../model/unit'
 
-/** The family a unit belongs to. Count units each form their own. */
+/**
+ * The family a unit belongs to. Mass and volume have one each; every count unit
+ * stands for its own family, which is what makes it non-convertible.
+ */
 export function familyOf(unit: Unit): UnitFamily {
-  if (isMassUnit(unit)) return 'mass'
-  if (isVolumeUnit(unit)) return 'volume'
-  return `count:${unit}`
+  if (isMassUnit(unit)) {
+    return UnitFamilyKind.Mass
+  }
+
+  if (isVolumeUnit(unit)) {
+    return UnitFamilyKind.Volume
+  }
+
+  return unit
 }
 
 export function baseUnitOf(family: UnitFamily): Unit {
-  if (family === 'mass') return 'g'
-  if (family === 'volume') return 'ml'
-  return family.slice('count:'.length) as Unit
+  if (family === UnitFamilyKind.Mass) {
+    return Unit.Gram
+  }
+
+  if (family === UnitFamilyKind.Volume) {
+    return Unit.Millilitre
+  }
+
+  return family
 }
 
 export function areConvertible(a: Unit, b: Unit): boolean {

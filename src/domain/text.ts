@@ -18,7 +18,10 @@ const WORD_SEPARATORS = /[’'`\-_/,.;:!?()[\]{}"]+/g
  * "Pommes de terre" and "pomme-de-terre" compare equal.
  */
 export function foldText(text: string): string {
-  let folded = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  let folded = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
   for (const [pattern, replacement] of LIGATURES) folded = folded.replace(pattern, replacement)
   return folded.replace(WORD_SEPARATORS, ' ').replace(/\s+/g, ' ').trim()
 }

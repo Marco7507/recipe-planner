@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { IngredientInUseError } from '../../src/domain/errors'
-import { DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
+import { Aisle, DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
 import { collect, waitFor, waitForCount } from '../repositories/support'
 import { createHarness, T0, type Harness } from './harness'
+import { Unit } from '../../src/domain/model/unit'
 
 describe('catalog-service', () => {
   let harness: Harness
@@ -23,7 +24,7 @@ describe('catalog-service', () => {
 
     it('previews a single quick-add line', async () => {
       const parsed = await harness.catalog.parseQuickAddText('2 kg pommes de terre')
-      expect(parsed).toMatchObject({ quantity: 2, unit: 'kg', name: 'pommes de terre' })
+      expect(parsed).toMatchObject({ quantity: 2, unit: Unit.Kilogram, name: 'pommes de terre' })
     })
 
     it('creates what it could not resolve, once per distinct name', async () => {
@@ -44,7 +45,7 @@ describe('catalog-service', () => {
       await waitFor(() => (stream.values.at(-1)?.length ?? 0) === 1)
 
       const ingredient = stream.values.at(-1)?.[0]
-      await harness.catalog.confirmIngredientAisle(ingredient?.id ?? '', 'produce')
+      await harness.catalog.confirmIngredientAisle(ingredient?.id ?? '', Aisle.Produce)
       await waitFor(() => (stream.values.at(-1)?.length ?? 0) === 0)
       stream.unsubscribe()
     })
@@ -52,17 +53,17 @@ describe('catalog-service', () => {
     it('corrects the aisle when confirming it', async () => {
       await harness.shoppingList.addFreeItem('sauce mystère')
       const [ingredient] = await harness.repositories.ingredients.findAll()
-      await harness.catalog.confirmIngredientAisle(ingredient?.id ?? '', 'condiments-spices')
+      await harness.catalog.confirmIngredientAisle(ingredient?.id ?? '', Aisle.CondimentsSpices)
 
       expect(await harness.repositories.ingredients.findById(ingredient?.id ?? '')).toMatchObject({
-        aisle: 'condiments-spices',
+        aisle: Aisle.CondimentsSpices,
         isAisleInferred: false,
       })
     })
 
     it('ignores a confirmation for an ingredient that does not exist', async () => {
       await expect(
-        harness.catalog.confirmIngredientAisle('ghost', 'produce'),
+        harness.catalog.confirmIngredientAisle('ghost', Aisle.Produce),
       ).resolves.toBeUndefined()
     })
   })
@@ -94,8 +95,8 @@ describe('catalog-service', () => {
           id: '',
           name: '',
           aliases: [],
-          aisle: 'other',
-          defaultUnit: 'piece',
+          aisle: Aisle.Other,
+          defaultUnit: Unit.Piece,
           isPantryStaple: false,
           isAisleInferred: false,
           updatedAt: 0,
@@ -154,10 +155,10 @@ describe('catalog-service', () => {
     })
 
     it('reorders the aisles, keeping any the caller left out', async () => {
-      await harness.catalog.reorderAisles(['dairy', 'produce'])
+      await harness.catalog.reorderAisles([Aisle.Dairy, Aisle.Produce])
       const saved = await harness.repositories.settings.get()
 
-      expect(saved?.aisleOrder.slice(0, 2)).toEqual(['dairy', 'produce'])
+      expect(saved?.aisleOrder.slice(0, 2)).toEqual([Aisle.Dairy, Aisle.Produce])
       expect([...(saved?.aisleOrder ?? [])].sort()).toEqual([...DEFAULT_AISLE_ORDER].sort())
     })
   })

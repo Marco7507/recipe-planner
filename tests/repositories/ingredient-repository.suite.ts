@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { IngredientRepository } from '../../src/application/ports'
 import type { Ingredient } from '../../src/domain/model/ingredient'
 import { collect, waitForCount } from './support'
+import { Aisle } from '../../src/domain/model/aisle'
+import { Unit } from '../../src/domain/model/unit'
 
 export const anIngredient = (id: string, over: Partial<Ingredient> = {}): Ingredient => ({
   id,
   name: `ingrédient ${id}`,
   aliases: ['alias'],
-  aisle: 'produce',
-  defaultUnit: 'g',
+  aisle: Aisle.Produce,
+  defaultUnit: Unit.Gram,
   isPantryStaple: false,
   isAisleInferred: true,
   updatedAt: 1000,

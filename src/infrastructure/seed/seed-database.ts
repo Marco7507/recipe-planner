@@ -9,7 +9,7 @@ import { CURRENT_SEED_VERSION, defaultAppSettings } from '../../domain/model/app
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe, RecipeLine } from '../../domain/model/recipe'
 import { isTag, type Tag } from '../../domain/model/tag'
-import type { Unit } from '../../domain/model/unit'
+import { isUnit } from '../../domain/model/unit'
 import ingredientSeed from '../../../seed-data/ingredients.json'
 import recipeSeed from '../../../seed-data/recipes.json'
 
@@ -55,14 +55,26 @@ export interface SeedDatabaseDeps {
   readonly clock: Clock
 }
 
+/**
+ * The seed files are JSON, so every value that stands for an enum is checked
+ * rather than cast: a typo in the data fails the build's own tests, not a
+ * user's shopping list.
+ */
 function toIngredient(seed: IngredientSeed, at: number): Ingredient {
-  if (!isAisle(seed.aisle)) throw new Error(`Seed ingredient ${seed.id} has aisle ${seed.aisle}`)
+  if (!isAisle(seed.aisle)) {
+    throw new Error(`Seed ingredient ${seed.id} has an unknown aisle: ${seed.aisle}`)
+  }
+
+  if (!isUnit(seed.defaultUnit)) {
+    throw new Error(`Seed ingredient ${seed.id} has an unknown unit: ${seed.defaultUnit}`)
+  }
+
   return {
     id: seed.id,
     name: seed.name,
     aliases: seed.aliases,
     aisle: seed.aisle,
-    defaultUnit: seed.defaultUnit as Unit,
+    defaultUnit: seed.defaultUnit,
     isPantryStaple: seed.isPantryStaple,
     // Shipped ingredients are filed by hand, so there is nothing to tidy up.
     isAisleInferred: false,
@@ -76,13 +88,19 @@ function toRecipe(seed: RecipeSeed, at: number): Recipe {
     throw new Error(`Seed recipe ${seed.id} carries a tag outside the vocabulary`)
   }
 
-  const lines: RecipeLine[] = seed.lines.map((line) => ({
-    ingredientId: line.ingredient,
-    quantity: line.quantity ?? null,
-    unit: (line.unit as Unit | null) ?? null,
-    isOptional: line.isOptional ?? false,
-    ...(line.note === undefined ? {} : { note: line.note }),
-  }))
+  const lines: RecipeLine[] = seed.lines.map((line) => {
+    if (line.unit !== null && !isUnit(line.unit)) {
+      throw new Error(`Seed recipe ${seed.id} has an unknown unit: ${line.unit}`)
+    }
+
+    return {
+      ingredientId: line.ingredient,
+      quantity: line.quantity ?? null,
+      unit: line.unit,
+      isOptional: line.isOptional ?? false,
+      ...(line.note === undefined ? {} : { note: line.note }),
+    }
+  })
 
   return {
     id: seed.id,

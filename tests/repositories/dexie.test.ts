@@ -14,6 +14,7 @@ import { describePhotoStore } from './photo-store.suite'
 import { describeRecipeRepository, aRecipe } from './recipe-repository.suite'
 import { describeSettingsRepository } from './settings-repository.suite'
 import { describeShoppingListRepository } from './shopping-list-repository.suite'
+import { Aisle } from '../../src/domain/model/aisle'
 
 /**
  * The suites of §11.3 pointed at the Dexie adapters running on fake-indexeddb —
@@ -75,7 +76,7 @@ describe('DexieDatabaseMaintenance', () => {
     const db = await createTestDatabase()
     await createDexieRecipeRepository(db).save(aRecipe('r1'))
     await createDexieSettingsRepository(db).save({
-      aisleOrder: ['produce'],
+      aisleOrder: [Aisle.Produce],
       defaultServings: 2,
       hidePantryStaples: true,
       importProxyUrl: null,

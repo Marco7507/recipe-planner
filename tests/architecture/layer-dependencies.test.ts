@@ -146,22 +146,19 @@ describe('layer dependencies point inwards only', () => {
 })
 
 describe('the inner layers depend on no technology', () => {
-  it.each(['domain', 'application'] as const)(
-    '%s imports no external package',
-    (layer) => {
-      const violations: string[] = []
+  it.each(['domain', 'application'] as const)('%s imports no external package', (layer) => {
+    const violations: string[] = []
 
-      for (const file of filesIn(layer)) {
-        for (const specifier of importsOf(file.text)) {
-          if (specifier.startsWith('.')) continue
-          if (file.isTest && TEST_ONLY_PACKAGES.has(specifier)) continue
-          violations.push(`${file.relativePath} imports "${specifier}"`)
-        }
+    for (const file of filesIn(layer)) {
+      for (const specifier of importsOf(file.text)) {
+        if (specifier.startsWith('.')) continue
+        if (file.isTest && TEST_ONLY_PACKAGES.has(specifier)) continue
+        violations.push(`${file.relativePath} imports "${specifier}"`)
       }
+    }
 
-      expect(violations).toEqual([])
-    },
-  )
+    expect(violations).toEqual([])
+  })
 })
 
 describe('only the composition root reaches infrastructure', () => {

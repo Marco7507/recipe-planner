@@ -23,7 +23,12 @@ export interface RecipeDraft {
   readonly sourceUrl: string | null
 }
 
-export type ParseRecipeFailure = 'no-json-ld' | 'no-recipe' | 'unreadable-json' | 'no-name'
+export enum ParseRecipeFailure {
+  NoJsonLd = 'no-json-ld',
+  NoRecipe = 'no-recipe',
+  UnreadableJson = 'unreadable-json',
+  NoName = 'no-name',
+}
 
 export type ParseRecipeDocumentResult =
   | { readonly ok: true; readonly draft: RecipeDraft }
@@ -180,9 +185,13 @@ function readIngredients(value: JsonValue | undefined): readonly string[] {
   return []
 }
 
-function findRecipeNode(html: string): JsonObject | null | 'no-json-ld' | 'unreadable-json' {
+function findRecipeNode(
+  html: string,
+): JsonObject | null | ParseRecipeFailure.NoJsonLd | ParseRecipeFailure.UnreadableJson {
   const blocks = [...html.matchAll(SCRIPT_BLOCK)].map((match) => match[1] ?? '')
-  if (blocks.length === 0) return 'no-json-ld'
+  if (blocks.length === 0) {
+    return ParseRecipeFailure.NoJsonLd
+  }
 
   let anyParsed = false
   for (const block of blocks) {
@@ -198,7 +207,7 @@ function findRecipeNode(html: string): JsonObject | null | 'no-json-ld' | 'unrea
     if (recipe) return recipe
   }
 
-  return anyParsed ? null : 'unreadable-json'
+  return anyParsed ? null : ParseRecipeFailure.UnreadableJson
 }
 
 export function parseRecipeDocument(
@@ -206,12 +215,15 @@ export function parseRecipeDocument(
   options: ParseRecipeDocumentOptions = {},
 ): ParseRecipeDocumentResult {
   const found = findRecipeNode(html)
-  if (found === 'no-json-ld') return { ok: false, reason: 'no-json-ld' }
-  if (found === 'unreadable-json') return { ok: false, reason: 'unreadable-json' }
-  if (found === null) return { ok: false, reason: 'no-recipe' }
+  if (found === ParseRecipeFailure.NoJsonLd)
+    return { ok: false, reason: ParseRecipeFailure.NoJsonLd }
+  if (found === ParseRecipeFailure.UnreadableJson)
+    return { ok: false, reason: ParseRecipeFailure.UnreadableJson }
+  if (found === null) return { ok: false, reason: ParseRecipeFailure.NoRecipe }
 
   const name = firstString(found['name'])
-  if (name === null || plainText(name) === '') return { ok: false, reason: 'no-name' }
+  if (name === null || plainText(name) === '')
+    return { ok: false, reason: ParseRecipeFailure.NoName }
 
   const durationText = firstString(found['totalTime']) ?? firstString(found['cookTime'])
   const ingredientBlock = readIngredients(found['recipeIngredient']).join('\n')

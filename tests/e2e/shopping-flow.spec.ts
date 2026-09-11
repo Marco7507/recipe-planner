@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 /** Flow 1 of SPEC.md §11.5, end to end through the real app. */
-test('a recipe goes from the book to the shop, and shows up in the statistics', async ({ page }) => {
+test('a recipe goes from the book to the shop, and shows up in the statistics', async ({
+  page,
+}) => {
   await page.goto('/recipes/new')
 
   await page.getByLabel('Nom').fill('Tarte du test')
@@ -32,10 +34,7 @@ test('a recipe goes from the book to the shop, and shows up in the statistics', 
   await expect(page.getByRole('checkbox', { name: 'tomates' })).toBeChecked()
 
   await page.getByRole('button', { name: 'Terminer les courses' }).first().click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Terminer les courses' })
-    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminer les courses' }).click()
   await expect(page.getByText('Votre liste est vide.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Réglages' }).click()

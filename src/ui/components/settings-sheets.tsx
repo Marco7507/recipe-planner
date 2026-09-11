@@ -9,7 +9,7 @@ import {
 import { DEFAULT_AISLE_ORDER, type Aisle } from '../../domain/model/aisle'
 import { IngredientInUseError } from '../../domain/errors'
 import type { Ingredient } from '../../domain/model/ingredient'
-import { COUNT_UNITS, type Unit } from '../../domain/model/unit'
+import { COUNT_UNITS, Unit } from '../../domain/model/unit'
 import { matchKey } from '../../domain/text'
 import type { CookableRecipe } from '../../domain/services/find-cookable-recipes'
 import type { BackupSummary } from '../../application/services/backup-service'
@@ -22,7 +22,15 @@ import { useToast } from './toast'
 
 /** The sheets behind the Réglages index (SPEC.md §8.6). */
 
-const UNITS: readonly Unit[] = ['g', 'kg', 'ml', 'cl', 'dl', 'l', ...COUNT_UNITS]
+const UNITS: readonly Unit[] = [
+  Unit.Gram,
+  Unit.Kilogram,
+  Unit.Millilitre,
+  Unit.Centilitre,
+  Unit.Decilitre,
+  Unit.Litre,
+  ...COUNT_UNITS,
+]
 
 interface SheetProps {
   open: boolean

@@ -3,7 +3,7 @@ import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe } from '../model/recipe'
 import type { ShoppingList } from '../model/shopping-list'
-import { dietTagOf, type DietTag } from '../model/tag'
+import { dietTagOf, Tag, type DietTag } from '../model/tag'
 import { matchKey } from '../text'
 
 /**
@@ -15,7 +15,11 @@ import { matchKey } from '../text'
  * `now` is injected — the domain never reads the clock.
  */
 
-export type StatisticsPeriod = '3-months' | '12-months' | 'all-time'
+export enum StatisticsPeriod {
+  ThreeMonths = '3-months',
+  TwelveMonths = '12-months',
+  AllTime = 'all-time',
+}
 
 export interface RecipeCount {
   readonly recipe: Recipe
@@ -66,7 +70,7 @@ export interface ComputeStatisticsInput {
 
 const TOP_RECIPES = 10
 const TOP_INGREDIENTS = 15
-const DIETS: readonly DietTag[] = ['diet:meat', 'diet:fish', 'diet:vegetarian', 'diet:vegan']
+const DIETS: readonly DietTag[] = [Tag.DietMeat, Tag.DietFish, Tag.DietVegetarian, Tag.DietVegan]
 
 /** Ties break on the folded name: deterministic, and free of any locale. */
 function byName(left: string, right: string): number {
@@ -77,8 +81,11 @@ function byName(left: string, right: string): number {
 
 /** Inclusive lower bound of the period, or null for all time. */
 export function periodStart(period: StatisticsPeriod, now: number): number | null {
-  if (period === 'all-time') return null
-  const months = period === '3-months' ? 3 : 12
+  if (period === StatisticsPeriod.AllTime) {
+    return null
+  }
+
+  const months = period === StatisticsPeriod.ThreeMonths ? 3 : 12
   const start = new Date(now)
   start.setUTCMonth(start.getUTCMonth() - months)
   return start.getTime()

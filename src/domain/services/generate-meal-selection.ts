@@ -9,10 +9,21 @@ import { weightedIndex, type RandomSource } from './random'
  * and randomness are injected, so a given seed always produces a given menu.
  */
 
-export type Weighting = 'fair-rotation' | 'favorites' | 'uniform'
+export enum Weighting {
+  /** Weight grows with the days since a dish was last selected. */
+  FairRotation = 'fair-rotation',
+  /** Weight grows with how well rated and how often chosen a dish is. */
+  Favorites = 'favorites',
+  Uniform = 'uniform',
+}
 
 /** The constraints that were given up on, in the order they were given up. */
-export type RelaxedConstraint = 'recent-selection' | 'family-diversity' | 'max-duration' | 'tags'
+export enum RelaxedConstraint {
+  RecentSelection = 'recent-selection',
+  FamilyDiversity = 'family-diversity',
+  MaxDuration = 'max-duration',
+  Tags = 'tags',
+}
 
 export interface RecentSelection {
   readonly recipeId: RecipeId
@@ -53,10 +64,10 @@ const FAIR_ROTATION_CAP_DAYS = 180
  * vegetarian does not want beef.
  */
 const RELAXATION_ORDER: readonly RelaxedConstraint[] = [
-  'recent-selection',
-  'family-diversity',
-  'max-duration',
-  'tags',
+  RelaxedConstraint.RecentSelection,
+  RelaxedConstraint.FamilyDiversity,
+  RelaxedConstraint.MaxDuration,
+  RelaxedConstraint.Tags,
 ]
 
 interface RecipeStats {
@@ -109,12 +120,14 @@ function weightOf(
   weighting: Weighting,
   now: number,
 ): number {
-  if (weighting === 'uniform') return 1
+  if (weighting === Weighting.Uniform) {
+    return 1
+  }
 
   const entry = stats.get(recipe.id)
   if (!entry) return 1
 
-  if (weighting === 'fair-rotation') {
+  if (weighting === Weighting.FairRotation) {
     if (entry.lastSelectedAt === null) return FAIR_ROTATION_CAP_DAYS
     const days = (now - entry.lastSelectedAt) / DAY_MS
     return Math.min(Math.max(days, 0), FAIR_ROTATION_CAP_DAYS)

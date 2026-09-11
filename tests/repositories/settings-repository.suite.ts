@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SettingsRepository } from '../../src/application/ports'
-import { DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
+import { Aisle, DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
 import type { AppSettings } from '../../src/domain/model/app-settings'
 import { collect, waitForCount } from './support'
 
@@ -42,7 +42,7 @@ export function describeSettingsRepository(
     })
 
     it('persists a reordered aisle list in order', async () => {
-      const aisleOrder = ['dairy', 'produce', 'other'] as const
+      const aisleOrder = [Aisle.Dairy, Aisle.Produce, Aisle.Other] as const
       await repository.save(someSettings({ aisleOrder }))
       expect((await repository.get())?.aisleOrder).toEqual(aisleOrder)
     })

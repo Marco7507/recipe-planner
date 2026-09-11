@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useStatisticsService } from '../container-context'
-import type { StatisticsPeriod } from '../../domain/services/compute-statistics'
+import { StatisticsPeriod } from '../../domain/services/compute-statistics'
 import { EmptyState, Screen } from '../components/layout'
 import { StatBar, StatSection } from '../components/stat-bar'
 import { formatMonth, formatRelativeDate } from '../format/date'
@@ -13,16 +13,16 @@ import { useSubscribable } from '../hooks/use-subscribable'
 /** Stats (SPEC.md §8.5) — the six statistics of §5.10. */
 
 const PERIODS: readonly (readonly [StatisticsPeriod, string])[] = [
-  ['3-months', fr.stats.period3Months],
-  ['12-months', fr.stats.period12Months],
-  ['all-time', fr.stats.periodAll],
+  [StatisticsPeriod.ThreeMonths, fr.stats.period3Months],
+  [StatisticsPeriod.TwelveMonths, fr.stats.period12Months],
+  [StatisticsPeriod.AllTime, fr.stats.periodAll],
 ]
 
 const PERCENT = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 })
 
 export function StatsPage() {
   const statistics = useStatisticsService()
-  const [period, setPeriod] = useState<StatisticsPeriod>('12-months')
+  const [period, setPeriod] = useState<StatisticsPeriod>(StatisticsPeriod.TwelveMonths)
   const stats = useSubscribable(() => statistics.observeStatistics(period), [statistics, period])
 
   const data = stats.data

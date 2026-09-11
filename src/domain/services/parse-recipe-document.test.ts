@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseIsoDuration, parseRecipeDocument, parseYield } from './parse-recipe-document'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
 
 const page = (jsonLd: string, type = 'application/ld+json') =>
   `<!doctype html><html><head><script type="${type}">${jsonLd}</script></head><body></body></html>`
@@ -161,8 +163,8 @@ describe('parseRecipeDocument — shapes', () => {
           id: 'i-egg',
           name: 'œufs',
           aliases: [],
-          aisle: 'dairy',
-          defaultUnit: 'piece',
+          aisle: Aisle.Dairy,
+          defaultUnit: Unit.Piece,
           isPantryStaple: false,
           isAisleInferred: false,
           updatedAt: 0,

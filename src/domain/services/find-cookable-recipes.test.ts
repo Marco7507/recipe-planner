@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe, RecipeLine } from '../model/recipe'
 import { findCookableRecipes } from './find-cookable-recipes'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
 
 const ingredient = (id: string, over: Partial<Ingredient> = {}): Ingredient => ({
   id,
   name: id,
   aliases: [],
-  aisle: 'produce',
-  defaultUnit: 'g',
+  aisle: Aisle.Produce,
+  defaultUnit: Unit.Gram,
   isPantryStaple: false,
   isAisleInferred: false,
   updatedAt: 0,
@@ -100,7 +102,12 @@ describe('findCookableRecipes', () => {
   it('sorts by missing count, then by ratio, then by name', () => {
     const recipes = [
       recipe('b-one-missing-of-two', [line('pasta'), line('cream')]),
-      recipe('a-one-missing-of-four', [line('pasta'), line('tomato'), line('basil'), line('cream')]),
+      recipe('a-one-missing-of-four', [
+        line('pasta'),
+        line('tomato'),
+        line('basil'),
+        line('cream'),
+      ]),
       recipe('c-nothing-missing', [line('pasta')]),
     ]
     expect(find(recipes, ['pasta', 'tomato', 'basil']).map((entry) => entry.recipe.id)).toEqual([

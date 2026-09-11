@@ -5,8 +5,9 @@ import {
   familyTagsOf,
   isTag,
   matchesTagFilter,
+  Tag,
   tagFamilyOf,
-  type Tag,
+  TagFamily,
 } from './tag'
 
 describe('isTag', () => {
@@ -22,34 +23,39 @@ describe('isTag', () => {
 
 describe('tagFamilyOf', () => {
   it('reads the prefix', () => {
-    expect(tagFamilyOf('type:main')).toBe('type')
-    expect(tagFamilyOf('family:pasta')).toBe('family')
-    expect(tagFamilyOf('occasion:batch-cooking')).toBe('occasion')
+    expect(tagFamilyOf(Tag.TypeMain)).toBe(TagFamily.Type)
+    expect(tagFamilyOf(Tag.FamilyPasta)).toBe(TagFamily.Family)
+    expect(tagFamilyOf(Tag.OccasionBatchCooking)).toBe(TagFamily.Occasion)
   })
 })
 
 describe('familyTagsOf', () => {
   it('keeps only the family tags', () => {
-    expect(familyTagsOf(['type:main', 'family:pasta', 'diet:vegan'])).toEqual(['family:pasta'])
+    expect(familyTagsOf([Tag.TypeMain, Tag.FamilyPasta, Tag.DietVegan])).toEqual([Tag.FamilyPasta])
   })
 
   it('returns an empty list when the recipe has no family tag', () => {
-    expect(familyTagsOf(['type:dessert'])).toEqual([])
+    expect(familyTagsOf([Tag.TypeDessert])).toEqual([])
   })
 })
 
 describe('dietTagOf', () => {
   it('returns the diet tag when there is one', () => {
-    expect(dietTagOf(['type:main', 'diet:fish'])).toBe('diet:fish')
+    expect(dietTagOf([Tag.TypeMain, Tag.DietFish])).toBe(Tag.DietFish)
   })
 
   it('returns null otherwise', () => {
-    expect(dietTagOf(['type:main'])).toBeNull()
+    expect(dietTagOf([Tag.TypeMain])).toBeNull()
   })
 })
 
 describe('matchesTagFilter', () => {
-  const recipe: readonly Tag[] = ['type:main', 'diet:vegetarian', 'family:pasta', 'occasion:quick']
+  const recipe: readonly Tag[] = [
+    Tag.TypeMain,
+    Tag.DietVegetarian,
+    Tag.FamilyPasta,
+    Tag.OccasionQuick,
+  ]
 
   it('matches everything when the filter is empty', () => {
     expect(matchesTagFilter(recipe, [])).toBe(true)
@@ -57,15 +63,15 @@ describe('matchesTagFilter', () => {
   })
 
   it('is OR within a family', () => {
-    expect(matchesTagFilter(recipe, ['diet:vegetarian', 'diet:vegan'])).toBe(true)
+    expect(matchesTagFilter(recipe, [Tag.DietVegetarian, Tag.DietVegan])).toBe(true)
   })
 
   it('is AND across families', () => {
-    expect(matchesTagFilter(recipe, ['diet:vegetarian', 'occasion:quick'])).toBe(true)
-    expect(matchesTagFilter(recipe, ['diet:vegetarian', 'occasion:guests'])).toBe(false)
+    expect(matchesTagFilter(recipe, [Tag.DietVegetarian, Tag.OccasionQuick])).toBe(true)
+    expect(matchesTagFilter(recipe, [Tag.DietVegetarian, Tag.OccasionGuests])).toBe(false)
   })
 
   it('rejects a recipe carrying none of the requested tags', () => {
-    expect(matchesTagFilter(recipe, ['diet:meat'])).toBe(false)
+    expect(matchesTagFilter(recipe, [Tag.DietMeat])).toBe(false)
   })
 })

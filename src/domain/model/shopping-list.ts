@@ -22,6 +22,13 @@ export interface FreeItem {
   readonly addedAt: number
 }
 
+export enum ShoppingListStatus {
+  /** The list being filled right now. There is at most one. */
+  Active = 'active',
+  /** Closed by "Terminer les courses"; it is what statistics count. */
+  Archived = 'archived',
+}
+
 /**
  * What a line held, in base units, when it was ticked. See SPEC.md §5.5: adding
  * a recipe that needs 200 g more of something already ticked must not silently
@@ -41,7 +48,7 @@ export interface LineSnapshot {
  */
 export interface ShoppingList {
   readonly id: ShoppingListId
-  readonly status: 'active' | 'archived'
+  readonly status: ShoppingListStatus
   readonly recipeEntries: readonly RecipeEntry[]
   readonly freeItems: readonly FreeItem[]
   readonly checkedKeys: readonly string[]

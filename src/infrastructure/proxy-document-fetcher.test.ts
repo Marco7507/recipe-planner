@@ -47,7 +47,10 @@ describe('createProxyDocumentFetcher', () => {
   it('reports a network failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     const fetcher = createProxyDocumentFetcher(async () => 'https://proxy.test')
-    expect(await fetcher.fetchHtml('https://x.test')).toEqual({ ok: false, reason: 'network-error' })
+    expect(await fetcher.fetchHtml('https://x.test')).toEqual({
+      ok: false,
+      reason: 'network-error',
+    })
   })
 
   it('reports an error status', async () => {

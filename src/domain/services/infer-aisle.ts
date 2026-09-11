@@ -1,4 +1,4 @@
-import type { Aisle } from '../model/aisle'
+import { Aisle } from '../model/aisle'
 import { containsWord, matchKey } from '../text'
 
 /**
@@ -15,7 +15,7 @@ import { containsWord, matchKey } from '../text'
 
 const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
   [
-    'produce',
+    Aisle.Produce,
     [
       'tomate',
       'salade',
@@ -95,7 +95,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'butcher',
+    Aisle.Butcher,
     [
       'poulet',
       'poule',
@@ -141,7 +141,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'fishmonger',
+    Aisle.Fishmonger,
     [
       'saumon',
       'cabillaud',
@@ -177,7 +177,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'dairy',
+    Aisle.Dairy,
     [
       'lait',
       'creme',
@@ -210,7 +210,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'bakery',
+    Aisle.Bakery,
     [
       'pain',
       'baguette',
@@ -231,7 +231,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'savory-grocery',
+    Aisle.SavoryGrocery,
     [
       'pate',
       'spaghetti',
@@ -283,7 +283,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'sweet-grocery',
+    Aisle.SweetGrocery,
     [
       'sucre',
       'chocolat',
@@ -311,7 +311,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'canned-goods',
+    Aisle.CannedGoods,
     [
       'conserve',
       'tomate pelee',
@@ -334,7 +334,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'frozen',
+    Aisle.Frozen,
     [
       'surgele',
       'congele',
@@ -350,7 +350,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'drinks',
+    Aisle.Drinks,
     [
       'eau',
       'jus',
@@ -378,7 +378,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'condiments-spices',
+    Aisle.CondimentsSpices,
     [
       'sel',
       'poivre',
@@ -415,7 +415,7 @@ const KEYWORDS_BY_AISLE: readonly (readonly [Aisle, readonly string[]])[] = [
     ],
   ],
   [
-    'household',
+    Aisle.Household,
     [
       'papier',
       'eponge',
@@ -463,6 +463,6 @@ const KEYWORDS: readonly Keyword[] = KEYWORDS_BY_AISLE.flatMap(([aisle, keywords
 
 export function inferAisle(name: string): Aisle {
   const haystack = matchKey(name)
-  if (haystack === '') return 'other'
-  return KEYWORDS.find((keyword) => containsWord(haystack, keyword.key))?.aisle ?? 'other'
+  if (haystack === '') return Aisle.Other
+  return KEYWORDS.find((keyword) => containsWord(haystack, keyword.key))?.aisle ?? Aisle.Other
 }

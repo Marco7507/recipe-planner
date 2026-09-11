@@ -1,45 +1,53 @@
 import { describe, expect, it } from 'vitest'
-import { addQuantities, areConvertible, baseUnitOf, familyOf, fromBaseValue, toBaseValue } from './convert'
+import { Unit, UnitFamilyKind } from '../model/unit'
+import {
+  addQuantities,
+  areConvertible,
+  baseUnitOf,
+  familyOf,
+  fromBaseValue,
+  toBaseValue,
+} from './convert'
 
 describe('familyOf', () => {
   it('groups mass units together', () => {
-    expect(familyOf('g')).toBe('mass')
-    expect(familyOf('kg')).toBe('mass')
+    expect(familyOf(Unit.Gram)).toBe(UnitFamilyKind.Mass)
+    expect(familyOf(Unit.Kilogram)).toBe(UnitFamilyKind.Mass)
   })
 
   it('groups volume units together', () => {
-    expect(familyOf('ml')).toBe('volume')
-    expect(familyOf('l')).toBe('volume')
+    expect(familyOf(Unit.Millilitre)).toBe(UnitFamilyKind.Volume)
+    expect(familyOf(Unit.Litre)).toBe(UnitFamilyKind.Volume)
   })
 
   it('gives every count unit its own family', () => {
-    expect(familyOf('tbsp')).toBe('count:tbsp')
-    expect(familyOf('tsp')).toBe('count:tsp')
-    expect(familyOf('tbsp')).not.toBe(familyOf('tsp'))
+    expect(familyOf(Unit.Tablespoon)).toBe(Unit.Tablespoon)
+    expect(familyOf(Unit.Teaspoon)).toBe(Unit.Teaspoon)
+    expect(familyOf(Unit.Tablespoon)).not.toBe(familyOf(Unit.Teaspoon))
   })
 })
 
 describe('areConvertible', () => {
   it('allows conversion inside a family', () => {
-    expect(areConvertible('g', 'kg')).toBe(true)
-    expect(areConvertible('ml', 'l')).toBe(true)
+    expect(areConvertible(Unit.Gram, Unit.Kilogram)).toBe(true)
+    expect(areConvertible(Unit.Millilitre, Unit.Litre)).toBe(true)
   })
 
   it('refuses conversion across families', () => {
-    expect(areConvertible('g', 'ml')).toBe(false)
-    expect(areConvertible('tbsp', 'ml')).toBe(false)
-    expect(areConvertible('piece', 'g')).toBe(false)
+    expect(areConvertible(Unit.Gram, Unit.Millilitre)).toBe(false)
+    expect(areConvertible(Unit.Tablespoon, Unit.Millilitre)).toBe(false)
+    expect(areConvertible(Unit.Piece, Unit.Gram)).toBe(false)
   })
 })
 
 describe('toBaseValue', () => {
   it.each([
-    [{ value: 2, unit: 'kg' } as const, 2000],
-    [{ value: 500, unit: 'g' } as const, 500],
-    [{ value: 1.5, unit: 'l' } as const, 1500],
-    [{ value: 25, unit: 'cl' } as const, 250],
-    [{ value: 2, unit: 'dl' } as const, 200],
-    [{ value: 3, unit: 'piece' } as const, 3],
+    [{ value: 2, unit: Unit.Kilogram } as const, 2000],
+    [{ value: 500, unit: Unit.Gram } as const, 500],
+    [{ value: 1.5, unit: Unit.Litre } as const, 1500],
+    [{ value: 25, unit: Unit.Centilitre } as const, 250],
+    [{ value: 2, unit: Unit.Decilitre } as const, 200],
+    [{ value: 3, unit: Unit.Piece } as const, 3],
   ])('converts %o to %i in base units', (quantity, expected) => {
     expect(toBaseValue(quantity)).toBe(expected)
   })
@@ -47,50 +55,60 @@ describe('toBaseValue', () => {
 
 describe('fromBaseValue', () => {
   it('round-trips through toBaseValue', () => {
-    expect(fromBaseValue(toBaseValue({ value: 1.2, unit: 'kg' }), 'kg')).toBeCloseTo(1.2)
-    expect(fromBaseValue(toBaseValue({ value: 75, unit: 'cl' }), 'cl')).toBeCloseTo(75)
+    expect(
+      fromBaseValue(toBaseValue({ value: 1.2, unit: Unit.Kilogram }), Unit.Kilogram),
+    ).toBeCloseTo(1.2)
+    expect(
+      fromBaseValue(toBaseValue({ value: 75, unit: Unit.Centilitre }), Unit.Centilitre),
+    ).toBeCloseTo(75)
   })
 })
 
 describe('baseUnitOf', () => {
   it('returns the base unit of each family', () => {
-    expect(baseUnitOf('mass')).toBe('g')
-    expect(baseUnitOf('volume')).toBe('ml')
-    expect(baseUnitOf('count:clove')).toBe('clove')
+    expect(baseUnitOf(UnitFamilyKind.Mass)).toBe(Unit.Gram)
+    expect(baseUnitOf(UnitFamilyKind.Volume)).toBe(Unit.Millilitre)
+    expect(baseUnitOf(Unit.Clove)).toBe(Unit.Clove)
   })
 })
 
 describe('addQuantities', () => {
   it('sums inside a family, converting to the base unit', () => {
-    expect(addQuantities([
-      { value: 1, unit: 'kg' },
-      { value: 500, unit: 'g' },
-    ])).toEqual([{ value: 1500, unit: 'g' }])
+    expect(
+      addQuantities([
+        { value: 1, unit: Unit.Kilogram },
+        { value: 500, unit: Unit.Gram },
+      ]),
+    ).toEqual([{ value: 1500, unit: Unit.Gram }])
   })
 
   it('keeps incompatible families separate', () => {
-    expect(addQuantities([
-      { value: 500, unit: 'g' },
-      { value: 2, unit: 'tbsp' },
-    ])).toEqual([
-      { value: 500, unit: 'g' },
-      { value: 2, unit: 'tbsp' },
+    expect(
+      addQuantities([
+        { value: 500, unit: Unit.Gram },
+        { value: 2, unit: Unit.Tablespoon },
+      ]),
+    ).toEqual([
+      { value: 500, unit: Unit.Gram },
+      { value: 2, unit: Unit.Tablespoon },
     ])
   })
 
   it('never merges spoons into millilitres', () => {
     const result = addQuantities([
-      { value: 100, unit: 'ml' },
-      { value: 1, unit: 'tbsp' },
+      { value: 100, unit: Unit.Millilitre },
+      { value: 1, unit: Unit.Tablespoon },
     ])
     expect(result).toHaveLength(2)
   })
 
   it('sums repeated count units of the same kind', () => {
-    expect(addQuantities([
-      { value: 2, unit: 'clove' },
-      { value: 3, unit: 'clove' },
-    ])).toEqual([{ value: 5, unit: 'clove' }])
+    expect(
+      addQuantities([
+        { value: 2, unit: Unit.Clove },
+        { value: 3, unit: Unit.Clove },
+      ]),
+    ).toEqual([{ value: 5, unit: Unit.Clove }])
   })
 
   it('returns nothing for an empty input', () => {
@@ -98,13 +116,15 @@ describe('addQuantities', () => {
   })
 
   it('is stable in the order families first appear', () => {
-    expect(addQuantities([
-      { value: 1, unit: 'tbsp' },
-      { value: 200, unit: 'g' },
-      { value: 1, unit: 'tbsp' },
-    ])).toEqual([
-      { value: 2, unit: 'tbsp' },
-      { value: 200, unit: 'g' },
+    expect(
+      addQuantities([
+        { value: 1, unit: Unit.Tablespoon },
+        { value: 200, unit: Unit.Gram },
+        { value: 1, unit: Unit.Tablespoon },
+      ]),
+    ).toEqual([
+      { value: 2, unit: Unit.Tablespoon },
+      { value: 200, unit: Unit.Gram },
     ])
   })
 })

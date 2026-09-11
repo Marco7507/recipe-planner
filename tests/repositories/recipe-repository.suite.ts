@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { RecipeRepository } from '../../src/application/ports'
 import type { Recipe } from '../../src/domain/model/recipe'
 import { collect, waitForCount } from './support'
+import { Tag } from '../../src/domain/model/tag'
+import { Unit } from '../../src/domain/model/unit'
 
 export const aRecipe = (id: string, over: Partial<Recipe> = {}): Recipe => ({
   id,
   name: `Recette ${id}`,
   servings: 4,
-  lines: [{ ingredientId: 'i-1', quantity: 400, unit: 'g', isOptional: false }],
+  lines: [{ ingredientId: 'i-1', quantity: 400, unit: Unit.Gram, isOptional: false }],
   steps: ['Mélanger', 'Cuire'],
-  tags: ['type:main', 'family:pasta'],
+  tags: [Tag.TypeMain, Tag.FamilyPasta],
   durationMinutes: 30,
   createdAt: 1000,
   updatedAt: 1000,
@@ -66,7 +68,9 @@ export function describeRecipeRepository(
     it('finds the recipes using an ingredient', async () => {
       await repository.save(aRecipe('r1'))
       await repository.save(
-        aRecipe('r2', { lines: [{ ingredientId: 'i-2', quantity: null, unit: null, isOptional: false }] }),
+        aRecipe('r2', {
+          lines: [{ ingredientId: 'i-2', quantity: null, unit: null, isOptional: false }],
+        }),
       )
       expect((await repository.findByIngredient('i-2')).map((recipe) => recipe.id)).toEqual(['r2'])
       expect(await repository.findByIngredient('i-404')).toEqual([])

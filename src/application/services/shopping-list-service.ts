@@ -4,10 +4,11 @@ import type { FreeItemId, RecipeId, ShoppingListId } from '../../domain/model/id
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import {
-  withLineChecked,
-  withQuantityBadgeDismissed,
+  ShoppingListStatus,
   type RecipeEntry,
   type ShoppingList,
+  withLineChecked,
+  withQuantityBadgeDismissed,
 } from '../../domain/model/shopping-list'
 import {
   aggregateShoppingList,
@@ -95,7 +96,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
 
   const emptyList = (at: number): ShoppingList => ({
     id: ids.generate(),
-    status: 'active',
+    status: ShoppingListStatus.Active,
     recipeEntries: [],
     freeItems: [],
     checkedKeys: [],
@@ -155,7 +156,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     observeArchivedLists(limit = 20): Subscribable<readonly ShoppingList[]> {
       return mapSubscribable(lists.observeAll(), (all) =>
         all
-          .filter((list) => list.status === 'archived')
+          .filter((list) => list.status === ShoppingListStatus.Archived)
           .sort((a, b) => (b.closedAt ?? b.updatedAt) - (a.closedAt ?? a.updatedAt))
           .slice(0, limit),
       )
@@ -288,7 +289,12 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         const active = await lists.getActive()
         if (!active) return
 
-        await lists.save({ ...active, status: 'archived', closedAt: at, updatedAt: at })
+        await lists.save({
+          ...active,
+          status: ShoppingListStatus.Archived,
+          closedAt: at,
+          updatedAt: at,
+        })
         await lists.save(emptyList(at))
 
         if (options.logCooking) {

@@ -8,11 +8,11 @@ import {
   type CookableRecipe,
 } from '../../domain/services/find-cookable-recipes'
 import {
-  generateMealSelection,
   DEFAULT_EXCLUDE_SELECTED_WITHIN_DAYS,
   DEFAULT_MAX_PER_FAMILY,
+  generateMealSelection,
+  Weighting,
   type GenerateMealSelectionResult,
-  type Weighting,
 } from '../../domain/services/generate-meal-selection'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
 import type {
@@ -35,6 +35,7 @@ import { resolveOrCreateIngredients } from './ingredient-resolution'
  * dishes out of it. See SPEC.md §6.2.
  */
 
+import { ShoppingListStatus } from '../../domain/model/shopping-list'
 export interface RecipeCard {
   readonly recipe: Recipe
   readonly lastCookedAt: number | null
@@ -199,7 +200,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
         excludeSelectedWithinDays:
           options.excludeSelectedWithinDays ?? DEFAULT_EXCLUDE_SELECTED_WITHIN_DAYS,
         maxPerFamily: options.maxPerFamily ?? DEFAULT_MAX_PER_FAMILY,
-        weighting: options.weighting ?? 'fair-rotation',
+        weighting: options.weighting ?? Weighting.FairRotation,
         lockedRecipeIds: options.lockedRecipeIds ?? [],
         now: clock.now(),
         random,
@@ -236,7 +237,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
 
     const active = (await lists.getActive()) ?? {
       id: ids.generate(),
-      status: 'active' as const,
+      status: ShoppingListStatus.Active as const,
       recipeEntries: [],
       freeItems: [],
       checkedKeys: [],

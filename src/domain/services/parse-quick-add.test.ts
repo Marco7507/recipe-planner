@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Ingredient } from '../model/ingredient'
 import { parseQuickAdd, resolveIngredient } from './parse-quick-add'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
 
-const ingredient = (
-  id: string,
-  name: string,
-  overrides: Partial<Ingredient> = {},
-): Ingredient => ({
+const ingredient = (id: string, name: string, overrides: Partial<Ingredient> = {}): Ingredient => ({
   id,
   name,
   aliases: [],
-  aisle: 'other',
-  defaultUnit: 'piece',
+  aisle: Aisle.Other,
+  defaultUnit: Unit.Piece,
   isPantryStaple: false,
   isAisleInferred: false,
   updatedAt: 0,
@@ -19,24 +17,24 @@ const ingredient = (
 })
 
 const catalogue: readonly Ingredient[] = [
-  ingredient('i-potato', 'pommes de terre', { aisle: 'produce', defaultUnit: 'kg' }),
-  ingredient('i-flour', 'farine', { aisle: 'savory-grocery', defaultUnit: 'g' }),
-  ingredient('i-milk', 'lait', { aisle: 'dairy', defaultUnit: 'l' }),
-  ingredient('i-garlic', 'ail', { aisle: 'produce', defaultUnit: 'clove' }),
-  ingredient('i-salt', 'sel', { aisle: 'condiments-spices', isPantryStaple: true }),
-  ingredient('i-tomato', 'tomates', { aisle: 'produce', aliases: ['tomate fraîche'] }),
+  ingredient('i-potato', 'pommes de terre', { aisle: Aisle.Produce, defaultUnit: Unit.Kilogram }),
+  ingredient('i-flour', 'farine', { aisle: Aisle.SavoryGrocery, defaultUnit: Unit.Gram }),
+  ingredient('i-milk', 'lait', { aisle: Aisle.Dairy, defaultUnit: Unit.Litre }),
+  ingredient('i-garlic', 'ail', { aisle: Aisle.Produce, defaultUnit: Unit.Clove }),
+  ingredient('i-salt', 'sel', { aisle: Aisle.CondimentsSpices, isPantryStaple: true }),
+  ingredient('i-tomato', 'tomates', { aisle: Aisle.Produce, aliases: ['tomate fraîche'] }),
 ]
 
 describe('parseQuickAdd — the §5.7 table', () => {
   it.each([
-    ['2 kg pommes de terre', 2, 'kg', 'pommes de terre'],
-    ['200g farine', 200, 'g', 'farine'],
-    ['1,5 L lait', 1.5, 'l', 'lait'],
-    ["3 gousses d'ail", 3, 'clove', 'ail'],
+    ['2 kg pommes de terre', 2, Unit.Kilogram, 'pommes de terre'],
+    ['200g farine', 200, Unit.Gram, 'farine'],
+    ['1,5 L lait', 1.5, Unit.Litre, 'lait'],
+    ["3 gousses d'ail", 3, Unit.Clove, 'ail'],
     ['sel', null, null, 'sel'],
-    ['2 boîtes de tomates pelées', 2, 'can', 'tomates pelées'],
-    ['une botte de radis', 1, 'bunch', 'radis'],
-    ['500 ml de crème', 500, 'ml', 'crème'],
+    ['2 boîtes de tomates pelées', 2, Unit.Can, 'tomates pelées'],
+    ['une botte de radis', 1, Unit.Bunch, 'radis'],
+    ['500 ml de crème', 500, Unit.Millilitre, 'crème'],
     ['papier toilette', null, null, 'papier toilette'],
   ])('parses "%s"', (input, quantity, unit, name) => {
     const parsed = parseQuickAdd(input, catalogue)
@@ -66,31 +64,34 @@ describe('parseQuickAdd — quantities', () => {
   })
 
   it('reads a unit glued to the digits', () => {
-    expect(parseQuickAdd('200g farine')).toMatchObject({ quantity: 200, unit: 'g' })
-    expect(parseQuickAdd('1,5l lait')).toMatchObject({ quantity: 1.5, unit: 'l' })
+    expect(parseQuickAdd('200g farine')).toMatchObject({ quantity: 200, unit: Unit.Gram })
+    expect(parseQuickAdd('1,5l lait')).toMatchObject({ quantity: 1.5, unit: Unit.Litre })
   })
 
   it('maps French unit spellings to unit codes', () => {
-    expect(parseQuickAdd("2 cuillères à soupe d'huile").unit).toBe('tbsp')
-    expect(parseQuickAdd('1 c. à c. de sucre').unit).toBe('tsp')
-    expect(parseQuickAdd('2 cs de miel').unit).toBe('tbsp')
-    expect(parseQuickAdd('1 pincée de sel').unit).toBe('pinch')
-    expect(parseQuickAdd('3 tranches de pain').unit).toBe('slice')
-    expect(parseQuickAdd('1 sachet de levure').unit).toBe('packet')
-    expect(parseQuickAdd('2 brins de thym').unit).toBe('sprig')
-    expect(parseQuickAdd('1 tête d’ail').unit).toBe('head')
+    expect(parseQuickAdd("2 cuillères à soupe d'huile").unit).toBe(Unit.Tablespoon)
+    expect(parseQuickAdd('1 c. à c. de sucre').unit).toBe(Unit.Teaspoon)
+    expect(parseQuickAdd('2 cs de miel').unit).toBe(Unit.Tablespoon)
+    expect(parseQuickAdd('1 pincée de sel').unit).toBe(Unit.Pinch)
+    expect(parseQuickAdd('3 tranches de pain').unit).toBe(Unit.Slice)
+    expect(parseQuickAdd('1 sachet de levure').unit).toBe(Unit.Packet)
+    expect(parseQuickAdd('2 brins de thym').unit).toBe(Unit.Sprig)
+    expect(parseQuickAdd('1 tête d’ail').unit).toBe(Unit.Head)
   })
 
   it('falls back to the catalogue default unit, then to piece', () => {
-    expect(parseQuickAdd('3 tomates', catalogue)).toMatchObject({ quantity: 3, unit: 'piece' })
-    expect(parseQuickAdd('200 farine', catalogue)).toMatchObject({ quantity: 200, unit: 'g' })
-    expect(parseQuickAdd('4 aubergines', catalogue)).toMatchObject({ quantity: 4, unit: 'piece' })
+    expect(parseQuickAdd('3 tomates', catalogue)).toMatchObject({ quantity: 3, unit: Unit.Piece })
+    expect(parseQuickAdd('200 farine', catalogue)).toMatchObject({ quantity: 200, unit: Unit.Gram })
+    expect(parseQuickAdd('4 aubergines', catalogue)).toMatchObject({
+      quantity: 4,
+      unit: Unit.Piece,
+    })
   })
 
   it('keeps an unknown unit word in the name rather than failing', () => {
     expect(parseQuickAdd('2 zorglubs de farine')).toMatchObject({
       quantity: 2,
-      unit: 'piece',
+      unit: Unit.Piece,
       name: 'zorglubs de farine',
     })
   })

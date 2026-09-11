@@ -5,7 +5,10 @@ import { expect, test } from '@playwright/test'
  * first load after installation. Nothing here is a mock — the service worker
  * is the one the build produced.
  */
-test('works with the network cut off, and keeps what was typed offline', async ({ page, context }) => {
+test('works with the network cut off, and keeps what was typed offline', async ({
+  page,
+  context,
+}) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Liste de courses' })).toBeVisible()
 

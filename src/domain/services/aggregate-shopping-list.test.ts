@@ -3,15 +3,22 @@ import { DEFAULT_AISLE_ORDER } from '../model/aisle'
 import type { AppSettings } from '../model/app-settings'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe, RecipeLine } from '../model/recipe'
-import { withLineChecked, type FreeItem, type ShoppingList } from '../model/shopping-list'
+import {
+  ShoppingListStatus,
+  type FreeItem,
+  type ShoppingList,
+  withLineChecked,
+} from '../model/shopping-list'
 import { aggregateShoppingList, type AggregatedLine } from './aggregate-shopping-list'
+import { Aisle } from '../model/aisle'
+import { Unit } from '../model/unit'
 
 const ingredient = (id: string, name: string, over: Partial<Ingredient> = {}): Ingredient => ({
   id,
   name,
   aliases: [],
-  aisle: 'produce',
-  defaultUnit: 'g',
+  aisle: Aisle.Produce,
+  defaultUnit: Unit.Gram,
   isPantryStaple: false,
   isAisleInferred: false,
   updatedAt: 0,
@@ -20,11 +27,11 @@ const ingredient = (id: string, name: string, over: Partial<Ingredient> = {}): I
 
 const INGREDIENTS = [
   ingredient('i-tomato', 'tomates'),
-  ingredient('i-onion', 'oignons', { defaultUnit: 'piece' }),
+  ingredient('i-onion', 'oignons', { defaultUnit: Unit.Piece }),
   ingredient('i-basil', 'basilic'),
-  ingredient('i-milk', 'lait', { aisle: 'dairy', defaultUnit: 'ml' }),
-  ingredient('i-salt', 'sel', { aisle: 'condiments-spices', isPantryStaple: true }),
-  ingredient('i-oil', "huile d'olive", { aisle: 'savory-grocery', isPantryStaple: true }),
+  ingredient('i-milk', 'lait', { aisle: Aisle.Dairy, defaultUnit: Unit.Millilitre }),
+  ingredient('i-salt', 'sel', { aisle: Aisle.CondimentsSpices, isPantryStaple: true }),
+  ingredient('i-oil', "huile d'olive", { aisle: Aisle.SavoryGrocery, isPantryStaple: true }),
   ingredient('i-endive', 'endives'),
 ]
 
@@ -52,18 +59,18 @@ const recipe = (id: string, name: string, servings: number, lines: RecipeLine[])
 
 const RECIPES = [
   recipe('r-sauce', 'Sauce tomate', 4, [
-    line('i-tomato', { quantity: 400, unit: 'g' }),
-    line('i-onion', { quantity: 1, unit: 'piece' }),
+    line('i-tomato', { quantity: 400, unit: Unit.Gram }),
+    line('i-onion', { quantity: 1, unit: Unit.Piece }),
     line('i-basil'),
-    line('i-salt', { quantity: 1, unit: 'pinch' }),
+    line('i-salt', { quantity: 1, unit: Unit.Pinch }),
   ]),
   recipe('r-gratin', 'Gratin', 2, [
-    line('i-tomato', { quantity: 200, unit: 'g' }),
-    line('i-milk', { quantity: 25, unit: 'cl' }),
+    line('i-tomato', { quantity: 200, unit: Unit.Gram }),
+    line('i-milk', { quantity: 25, unit: Unit.Centilitre }),
   ]),
   recipe('r-salad', 'Salade', 4, [
-    line('i-tomato', { quantity: 2, unit: 'tbsp' }),
-    line('i-endive', { quantity: 1, unit: 'piece' }),
+    line('i-tomato', { quantity: 2, unit: Unit.Tablespoon }),
+    line('i-endive', { quantity: 1, unit: Unit.Piece }),
   ]),
 ]
 
@@ -81,7 +88,7 @@ const settings = (over: Partial<AppSettings> = {}): AppSettings => ({
 
 const list = (over: Partial<ShoppingList> = {}): ShoppingList => ({
   id: 'l1',
-  status: 'active',
+  status: ShoppingListStatus.Active,
   recipeEntries: [],
   freeItems: [],
   checkedKeys: [],
@@ -121,16 +128,20 @@ describe('aggregateShoppingList — quantities', () => {
         ],
       }),
     )
-    expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([{ value: 600, unit: 'g' }])
+    expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([
+      { value: 600, unit: Unit.Gram },
+    ])
   })
 
   it('scales by a non-integer factor', () => {
     const lines = aggregate(
       list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 3, addedAt: 0 }] }),
     )
-    expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([{ value: 300, unit: 'g' }])
+    expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([
+      { value: 300, unit: Unit.Gram },
+    ])
     expect(lineFor(lines, 'ingredient:i-onion')?.quantities).toEqual([
-      { value: 0.75, unit: 'piece' },
+      { value: 0.75, unit: Unit.Piece },
     ])
   })
 
@@ -144,8 +155,8 @@ describe('aggregateShoppingList — quantities', () => {
       }),
     )
     expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([
-      { value: 400, unit: 'g' },
-      { value: 2, unit: 'tbsp' },
+      { value: 400, unit: Unit.Gram },
+      { value: 2, unit: Unit.Tablespoon },
     ])
   })
 
@@ -153,7 +164,9 @@ describe('aggregateShoppingList — quantities', () => {
     const lines = aggregate(
       list({ recipeEntries: [{ recipeId: 'r-gratin', servings: 2, addedAt: 0 }] }),
     )
-    expect(lineFor(lines, 'ingredient:i-milk')?.quantities).toEqual([{ value: 250, unit: 'ml' }])
+    expect(lineFor(lines, 'ingredient:i-milk')?.quantities).toEqual([
+      { value: 250, unit: Unit.Millilitre },
+    ])
   })
 })
 
@@ -181,7 +194,7 @@ describe('aggregateShoppingList — unspecified quantities', () => {
       settings: settings(),
     })
     const tomato = lineFor(lines, 'ingredient:i-tomato')
-    expect(tomato?.quantities).toEqual([{ value: 400, unit: 'g' }])
+    expect(tomato?.quantities).toEqual([{ value: 400, unit: Unit.Gram }])
     expect(tomato?.hasUnspecifiedQuantity).toBe(true)
   })
 })
@@ -192,12 +205,17 @@ describe('aggregateShoppingList — free items', () => {
       list({
         recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }],
         freeItems: [
-          freeItem({ label: 'tomates', ingredientId: 'i-tomato', quantity: 2, unit: 'kg' }),
+          freeItem({
+            label: 'tomates',
+            ingredientId: 'i-tomato',
+            quantity: 2,
+            unit: Unit.Kilogram,
+          }),
         ],
       }),
     )
     const tomato = lineFor(lines, 'ingredient:i-tomato')
-    expect(tomato?.quantities).toEqual([{ value: 2400, unit: 'g' }])
+    expect(tomato?.quantities).toEqual([{ value: 2400, unit: Unit.Gram }])
     expect(tomato?.fromFreeItem).toBe(true)
     expect(lines.filter((item) => item.label === 'tomates')).toHaveLength(1)
   })
@@ -209,7 +227,7 @@ describe('aggregateShoppingList — free items', () => {
       key: 'free:f1',
       ingredientId: null,
       label: 'papier toilette',
-      aisle: 'other',
+      aisle: Aisle.Other,
       fromFreeItem: true,
       hasUnspecifiedQuantity: true,
       sources: [],
@@ -217,8 +235,8 @@ describe('aggregateShoppingList — free items', () => {
   })
 
   it('keeps the quantity of an unresolved free item', () => {
-    const lines = aggregate(list({ freeItems: [freeItem({ quantity: 6, unit: 'piece' })] }))
-    expect(lines[0]?.quantities).toEqual([{ value: 6, unit: 'piece' }])
+    const lines = aggregate(list({ freeItems: [freeItem({ quantity: 6, unit: Unit.Piece })] }))
+    expect(lines[0]?.quantities).toEqual([{ value: 6, unit: Unit.Piece }])
     expect(lines[0]?.hasUnspecifiedQuantity).toBe(false)
   })
 })
@@ -277,7 +295,9 @@ describe('aggregateShoppingList — ordering', () => {
       list({
         recipeEntries: [{ recipeId: 'r-gratin', servings: 2, addedAt: 0 }],
       }),
-      settings({ aisleOrder: ['dairy', ...DEFAULT_AISLE_ORDER.filter((a) => a !== 'dairy')] }),
+      settings({
+        aisleOrder: [Aisle.Dairy, ...DEFAULT_AISLE_ORDER.filter((a) => a !== Aisle.Dairy)],
+      }),
     )
     expect(lines.map((item) => item.label)).toEqual(['lait', 'tomates'])
   })
@@ -301,8 +321,12 @@ describe('aggregateShoppingList — provenance', () => {
       }),
     )
     expect(lineFor(lines, 'ingredient:i-tomato')?.sources).toEqual([
-      { recipeId: 'r-sauce', recipeName: 'Sauce tomate', quantity: { value: 400, unit: 'g' } },
-      { recipeId: 'r-gratin', recipeName: 'Gratin', quantity: { value: 400, unit: 'g' } },
+      {
+        recipeId: 'r-sauce',
+        recipeName: 'Sauce tomate',
+        quantity: { value: 400, unit: Unit.Gram },
+      },
+      { recipeId: 'r-gratin', recipeName: 'Gratin', quantity: { value: 400, unit: Unit.Gram } },
     ])
   })
 
@@ -342,7 +366,7 @@ describe('aggregateShoppingList — line keys and ticks', () => {
       list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }] }),
       'ingredient:i-tomato',
       true,
-      [{ value: 400, unit: 'g' }],
+      [{ value: 400, unit: Unit.Gram }],
       5,
     )
     const grown = {
@@ -351,7 +375,7 @@ describe('aggregateShoppingList — line keys and ticks', () => {
     }
     const tomato = lineFor(aggregate(grown), 'ingredient:i-tomato')
     expect(tomato?.isChecked).toBe(true)
-    expect(tomato?.addedQuantities).toEqual([{ value: 200, unit: 'g' }])
+    expect(tomato?.addedQuantities).toEqual([{ value: 200, unit: Unit.Gram }])
   })
 
   it('shows no badge while nothing was added', () => {
@@ -359,7 +383,7 @@ describe('aggregateShoppingList — line keys and ticks', () => {
       list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }] }),
       'ingredient:i-tomato',
       true,
-      [{ value: 400, unit: 'g' }],
+      [{ value: 400, unit: Unit.Gram }],
       5,
     )
     expect(lineFor(aggregate(ticked), 'ingredient:i-tomato')?.addedQuantities).toEqual([])
@@ -385,7 +409,9 @@ describe('aggregateShoppingList — edge cases', () => {
   })
 
   it('ignores a line whose ingredient is gone', () => {
-    const orphan = recipe('r-orphan', 'Orpheline', 2, [line('i-ghost', { quantity: 1, unit: 'g' })])
+    const orphan = recipe('r-orphan', 'Orpheline', 2, [
+      line('i-ghost', { quantity: 1, unit: Unit.Gram }),
+    ])
     const lines = aggregateShoppingList({
       list: list({ recipeEntries: [{ recipeId: 'r-orphan', servings: 2, addedAt: 0 }] }),
       recipes: new Map([['r-orphan', orphan]]),
@@ -397,7 +423,7 @@ describe('aggregateShoppingList — edge cases', () => {
 
   it('treats a recipe with no reference servings as unscaled', () => {
     const broken = recipe('r-zero', 'Sans portions', 0, [
-      line('i-tomato', { quantity: 100, unit: 'g' }),
+      line('i-tomato', { quantity: 100, unit: Unit.Gram }),
     ])
     const lines = aggregateShoppingList({
       list: list({ recipeEntries: [{ recipeId: 'r-zero', servings: 4, addedAt: 0 }] }),
@@ -405,6 +431,6 @@ describe('aggregateShoppingList — edge cases', () => {
       ingredients: ingredientMap,
       settings: settings(),
     })
-    expect(lines[0]?.quantities).toEqual([{ value: 100, unit: 'g' }])
+    expect(lines[0]?.quantities).toEqual([{ value: 100, unit: Unit.Gram }])
   })
 })

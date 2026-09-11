@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_AISLE_ORDER } from '../../domain/model/aisle'
-import { ALL_TAGS } from '../../domain/model/tag'
-import {
-  COUNT_UNITS,
-  MASS_IN_GRAMS,
-  VOLUME_IN_MILLILITRES,
-  type Unit,
-} from '../../domain/model/unit'
+import { Aisle, DEFAULT_AISLE_ORDER } from '../../domain/model/aisle'
+import { ALL_TAGS, Tag, TagFamily } from '../../domain/model/tag'
+import { COUNT_UNITS, MASS_IN_GRAMS, VOLUME_IN_MILLILITRES, Unit } from '../../domain/model/unit'
 import { formatAisle } from './aisle-label'
 import { formatTag, formatTagFamily } from './tag-label'
 import { formatUnit, unitName } from './unit-label'
@@ -14,20 +9,20 @@ import { formatUnit, unitName } from './unit-label'
 describe('formatAisle', () => {
   it('names every aisle in French', () => {
     expect(DEFAULT_AISLE_ORDER.map(formatAisle)).not.toContain('')
-    expect(formatAisle('produce')).toBe('Fruits & légumes')
-    expect(formatAisle('condiments-spices')).toBe('Condiments & épices')
+    expect(formatAisle(Aisle.Produce)).toBe('Fruits & légumes')
+    expect(formatAisle(Aisle.CondimentsSpices)).toBe('Condiments & épices')
   })
 })
 
 describe('formatTag', () => {
   it('names every tag of the vocabulary', () => {
     expect(ALL_TAGS.map(formatTag).filter((label) => !label)).toEqual([])
-    expect(formatTag('diet:vegan')).toBe('Végétalien')
-    expect(formatTag('family:potatoes')).toBe('Pommes de terre')
+    expect(formatTag(Tag.DietVegan)).toBe('Végétalien')
+    expect(formatTag(Tag.FamilyPotatoes)).toBe('Pommes de terre')
   })
 
   it('names every tag family', () => {
-    expect(formatTagFamily('occasion')).toBe('Occasion')
+    expect(formatTagFamily(TagFamily.Occasion)).toBe('Occasion')
   })
 })
 
@@ -44,7 +39,7 @@ describe('formatUnit', () => {
   })
 
   it('leaves a plain count unnamed', () => {
-    expect(formatUnit('piece', 3)).toBe('')
-    expect(unitName('piece')).toBe('unité')
+    expect(formatUnit(Unit.Piece, 3)).toBe('')
+    expect(unitName(Unit.Piece)).toBe('unité')
   })
 })
