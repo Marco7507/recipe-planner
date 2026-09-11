@@ -56,7 +56,7 @@ read-model layer. Prefer the version with fewer files.
       `fake-indexeddb` with `FixedClock`, `SequentialIdGenerator` and a seeded
       `RandomSource`, fresh database per test (§11.4). The `observe*` methods are
       the read models — there is no separate read-model layer.
-- [ ] 16. `composition/container.ts` — one function returning one object literal,
+- [x] 16. `composition/container.ts` — one function returning one object literal,
       plus `container-context.tsx`, wired in `src/main.tsx`.
 
 ## Data

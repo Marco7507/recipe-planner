@@ -1,10 +1,20 @@
 import { createRoot } from 'react-dom/client'
+import { buildContainer } from './composition/container'
+import { ContainerProvider } from './composition/container-context'
+import { App } from './ui/app'
 
 /**
- * Composition root. This file and src/composition/** are the only places
+ * Composition root entry. This file and src/composition/** are the only places
  * allowed to reach into the infrastructure layer. See SPEC.md §2.1.
  */
-const container = document.getElementById('root')
-if (!container) throw new Error('Root container missing')
+const root = document.getElementById('root')
+if (!root) throw new Error('Root container missing')
 
-createRoot(container).render(<p>Recipe Planner</p>)
+const container = buildContainer()
+void container.startup()
+
+createRoot(root).render(
+  <ContainerProvider container={container}>
+    <App />
+  </ContainerProvider>,
+)
