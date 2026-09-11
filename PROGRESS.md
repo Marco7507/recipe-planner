@@ -26,7 +26,7 @@ Never commit with `verify` red.
 - [x] 5. `domain/services/parse-ingredient-lines.ts` — multiline block, §5.7.
 - [x] 6. `domain/services/aggregate-shopping-list.ts` — §5.5, incl. `hasUnspecifiedQuantity`
       and stable line keys.
-- [ ] 7. `domain/services/random.ts` (`mulberry32`) + `generate-meal-selection.ts` — §5.6,
+- [x] 7. `domain/services/random.ts` (`mulberry32`) + `generate-meal-selection.ts` — §5.6,
       including the exact relaxation order.
 - [ ] 8. `domain/services/parse-recipe-document.ts` + 4 HTML fixtures in `tests/fixtures/` — §5.8.
 - [ ] 9. `domain/services/find-cookable-recipes.ts` — §5.9.
