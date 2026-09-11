@@ -157,6 +157,8 @@ Vercel, Netlify, a bucket). No server, no environment variables, no database.
 
 ## Documentation
 
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — how the code is shaped, why, and a
+  frank list of where that shape is wrong.
 - [`SPEC.md`](SPEC.md) — the full technical specification this was built from.
 - [`PROGRESS.md`](PROGRESS.md) — the build plan, and a report at the bottom
   listing every decision where the spec left a gap.
