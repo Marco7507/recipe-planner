@@ -41,7 +41,7 @@ read-model layer. Prefer the version with fewer files.
 
 - [x] 11. `application/ports.ts` — every port interface in one file (§6.1).
       `application/reactive.ts` — `Subscribable` helpers and `combineLatest`, tested.
-- [ ] 12. `infrastructure/dexie/` — `database.ts` plus one repository per aggregate.
+- [x] 12. `infrastructure/dexie/` — `database.ts` plus one repository per aggregate.
       **Domain entities are stored as-is**: no record types, no mappers (§6.3).
       Timestamps stay `number`; never put a `Date`, `Map` or `Set` in an entity.
 - [ ] 13. `tests/repositories/` — one reusable suite **factory** per repository
