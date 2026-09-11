@@ -21,7 +21,7 @@ Never commit with `verify` red.
 - [x] 1. `domain/model/`: `aisle.ts`, `identifiers.ts`, `tag.ts`, `ingredient.ts`,
       `recipe.ts`, `shopping-list.ts`, `cook-log.ts`, `app-settings.ts`.
 - [x] 2. `domain/units/normalize.ts` — locale-free normalisation (§8 table, left column).
-- [ ] 3. `domain/services/infer-aisle.ts` — keyword table, §5.7.
+- [x] 3. `domain/services/infer-aisle.ts` — keyword table, §5.7.
 - [ ] 4. `domain/services/parse-quick-add.ts` — §5.7 table, vague quantifiers → `null`.
 - [ ] 5. `domain/services/parse-ingredient-lines.ts` — multiline block, §5.7.
 - [ ] 6. `domain/services/aggregate-shopping-list.ts` — §5.5, incl. `hasUnspecifiedQuantity`
