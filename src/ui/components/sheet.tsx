@@ -12,14 +12,16 @@ export function Sheet(props: {
   children: ReactNode
   footer?: ReactNode
 }) {
+  const { open, onClose } = props
+
   useEffect(() => {
-    if (!props.open) return
+    if (!open) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') props.onClose()
+      if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [props])
+  }, [open, onClose])
 
   if (!props.open) return null
 

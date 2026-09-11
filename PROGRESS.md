@@ -86,10 +86,109 @@ read-model layer. Prefer the version with fewer files.
 - [x] 26. `worker/` — import proxy source and `wrangler.toml`. **Do not deploy**:
       deployment needs interactive Cloudflare auth. Leave it for the user.
 - [x] 27. Playwright: the three flows of §11.5.
-- [ ] 28. Final `npm run verify && npm run test:e2e`. Write a build report at the
+- [x] 28. Final `npm run verify && npm run test:e2e`. Write a build report at the
       bottom of this file: what was completed, what was skipped and why.
 
 ## Blockers
 
-_Append anything that could not be completed, with the reason. Then continue
-with the next independent step rather than stopping._
+None. Every step was completed.
+
+---
+
+# Build report
+
+`npm run verify` (typecheck → lint → 510 unit/integration tests → build) and
+`npm run test:e2e` (5 Playwright specs on a Pixel 7 viewport) both pass.
+
+## What was built
+
+All 28 steps. The domain is pure and exhaustively tested, the application
+services are tested against the Dexie adapters on `fake-indexeddb` with a fixed
+clock, sequential ids and a seeded random source, and the four tabs plus cook
+mode are wired to real data. The app installs, seeds itself on first launch and
+is fully usable in airplane mode — there is an end-to-end test that cuts the
+network, reloads, adds an item and reloads again.
+
+## Decisions worth knowing about
+
+These are places where the spec left a gap, or where following it literally
+would have broken something it also asks for. Each is implemented and commented
+at the point it matters.
+
+1. **`ShoppingList.checkedSnapshots`** — §5.5 asks for a discreet `+200 g` badge
+   on a ticked line and §6.2 for `dismissQuantityBadge`, neither of which can
+   exist without storing what the line held when it was ticked. The entity in
+   §5.2 has nowhere to put that, so it gained one array of plain data.
+   Comparing against a snapshot rather than a tick timestamp also catches a
+   servings change, not only an added recipe.
+
+2. **The React context lives in `ui/`, not `composition/`** — §6.4 puts
+   `container-context.tsx` under `composition/`, but §2.2's matrix forbids `ui/`
+   from importing `composition/`, and that matrix is machine-checked. The
+   contract `AppServices` now lives in `application/`, the provider and hooks in
+   `ui/`, and `composition/` builds a value of that shape. The architecture test
+   caught this the moment the first screen was written.
+
+3. **`application/task-queue.ts`** — the end-to-end test for §11.5's third flow
+   failed on its first run: typing two items into quick-add in quick succession
+   lost one of them. Every command in this layer is a read-modify-write on a
+   whole aggregate, so two overlapping commands each read before the other wrote.
+   One queue, shared by every writing service (they write to the same
+   aggregates), makes each command a critical section. Regression tests fire
+   commands concurrently.
+
+4. **Aisle reordering uses arrow buttons, not drag-and-drop** (§8.6). HTML drag
+   events do not fire on touch, which is the only device this app targets. A
+   44 px arrow works with one thumb, with a screen reader, and on a desktop.
+
+5. **"Jamais cuisinées" and "Pas cuisiné depuis longtemps" ignore the period
+   selector** (§5.10, outputs 2 and 3). "Never" and "last" are statements about
+   the whole history; slicing them by a three-month window turns them into a
+   different statistic that happens to share a name. The four counting outputs
+   do respect the period.
+
+6. **A recipe with no stated duration passes a duration filter** (§5.6). An
+   unknown duration is not evidence of a long recipe, and §1.1 guarantees plenty
+   of recipes will have none — excluding them would make the filter relax
+   constantly and punish permissive entry.
+
+7. **Quick-add resolves to the catalogue only on an exact, alias or folded
+   match** — never on a partial one. Merging "filet de saumon" into "saumon"
+   would be a silent mistake; creating a near-duplicate is what §14.11
+   explicitly accepts and what "Ranger mes ingrédients" exists to tidy.
+
+8. **Ports beyond §6.1** — `saveAll` on the repositories (seeding and backup
+   restore), `observeAll` on shopping lists (statistics are reactive),
+   `PhotoStore.listAll` (backups carry photos), and one `DatabaseMaintenance`
+   port for the two whole-database operations that belong to no aggregate:
+   purging tombstones on start-up and wiping before a restore.
+
+9. **Service tests live under `tests/`, not beside the code.** §13 puts tests
+   next to their subject, but §11.4 requires service tests to run against the
+   Dexie adapters, and §2.2 forbids any file under `src/application/` from
+   importing infrastructure. The same applies to the recipe-document fixtures,
+   which need `node:fs`.
+
+10. **Seed data is slightly larger than asked**: 269 ingredients (§9 says about
+    200) and 29 recipes (about 28), because the §9 coverage requirement — at
+    least two recipes per `family:*` tag across nine families — sets the floor.
+    A test asserts the coverage, since that coverage is what makes the
+    generator's diversity constraint genuinely testable.
+
+## Deliberately not built
+
+- **The Worker is written but not deployed** (§7, step 26). `wrangler deploy`
+  needs an interactive Cloudflare login. `worker/README.md` has the two commands.
+  Nothing is blocked meanwhile: "Coller une recette" runs the same parser on
+  pasted HTML, offline. Its SSRF guard is unit-tested regardless.
+- **No second, in-memory repository implementation** (§2.3). The suites in
+  `tests/repositories/` are factories, so a future adapter inherits them.
+- **No component-level React tests.** The UI is covered by the Playwright flows
+  against the real build; the logic worth asserting lives in the domain and in
+  `ui/format/`, both of which are unit-tested.
+
+## Left for the user
+
+- Deploy the Worker if URL import is wanted, then paste its URL into
+  **Réglages → Proxy d'import**.
+- Deploy the static build (`dist/`) anywhere; no server is required.
