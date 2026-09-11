@@ -68,10 +68,10 @@ read-model layer. Prefer the version with fewer files.
 
 ## UI (SPEC §8 — obey §1.1 throughout)
 
-- [ ] 18. Shell: Tailwind wiring, bottom tab bar with safe-area insets, routes,
+- [x] 18. Shell: Tailwind wiring, bottom tab bar with safe-area insets, routes,
       `ui/i18n/fr.ts`, `ui/format/` (quantity, unit, aisle, tag, date) with tests
       for the §8 rendering table.
-- [ ] 19. `ui/hooks/use-subscribable.ts` — the only bridge between `Subscribable` and React.
+- [x] 19. `ui/hooks/use-subscribable.ts` — the only bridge between `Subscribable` and React.
 - [ ] 20. Liste (§8.1) + generation sheet (§8.2).
 - [ ] 21. Recettes list, detail, edit / new (§8.3) — name is the only required field.
 - [ ] 22. Cook mode (§8.4) — wake lock, timers, vibration.

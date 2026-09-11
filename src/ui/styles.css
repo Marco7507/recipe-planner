@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+/* Mobile-first, no component library (SPEC.md §4). Light and dark follow the
+   system preference; there is no theme switch to maintain. */
+@theme {
+  --color-surface: oklch(99% 0.005 95);
+  --color-surface-raised: oklch(100% 0 0);
+  --color-ink: oklch(25% 0.02 260);
+  --color-ink-muted: oklch(55% 0.02 260);
+  --color-line: oklch(91% 0.01 260);
+  --color-accent: oklch(58% 0.16 145);
+  --color-accent-ink: oklch(99% 0.01 145);
+  --color-danger: oklch(58% 0.19 25);
+}
+
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-surface: oklch(19% 0.015 260);
+    --color-surface-raised: oklch(24% 0.018 260);
+    --color-ink: oklch(96% 0.01 260);
+    --color-ink-muted: oklch(70% 0.02 260);
+    --color-line: oklch(32% 0.02 260);
+    --color-accent: oklch(70% 0.15 145);
+    --color-accent-ink: oklch(20% 0.04 145);
+    --color-danger: oklch(68% 0.17 25);
+  }
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overscroll-behavior-y: none;
+}
+
+/* Every tap target is at least 44 px, and nothing depends on hover (§8). */
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}

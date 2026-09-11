@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import './ui/styles.css'
 import { buildContainer } from './composition/container'
 import { ContainerProvider } from './composition/container-context'
 import { App } from './ui/app'
