@@ -28,7 +28,7 @@ Never commit with `verify` red.
       and stable line keys.
 - [x] 7. `domain/services/random.ts` (`mulberry32`) + `generate-meal-selection.ts` — §5.6,
       including the exact relaxation order.
-- [ ] 8. `domain/services/parse-recipe-document.ts` + 4 HTML fixtures in `tests/fixtures/` — §5.8.
+- [x] 8. `domain/services/parse-recipe-document.ts` + 4 HTML fixtures in `tests/fixtures/` — §5.8.
 - [ ] 9. `domain/services/find-cookable-recipes.ts` — §5.9.
 - [ ] 10. `domain/services/compute-statistics.ts` — §5.10, the six outputs.
 
