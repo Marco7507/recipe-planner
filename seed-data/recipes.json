@@ -1,0 +1,1804 @@
+[
+  {
+    "id": "rec-spaghettis-bolognaise",
+    "name": "Spaghettis bolognaise",
+    "servings": 4,
+    "durationMinutes": 45,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:pasta",
+      "occasion:batch-cooking"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-spaghettis",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-steaks-haches",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-carottes",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 2,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-tomates-concassees",
+        "quantity": 2,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-concentre-de-tomate",
+        "quantity": 1,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-origan",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-parmesan",
+        "quantity": 50,
+        "unit": "g",
+        "isOptional": true
+      }
+    ],
+    "steps": [
+      "Émincer l'oignon, la carotte et l'ail, puis les faire revenir dans l'huile d'olive.",
+      "Ajouter la viande hachée et la faire colorer en l'écrasant à la cuillère.",
+      "Ajouter les tomates concassées, le concentré et l’origan. Saler et poivrer.",
+      "Laisser mijoter 30 minutes à feu doux, à couvert.",
+      "Cuire les spaghettis al dente et les mélanger à la sauce."
+    ]
+  },
+  {
+    "id": "rec-pates-au-pesto",
+    "name": "Pâtes au pesto",
+    "servings": 2,
+    "durationMinutes": 20,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:pasta",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-penne",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-pesto",
+        "quantity": 3,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-tomates-cerises",
+        "quantity": 150,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-parmesan",
+        "quantity": 30,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-pignons-de-pin",
+        "quantity": 20,
+        "unit": "g",
+        "isOptional": true
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Cuire les pâtes dans un grand volume d’eau salée.",
+      "Couper les tomates cerises en deux.",
+      "Égoutter les pâtes en gardant une louche d’eau de cuisson.",
+      "Mélanger le pesto et l’eau de cuisson aux pâtes, ajouter les tomates.",
+      "Servir avec le parmesan et les pignons torréfiés."
+    ]
+  },
+  {
+    "id": "rec-lasagnes-vegetariennes",
+    "name": "Lasagnes végétariennes",
+    "servings": 6,
+    "durationMinutes": 90,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:pasta",
+      "family:oven",
+      "occasion:batch-cooking"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-plaques-de-lasagnes",
+        "quantity": 1,
+        "unit": "packet"
+      },
+      {
+        "ingredient": "ing-courgettes",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-aubergines",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-tomates-concassees",
+        "quantity": 2,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 2,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-ricotta",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-gruyere-rape",
+        "quantity": 150,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 3,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-herbes-de-provence",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Couper les courgettes et les aubergines en dés.",
+      "Faire revenir l’oignon et l’ail, ajouter les légumes et cuire 15 minutes.",
+      "Ajouter les tomates concassées et les herbes, laisser réduire 10 minutes.",
+      "Alterner plaques de lasagnes, légumes et ricotta dans un plat.",
+      "Couvrir de gruyère et enfourner 40 minutes à 180 °C."
+    ]
+  },
+  {
+    "id": "rec-pates-carbonara",
+    "name": "Pâtes carbonara",
+    "servings": 2,
+    "durationMinutes": 25,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:pasta",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-spaghettis",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-lardons",
+        "quantity": 150,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-parmesan",
+        "quantity": 60,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Faire revenir les lardons à sec dans une poêle.",
+      "Battre les œufs avec le parmesan et beaucoup de poivre.",
+      "Cuire les pâtes al dente et les égoutter en gardant un peu d’eau.",
+      "Hors du feu, mélanger pâtes, lardons et appareil aux œufs.",
+      "Détendre avec l’eau de cuisson jusqu’à obtenir une sauce crémeuse."
+    ]
+  },
+  {
+    "id": "rec-risotto-aux-champignons",
+    "name": "Risotto aux champignons",
+    "servings": 4,
+    "durationMinutes": 40,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:rice"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-riz-arborio",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-champignons-de-paris",
+        "quantity": 400,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-vin-blanc",
+        "quantity": 10,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-bouillon-cube",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-parmesan",
+        "quantity": 80,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 30,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Préparer un litre de bouillon et le garder frémissant.",
+      "Faire revenir les champignons émincés, les réserver.",
+      "Faire suer l’oignon, ajouter le riz et le nacrer 2 minutes.",
+      "Déglacer au vin blanc, puis ajouter le bouillon louche par louche.",
+      "Au bout de 18 minutes, ajouter les champignons, le beurre et le parmesan."
+    ]
+  },
+  {
+    "id": "rec-riz-cantonais",
+    "name": "Riz cantonais",
+    "servings": 4,
+    "durationMinutes": 25,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:rice",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-riz",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-jambon-blanc",
+        "quantity": 2,
+        "unit": "slice"
+      },
+      {
+        "ingredient": "ing-petits-pois-surgeles",
+        "quantity": 150,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-sauce-soja",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-huile-de-tournesol",
+        "quantity": 2,
+        "unit": "tbsp"
+      }
+    ],
+    "steps": [
+      "Cuire le riz et le laisser refroidir.",
+      "Faire une omelette fine, la découper en lanières.",
+      "Faire revenir l’oignon, le jambon en dés et les petits pois.",
+      "Ajouter le riz, l’omelette et la sauce soja, mélanger 3 minutes à feu vif."
+    ]
+  },
+  {
+    "id": "rec-curry-de-legumes",
+    "name": "Curry de légumes",
+    "servings": 4,
+    "durationMinutes": 40,
+    "tags": [
+      "type:main",
+      "diet:vegan",
+      "family:rice"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-riz-basmati",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-courge-butternut",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-chou-fleur",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-pois-chiches",
+        "quantity": 1,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-lait-de-coco",
+        "quantity": 40,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 2,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-gingembre",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-curry",
+        "quantity": 2,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-huile-de-tournesol",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-coriandre",
+        "quantity": null,
+        "unit": null,
+        "isOptional": true
+      }
+    ],
+    "steps": [
+      "Couper la courge et le chou-fleur en bouchées.",
+      "Faire revenir oignon, ail et gingembre, ajouter le curry.",
+      "Ajouter les légumes, le lait de coco et les pois chiches égouttés.",
+      "Laisser mijoter 25 minutes, saler.",
+      "Servir sur le riz basmati avec la coriandre ciselée."
+    ]
+  },
+  {
+    "id": "rec-dahl-de-lentilles-corail",
+    "name": "Dahl de lentilles corail",
+    "servings": 4,
+    "durationMinutes": 35,
+    "tags": [
+      "type:main",
+      "diet:vegan",
+      "family:legumes",
+      "occasion:batch-cooking"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-lentilles-corail",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-lait-de-coco",
+        "quantity": 40,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-tomates-concassees",
+        "quantity": 1,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 2,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-gingembre",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-curcuma",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-cumin",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-huile-de-tournesol",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-coriandre",
+        "quantity": null,
+        "unit": null,
+        "isOptional": true
+      }
+    ],
+    "steps": [
+      "Rincer les lentilles corail à l’eau froide.",
+      "Faire revenir oignon, ail, gingembre et épices 2 minutes.",
+      "Ajouter les lentilles, les tomates et le lait de coco.",
+      "Cuire 20 minutes à feu doux en remuant de temps en temps.",
+      "Saler et servir avec de la coriandre."
+    ]
+  },
+  {
+    "id": "rec-chili-sin-carne",
+    "name": "Chili sin carne",
+    "servings": 6,
+    "durationMinutes": 50,
+    "tags": [
+      "type:main",
+      "diet:vegan",
+      "family:legumes",
+      "occasion:batch-cooking"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-haricots-rouges",
+        "quantity": 2,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-tomates-concassees",
+        "quantity": 2,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-poivrons",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 3,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-mais-en-conserve",
+        "quantity": 1,
+        "unit": "can"
+      },
+      {
+        "ingredient": "ing-cumin",
+        "quantity": 2,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-paprika",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-piment-d-espelette",
+        "quantity": 1,
+        "unit": "pinch"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-riz",
+        "quantity": 300,
+        "unit": "g",
+        "isOptional": true
+      }
+    ],
+    "steps": [
+      "Émincer les oignons, l’ail et les poivrons.",
+      "Les faire revenir 10 minutes avec les épices.",
+      "Ajouter les tomates, les haricots rouges et le maïs égouttés.",
+      "Laisser mijoter 30 minutes à feu doux.",
+      "Servir tel quel ou avec du riz."
+    ]
+  },
+  {
+    "id": "rec-salade-de-lentilles",
+    "name": "Salade de lentilles",
+    "servings": 4,
+    "durationMinutes": 30,
+    "tags": [
+      "type:starter",
+      "diet:vegetarian",
+      "family:legumes",
+      "family:salad"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-lentilles-vertes",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-echalotes",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-carottes",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-persil",
+        "quantity": 1,
+        "unit": "bunch"
+      },
+      {
+        "ingredient": "ing-moutarde",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-vinaigre",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 4,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-feta",
+        "quantity": 100,
+        "unit": "g",
+        "isOptional": true
+      }
+    ],
+    "steps": [
+      "Cuire les lentilles 20 minutes dans l’eau non salée, puis les égoutter.",
+      "Préparer une vinaigrette moutarde, vinaigre, huile.",
+      "Mélanger les lentilles tièdes avec l’échalote et la carotte râpée.",
+      "Ajouter la vinaigrette, le persil ciselé et la feta émiettée."
+    ]
+  },
+  {
+    "id": "rec-gratin-dauphinois",
+    "name": "Gratin dauphinois",
+    "servings": 4,
+    "durationMinutes": 80,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:potatoes",
+      "family:oven"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 1,
+        "unit": "kg"
+      },
+      {
+        "ingredient": "ing-creme-liquide",
+        "quantity": 40,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 1,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 20,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-noix-de-muscade",
+        "quantity": 1,
+        "unit": "pinch"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Préchauffer le four à 160 °C.",
+      "Éplucher et couper les pommes de terre en rondelles fines.",
+      "Frotter le plat avec la gousse d’ail, puis le beurrer.",
+      "Disposer les rondelles en couches, saler, poivrer et muscader.",
+      "Verser la crème et le lait, enfourner 1 heure."
+    ]
+  },
+  {
+    "id": "rec-hachis-parmentier",
+    "name": "Hachis parmentier",
+    "servings": 4,
+    "durationMinutes": 60,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:potatoes",
+      "family:oven"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 1,
+        "unit": "kg"
+      },
+      {
+        "ingredient": "ing-steaks-haches",
+        "quantity": 500,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 50,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-gruyere-rape",
+        "quantity": 80,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-noix-de-muscade",
+        "quantity": 1,
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      "Cuire les pommes de terre 25 minutes à l’eau salée.",
+      "Faire revenir l’oignon puis la viande hachée, saler et poivrer.",
+      "Écraser les pommes de terre avec le lait chaud et le beurre.",
+      "Étaler la viande dans un plat, couvrir de purée et de gruyère.",
+      "Enfourner 20 minutes à 200 °C pour gratiner."
+    ]
+  },
+  {
+    "id": "rec-puree-maison",
+    "name": "Purée maison",
+    "servings": 4,
+    "durationMinutes": 30,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:potatoes",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 1,
+        "unit": "kg"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 50,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-noix-de-muscade",
+        "quantity": 1,
+        "unit": "pinch"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Éplucher et couper les pommes de terre en morceaux réguliers.",
+      "Les cuire 25 minutes dans l’eau salée.",
+      "Les écraser au presse-purée avec le beurre.",
+      "Détendre avec le lait chaud, assaisonner."
+    ]
+  },
+  {
+    "id": "rec-soupe-de-potiron",
+    "name": "Soupe de potiron",
+    "servings": 4,
+    "durationMinutes": 40,
+    "tags": [
+      "type:starter",
+      "diet:vegetarian",
+      "family:soup"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-potiron",
+        "quantity": 1000,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-creme-liquide",
+        "quantity": 10,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-bouillon-cube",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 1,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-noix-de-muscade",
+        "quantity": 1,
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      "Éplucher et couper le potiron et les pommes de terre en cubes.",
+      "Faire revenir l’oignon, ajouter les légumes et le bouillon.",
+      "Couvrir d’eau et cuire 25 minutes.",
+      "Mixer, ajouter la crème et rectifier l’assaisonnement."
+    ]
+  },
+  {
+    "id": "rec-veloute-de-courgettes",
+    "name": "Velouté de courgettes",
+    "servings": 4,
+    "durationMinutes": 30,
+    "tags": [
+      "type:starter",
+      "diet:vegetarian",
+      "family:soup",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-courgettes",
+        "quantity": 4,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-bouillon-cube",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-fromage-blanc",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 1,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Couper les courgettes en rondelles sans les éplucher.",
+      "Faire suer l’oignon, ajouter les courgettes et le bouillon.",
+      "Cuire 20 minutes, puis mixer finement.",
+      "Ajouter le fromage blanc hors du feu."
+    ]
+  },
+  {
+    "id": "rec-soupe-de-legumes",
+    "name": "Soupe de légumes",
+    "servings": 6,
+    "durationMinutes": 45,
+    "tags": [
+      "type:starter",
+      "diet:vegan",
+      "family:soup",
+      "occasion:batch-cooking"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-carottes",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-poireaux",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-navets",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-celeri",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-bouillon-cube",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Éplucher et couper tous les légumes en morceaux.",
+      "Les mettre dans une grande casserole avec le bouillon.",
+      "Couvrir d’eau et cuire 35 minutes.",
+      "Mixer ou laisser en morceaux, selon l’envie."
+    ]
+  },
+  {
+    "id": "rec-salade-cesar",
+    "name": "Salade César",
+    "servings": 4,
+    "durationMinutes": 25,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:salad"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-salade-verte",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-blancs-de-poulet",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-pain",
+        "quantity": 4,
+        "unit": "slice"
+      },
+      {
+        "ingredient": "ing-parmesan",
+        "quantity": 60,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-moutarde",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 6,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-citrons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Cuire les blancs de poulet à la poêle, puis les trancher.",
+      "Dorer les dés de pain à l’huile d’olive.",
+      "Préparer la sauce avec l’œuf, la moutarde, le citron et l’huile.",
+      "Mélanger salade, poulet, croûtons et copeaux de parmesan."
+    ]
+  },
+  {
+    "id": "rec-tomates-mozzarella",
+    "name": "Tomates mozzarella",
+    "servings": 2,
+    "durationMinutes": 10,
+    "tags": [
+      "type:starter",
+      "diet:vegetarian",
+      "family:salad",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-tomates",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-mozzarella",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-basilic",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Couper les tomates et la mozzarella en tranches.",
+      "Les disposer en alternance sur un plat.",
+      "Arroser d’huile d’olive, saler, poivrer et ajouter le basilic."
+    ]
+  },
+  {
+    "id": "rec-taboule",
+    "name": "Taboulé",
+    "servings": 4,
+    "durationMinutes": 20,
+    "tags": [
+      "type:starter",
+      "diet:vegan",
+      "family:salad"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-semoule",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-tomates",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-concombre",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-menthe",
+        "quantity": 1,
+        "unit": "bunch"
+      },
+      {
+        "ingredient": "ing-persil",
+        "quantity": 1,
+        "unit": "bunch"
+      },
+      {
+        "ingredient": "ing-citrons",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 4,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Hydrater la semoule avec le jus des citrons et un volume d’eau égal.",
+      "Laisser gonfler 15 minutes en l’égrenant à la fourchette.",
+      "Couper les tomates et le concombre en petits dés.",
+      "Mélanger le tout avec les herbes ciselées et l’huile d’olive."
+    ]
+  },
+  {
+    "id": "rec-quiche-lorraine",
+    "name": "Quiche lorraine",
+    "servings": 6,
+    "durationMinutes": 60,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:oven"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-pate-brisee",
+        "quantity": 1,
+        "unit": "packet"
+      },
+      {
+        "ingredient": "ing-lardons",
+        "quantity": 200,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-creme-fraiche",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 10,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-gruyere-rape",
+        "quantity": 100,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-noix-de-muscade",
+        "quantity": 1,
+        "unit": "pinch"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Préchauffer le four à 180 °C et foncer un moule avec la pâte.",
+      "Faire revenir les lardons à sec, puis les égoutter.",
+      "Battre les œufs avec la crème, le lait, le sel, le poivre et la muscade.",
+      "Répartir lardons et gruyère sur la pâte, verser l’appareil.",
+      "Enfourner 35 minutes jusqu’à ce que la quiche soit dorée."
+    ]
+  },
+  {
+    "id": "rec-poulet-roti-aux-pommes-de-terre",
+    "name": "Poulet rôti aux pommes de terre",
+    "servings": 4,
+    "durationMinutes": 90,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:oven",
+      "family:potatoes",
+      "occasion:guests"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-poulet-entier",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-pommes-de-terre",
+        "quantity": 1,
+        "unit": "kg"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 4,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-thym",
+        "quantity": 2,
+        "unit": "sprig"
+      },
+      {
+        "ingredient": "ing-romarin",
+        "quantity": 1,
+        "unit": "sprig"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 3,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 30,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Préchauffer le four à 200 °C.",
+      "Badigeonner le poulet de beurre, saler et poivrer généreusement.",
+      "Disposer autour les pommes de terre en quartiers, l’ail et les herbes.",
+      "Enfourner 1 h 15 en arrosant toutes les 20 minutes.",
+      "Laisser reposer 10 minutes avant de découper."
+    ]
+  },
+  {
+    "id": "rec-omelette-aux-champignons",
+    "name": "Omelette aux champignons",
+    "servings": 2,
+    "durationMinutes": 15,
+    "tags": [
+      "type:main",
+      "diet:vegetarian",
+      "family:pan",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 5,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-champignons-de-paris",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-persil",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 20,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Faire revenir les champignons émincés jusqu’à évaporation de l’eau.",
+      "Battre les œufs, saler et poivrer.",
+      "Verser les œufs sur les champignons et cuire à feu moyen.",
+      "Plier l’omelette encore baveuse et parsemer de persil."
+    ]
+  },
+  {
+    "id": "rec-poelee-de-legumes",
+    "name": "Poêlée de légumes",
+    "servings": 4,
+    "durationMinutes": 25,
+    "tags": [
+      "type:main",
+      "diet:vegan",
+      "family:pan",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-courgettes",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-poivrons",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-aubergines",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-oignons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-ail",
+        "quantity": 2,
+        "unit": "clove"
+      },
+      {
+        "ingredient": "ing-herbes-de-provence",
+        "quantity": 1,
+        "unit": "tsp"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 3,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Couper tous les légumes en dés de taille égale.",
+      "Faire chauffer l’huile et y jeter l’oignon et l’ail.",
+      "Ajouter les légumes et cuire 15 minutes à feu vif en remuant.",
+      "Assaisonner avec les herbes, le sel et le poivre."
+    ]
+  },
+  {
+    "id": "rec-crepes",
+    "name": "Crêpes",
+    "servings": 4,
+    "durationMinutes": 40,
+    "tags": [
+      "type:dessert",
+      "diet:vegetarian",
+      "family:pan"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-farine",
+        "quantity": 250,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-oeufs",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 50,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-sucre",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 50,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": 1,
+        "unit": "pinch"
+      }
+    ],
+    "steps": [
+      "Mélanger la farine, le sucre et le sel.",
+      "Ajouter les œufs puis le lait petit à petit, sans grumeaux.",
+      "Incorporer le beurre fondu et laisser reposer 30 minutes.",
+      "Cuire les crêpes dans une poêle chaude, une louche à la fois."
+    ]
+  },
+  {
+    "id": "rec-croque-monsieur",
+    "name": "Croque-monsieur",
+    "servings": 2,
+    "durationMinutes": 15,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:sandwich",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-pain-de-mie",
+        "quantity": 4,
+        "unit": "slice"
+      },
+      {
+        "ingredient": "ing-jambon-blanc",
+        "quantity": 2,
+        "unit": "slice"
+      },
+      {
+        "ingredient": "ing-gruyere-rape",
+        "quantity": 80,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 20,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-lait",
+        "quantity": 10,
+        "unit": "cl",
+        "isOptional": true
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Beurrer les tranches de pain de mie.",
+      "Garnir de jambon et de gruyère, refermer.",
+      "Dorer 4 minutes de chaque côté à la poêle, ou 10 minutes au four."
+    ]
+  },
+  {
+    "id": "rec-wrap-au-poulet",
+    "name": "Wrap au poulet",
+    "servings": 2,
+    "durationMinutes": 15,
+    "tags": [
+      "type:main",
+      "diet:meat",
+      "family:sandwich",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-tortillas",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-blancs-de-poulet",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-salade-verte",
+        "quantity": 2,
+        "unit": "leaf"
+      },
+      {
+        "ingredient": "ing-tomates",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-mayonnaise",
+        "quantity": 2,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Cuire le blanc de poulet à la poêle et le couper en lanières.",
+      "Tartiner les tortillas de mayonnaise.",
+      "Garnir de salade, tomates et poulet, puis rouler serré."
+    ]
+  },
+  {
+    "id": "rec-saumon-a-l-unilateral",
+    "name": "Saumon à l’unilatéral",
+    "servings": 2,
+    "durationMinutes": 20,
+    "tags": [
+      "type:main",
+      "diet:fish",
+      "family:pan",
+      "occasion:quick"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-paves-de-saumon",
+        "quantity": 2,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-citrons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-aneth",
+        "quantity": null,
+        "unit": null,
+        "isOptional": true
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 1,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Sécher les pavés et les saler côté peau.",
+      "Les poser côté peau dans une poêle chaude avec un filet d’huile.",
+      "Cuire 8 minutes sans les retourner, à feu moyen.",
+      "Servir avec le citron et l’aneth."
+    ]
+  },
+  {
+    "id": "rec-papillote-de-cabillaud",
+    "name": "Papillote de cabillaud",
+    "servings": 2,
+    "durationMinutes": 30,
+    "tags": [
+      "type:main",
+      "diet:fish",
+      "family:oven"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-cabillaud",
+        "quantity": 300,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-carottes",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-courgettes",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-citrons",
+        "quantity": 1,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-huile-d-olive",
+        "quantity": 1,
+        "unit": "tbsp"
+      },
+      {
+        "ingredient": "ing-thym",
+        "quantity": 1,
+        "unit": "sprig"
+      },
+      {
+        "ingredient": "ing-sel",
+        "quantity": null,
+        "unit": null
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Préchauffer le four à 180 °C.",
+      "Tailler les légumes en fines lanières.",
+      "Déposer poisson et légumes sur une feuille de papier cuisson.",
+      "Ajouter citron, thym, huile, sel et poivre, puis fermer la papillote.",
+      "Enfourner 20 minutes."
+    ]
+  },
+  {
+    "id": "rec-moules-marinieres",
+    "name": "Moules marinières",
+    "servings": 4,
+    "durationMinutes": 30,
+    "tags": [
+      "type:main",
+      "diet:fish",
+      "family:pan"
+    ],
+    "lines": [
+      {
+        "ingredient": "ing-moules",
+        "quantity": 2,
+        "unit": "kg"
+      },
+      {
+        "ingredient": "ing-echalotes",
+        "quantity": 3,
+        "unit": "piece"
+      },
+      {
+        "ingredient": "ing-vin-blanc",
+        "quantity": 20,
+        "unit": "cl"
+      },
+      {
+        "ingredient": "ing-persil",
+        "quantity": 1,
+        "unit": "bunch"
+      },
+      {
+        "ingredient": "ing-beurre",
+        "quantity": 30,
+        "unit": "g"
+      },
+      {
+        "ingredient": "ing-poivre",
+        "quantity": null,
+        "unit": null
+      }
+    ],
+    "steps": [
+      "Gratter et rincer les moules, jeter celles qui restent ouvertes.",
+      "Faire suer les échalotes dans le beurre.",
+      "Ajouter le vin blanc et porter à ébullition.",
+      "Verser les moules, couvrir et cuire 6 minutes en secouant la casserole.",
+      "Parsemer de persil et poivrer."
+    ]
+  }
+]

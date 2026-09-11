@@ -1,0 +1,2296 @@
+[
+  {
+    "id": "ing-tomates",
+    "name": "tomates",
+    "aliases": [
+      "tomate"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tomates-cerises",
+    "name": "tomates cerises",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-carottes",
+    "name": "carottes",
+    "aliases": [
+      "carotte"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-courgettes",
+    "name": "courgettes",
+    "aliases": [
+      "courgette"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-aubergines",
+    "name": "aubergines",
+    "aliases": [
+      "aubergine"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poivrons",
+    "name": "poivrons",
+    "aliases": [
+      "poivron"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-oignons",
+    "name": "oignons",
+    "aliases": [
+      "oignon"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-oignons-rouges",
+    "name": "oignons rouges",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-echalotes",
+    "name": "échalotes",
+    "aliases": [
+      "échalote"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-ail",
+    "name": "ail",
+    "aliases": [
+      "gousses d'ail"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "clove",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poireaux",
+    "name": "poireaux",
+    "aliases": [
+      "poireau"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pommes-de-terre",
+    "name": "pommes de terre",
+    "aliases": [
+      "pomme de terre",
+      "patates"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "kg",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-patates-douces",
+    "name": "patates douces",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-champignons-de-paris",
+    "name": "champignons de Paris",
+    "aliases": [
+      "champignons"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-courge-butternut",
+    "name": "courge butternut",
+    "aliases": [
+      "butternut"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-potiron",
+    "name": "potiron",
+    "aliases": [
+      "citrouille"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-brocolis",
+    "name": "brocolis",
+    "aliases": [
+      "brocoli"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chou-fleur",
+    "name": "chou-fleur",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chou-vert",
+    "name": "chou vert",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-haricots-verts",
+    "name": "haricots verts",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-epinards",
+    "name": "épinards",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-concombre",
+    "name": "concombre",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-radis",
+    "name": "radis",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-navets",
+    "name": "navets",
+    "aliases": [
+      "navet"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-celeri",
+    "name": "céleri",
+    "aliases": [
+      "céleri branche"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fenouil",
+    "name": "fenouil",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-betteraves",
+    "name": "betteraves",
+    "aliases": [
+      "betterave"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-artichauts",
+    "name": "artichauts",
+    "aliases": [
+      "artichaut"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-asperges",
+    "name": "asperges",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-blettes",
+    "name": "blettes",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-endives",
+    "name": "endives",
+    "aliases": [
+      "endive"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-roquette",
+    "name": "roquette",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mache",
+    "name": "mâche",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-salade-verte",
+    "name": "salade verte",
+    "aliases": [
+      "laitue",
+      "salade"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mais",
+    "name": "maïs",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-avocats",
+    "name": "avocats",
+    "aliases": [
+      "avocat"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-citrons",
+    "name": "citrons",
+    "aliases": [
+      "citron"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-citrons-verts",
+    "name": "citrons verts",
+    "aliases": [
+      "citron vert"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-oranges",
+    "name": "oranges",
+    "aliases": [
+      "orange"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-clementines",
+    "name": "clémentines",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pamplemousse",
+    "name": "pamplemousse",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pommes",
+    "name": "pommes",
+    "aliases": [
+      "pomme"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poires",
+    "name": "poires",
+    "aliases": [
+      "poire"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-bananes",
+    "name": "bananes",
+    "aliases": [
+      "banane"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fraises",
+    "name": "fraises",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-framboises",
+    "name": "framboises",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-myrtilles",
+    "name": "myrtilles",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-raisin",
+    "name": "raisin",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-peches",
+    "name": "pêches",
+    "aliases": [
+      "pêche"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-abricots",
+    "name": "abricots",
+    "aliases": [
+      "abricot"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cerises",
+    "name": "cerises",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-prunes",
+    "name": "prunes",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-melon",
+    "name": "melon",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-ananas",
+    "name": "ananas",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mangue",
+    "name": "mangue",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-kiwis",
+    "name": "kiwis",
+    "aliases": [
+      "kiwi"
+    ],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-persil",
+    "name": "persil",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-basilic",
+    "name": "basilic",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-coriandre",
+    "name": "coriandre",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-menthe",
+    "name": "menthe",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-ciboulette",
+    "name": "ciboulette",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-aneth",
+    "name": "aneth",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "bunch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-gingembre",
+    "name": "gingembre",
+    "aliases": [],
+    "aisle": "produce",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poulet-entier",
+    "name": "poulet entier",
+    "aliases": [
+      "poulet"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-blancs-de-poulet",
+    "name": "blancs de poulet",
+    "aliases": [
+      "blanc de poulet",
+      "escalope de poulet"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cuisses-de-poulet",
+    "name": "cuisses de poulet",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-escalopes-de-dinde",
+    "name": "escalopes de dinde",
+    "aliases": [
+      "dinde"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-steaks-haches",
+    "name": "steaks hachés",
+    "aliases": [
+      "steak haché"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-boeuf-a-mijoter",
+    "name": "bœuf à mijoter",
+    "aliases": [
+      "bœuf"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-entrecote",
+    "name": "entrecôte",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-roti-de-boeuf",
+    "name": "rôti de bœuf",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cotes-de-porc",
+    "name": "côtes de porc",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-filet-mignon-de-porc",
+    "name": "filet mignon de porc",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-roti-de-porc",
+    "name": "rôti de porc",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lardons",
+    "name": "lardons",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-jambon-blanc",
+    "name": "jambon blanc",
+    "aliases": [
+      "jambon"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-jambon-cru",
+    "name": "jambon cru",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-saucisses",
+    "name": "saucisses",
+    "aliases": [
+      "saucisse"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-merguez",
+    "name": "merguez",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chipolatas",
+    "name": "chipolatas",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-saucisson",
+    "name": "saucisson",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chorizo",
+    "name": "chorizo",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-gigot-d-agneau",
+    "name": "gigot d’agneau",
+    "aliases": [
+      "agneau"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-veau-a-blanquette",
+    "name": "veau à blanquette",
+    "aliases": [
+      "veau"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-magret-de-canard",
+    "name": "magret de canard",
+    "aliases": [
+      "canard"
+    ],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lapin",
+    "name": "lapin",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-bacon",
+    "name": "bacon",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pancetta",
+    "name": "pancetta",
+    "aliases": [],
+    "aisle": "butcher",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-paves-de-saumon",
+    "name": "pavés de saumon",
+    "aliases": [
+      "saumon"
+    ],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-saumon-fume",
+    "name": "saumon fumé",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cabillaud",
+    "name": "cabillaud",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-colin",
+    "name": "colin",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lieu-noir",
+    "name": "lieu noir",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-truite",
+    "name": "truite",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-thon-frais",
+    "name": "thon frais",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sardines",
+    "name": "sardines",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-maquereaux",
+    "name": "maquereaux",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-dorade",
+    "name": "dorade",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-bar",
+    "name": "bar",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-crevettes",
+    "name": "crevettes",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-moules",
+    "name": "moules",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "kg",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-noix-de-saint-jacques",
+    "name": "noix de Saint-Jacques",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-calamars",
+    "name": "calamars",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-surimi",
+    "name": "surimi",
+    "aliases": [],
+    "aisle": "fishmonger",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lait",
+    "name": "lait",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-creme-fraiche",
+    "name": "crème fraîche",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-creme-liquide",
+    "name": "crème liquide",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-beurre",
+    "name": "beurre",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-yaourts-nature",
+    "name": "yaourts nature",
+    "aliases": [
+      "yaourt"
+    ],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fromage-blanc",
+    "name": "fromage blanc",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mozzarella",
+    "name": "mozzarella",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-parmesan",
+    "name": "parmesan",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-gruyere-rape",
+    "name": "gruyère râpé",
+    "aliases": [
+      "fromage râpé"
+    ],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-emmental",
+    "name": "emmental",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-comte",
+    "name": "comté",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fromage-de-chevre",
+    "name": "fromage de chèvre",
+    "aliases": [
+      "chèvre"
+    ],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-ricotta",
+    "name": "ricotta",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mascarpone",
+    "name": "mascarpone",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-feta",
+    "name": "feta",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-roquefort",
+    "name": "roquefort",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-camembert",
+    "name": "camembert",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-brie",
+    "name": "brie",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-reblochon",
+    "name": "reblochon",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fromage-a-raclette",
+    "name": "fromage à raclette",
+    "aliases": [
+      "raclette"
+    ],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-oeufs",
+    "name": "œufs",
+    "aliases": [
+      "oeufs",
+      "œuf"
+    ],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-petits-suisses",
+    "name": "petits-suisses",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-skyr",
+    "name": "skyr",
+    "aliases": [],
+    "aisle": "dairy",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pain",
+    "name": "pain",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-baguette",
+    "name": "baguette",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pain-de-mie",
+    "name": "pain de mie",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pain-complet",
+    "name": "pain complet",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-brioche",
+    "name": "brioche",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pate-feuilletee",
+    "name": "pâte feuilletée",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pate-brisee",
+    "name": "pâte brisée",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pate-sablee",
+    "name": "pâte sablée",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pate-a-pizza",
+    "name": "pâte à pizza",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pains-a-burger",
+    "name": "pains à burger",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-biscottes",
+    "name": "biscottes",
+    "aliases": [],
+    "aisle": "bakery",
+    "defaultUnit": "slice",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tortillas",
+    "name": "tortillas",
+    "aliases": [
+      "wraps"
+    ],
+    "aisle": "bakery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-spaghettis",
+    "name": "spaghettis",
+    "aliases": [
+      "spaghetti"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tagliatelles",
+    "name": "tagliatelles",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-penne",
+    "name": "penne",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-coquillettes",
+    "name": "coquillettes",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-macaronis",
+    "name": "macaronis",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-plaques-de-lasagnes",
+    "name": "plaques de lasagnes",
+    "aliases": [
+      "lasagnes"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-gnocchis",
+    "name": "gnocchis",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pates",
+    "name": "pâtes",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-riz",
+    "name": "riz",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-riz-basmati",
+    "name": "riz basmati",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-riz-arborio",
+    "name": "riz arborio",
+    "aliases": [
+      "riz à risotto"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-quinoa",
+    "name": "quinoa",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-boulgour",
+    "name": "boulgour",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-semoule",
+    "name": "semoule",
+    "aliases": [
+      "couscous"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-polenta",
+    "name": "polenta",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lentilles-vertes",
+    "name": "lentilles vertes",
+    "aliases": [
+      "lentilles"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lentilles-corail",
+    "name": "lentilles corail",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pois-chiches-secs",
+    "name": "pois chiches secs",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-haricots-blancs-secs",
+    "name": "haricots blancs secs",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-farine",
+    "name": "farine",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-maizena",
+    "name": "maïzena",
+    "aliases": [
+      "fécule de maïs"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-levure-chimique",
+    "name": "levure chimique",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-levure-de-boulanger",
+    "name": "levure de boulanger",
+    "aliases": [
+      "levure"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-huile-d-olive",
+    "name": "huile d'olive",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-huile-de-tournesol",
+    "name": "huile de tournesol",
+    "aliases": [
+      "huile"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-vinaigre",
+    "name": "vinaigre",
+    "aliases": [
+      "vinaigre de vin"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-bouillon-cube",
+    "name": "bouillon cube",
+    "aliases": [
+      "cube de bouillon"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lait-de-coco",
+    "name": "lait de coco",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sauce-soja",
+    "name": "sauce soja",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tofu",
+    "name": "tofu",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-noix",
+    "name": "noix",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-amandes",
+    "name": "amandes",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-noisettes",
+    "name": "noisettes",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cacahuetes",
+    "name": "cacahuètes",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pignons-de-pin",
+    "name": "pignons de pin",
+    "aliases": [
+      "pignons"
+    ],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-graines-de-sesame",
+    "name": "graines de sésame",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-flocons-d-avoine",
+    "name": "flocons d'avoine",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chapelure",
+    "name": "chapelure",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chips",
+    "name": "chips",
+    "aliases": [],
+    "aisle": "savory-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sucre",
+    "name": "sucre",
+    "aliases": [
+      "sucre en poudre"
+    ],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-sucre-vanille",
+    "name": "sucre vanillé",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cassonade",
+    "name": "cassonade",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chocolat-noir",
+    "name": "chocolat noir",
+    "aliases": [
+      "chocolat"
+    ],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-chocolat-au-lait",
+    "name": "chocolat au lait",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pepites-de-chocolat",
+    "name": "pépites de chocolat",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cacao-en-poudre",
+    "name": "cacao en poudre",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-confiture",
+    "name": "confiture",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-miel",
+    "name": "miel",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pate-a-tartiner",
+    "name": "pâte à tartiner",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-biscuits",
+    "name": "biscuits",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-speculoos",
+    "name": "spéculoos",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-compote",
+    "name": "compote",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sirop-d-erable",
+    "name": "sirop d'érable",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-raisins-secs",
+    "name": "raisins secs",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-abricots-secs",
+    "name": "abricots secs",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pruneaux",
+    "name": "pruneaux",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-dattes",
+    "name": "dattes",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-noix-de-coco-rapee",
+    "name": "noix de coco râpée",
+    "aliases": [],
+    "aisle": "sweet-grocery",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tomates-pelees",
+    "name": "tomates pelées",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-tomates-concassees",
+    "name": "tomates concassées",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-concentre-de-tomate",
+    "name": "concentré de tomate",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-coulis-de-tomate",
+    "name": "coulis de tomate",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mais-en-conserve",
+    "name": "maïs en conserve",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-haricots-rouges",
+    "name": "haricots rouges",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pois-chiches",
+    "name": "pois chiches",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-thon-en-conserve",
+    "name": "thon en conserve",
+    "aliases": [
+      "thon"
+    ],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sardines-en-conserve",
+    "name": "sardines en conserve",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-olives-vertes",
+    "name": "olives vertes",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-olives-noires",
+    "name": "olives noires",
+    "aliases": [
+      "olives"
+    ],
+    "aisle": "canned-goods",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cornichons",
+    "name": "cornichons",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-capres",
+    "name": "câpres",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-coeurs-d-artichauts",
+    "name": "cœurs d'artichauts",
+    "aliases": [],
+    "aisle": "canned-goods",
+    "defaultUnit": "can",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-petits-pois-surgeles",
+    "name": "petits pois surgelés",
+    "aliases": [
+      "petits pois"
+    ],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-epinards-surgeles",
+    "name": "épinards surgelés",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-haricots-verts-surgeles",
+    "name": "haricots verts surgelés",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poelee-de-legumes-surgelee",
+    "name": "poêlée de légumes surgelée",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-frites-surgelees",
+    "name": "frites surgelées",
+    "aliases": [
+      "frites"
+    ],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-poisson-pane",
+    "name": "poisson pané",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-glace-vanille",
+    "name": "glace vanille",
+    "aliases": [
+      "glace"
+    ],
+    "aisle": "frozen",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sorbet",
+    "name": "sorbet",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pizza-surgelee",
+    "name": "pizza surgelée",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-fruits-rouges-surgeles",
+    "name": "fruits rouges surgelés",
+    "aliases": [],
+    "aisle": "frozen",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-eau",
+    "name": "eau",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-eau-petillante",
+    "name": "eau pétillante",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-jus-d-orange",
+    "name": "jus d'orange",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-jus-de-pomme",
+    "name": "jus de pomme",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-limonade",
+    "name": "limonade",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-soda",
+    "name": "soda",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-biere",
+    "name": "bière",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-vin-blanc",
+    "name": "vin blanc",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-vin-rouge",
+    "name": "vin rouge",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cidre",
+    "name": "cidre",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "l",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cafe",
+    "name": "café",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "g",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-the",
+    "name": "thé",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-infusion",
+    "name": "infusion",
+    "aliases": [],
+    "aisle": "drinks",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sel",
+    "name": "sel",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "g",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-poivre",
+    "name": "poivre",
+    "aliases": [
+      "poivre noir"
+    ],
+    "aisle": "condiments-spices",
+    "defaultUnit": "g",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-moutarde",
+    "name": "moutarde",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "packet",
+    "isPantryStaple": true
+  },
+  {
+    "id": "ing-ketchup",
+    "name": "ketchup",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mayonnaise",
+    "name": "mayonnaise",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-curry",
+    "name": "curry",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-curcuma",
+    "name": "curcuma",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-paprika",
+    "name": "paprika",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cumin",
+    "name": "cumin",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-cannelle",
+    "name": "cannelle",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-noix-de-muscade",
+    "name": "noix de muscade",
+    "aliases": [
+      "muscade"
+    ],
+    "aisle": "condiments-spices",
+    "defaultUnit": "pinch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-herbes-de-provence",
+    "name": "herbes de Provence",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-thym",
+    "name": "thym",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "sprig",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-laurier",
+    "name": "laurier",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "leaf",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-romarin",
+    "name": "romarin",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "sprig",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-origan",
+    "name": "origan",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-piment-d-espelette",
+    "name": "piment d'Espelette",
+    "aliases": [
+      "piment"
+    ],
+    "aisle": "condiments-spices",
+    "defaultUnit": "pinch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-harissa",
+    "name": "harissa",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-ras-el-hanout",
+    "name": "ras el hanout",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "tsp",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-safran",
+    "name": "safran",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "pinch",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-vinaigre-balsamique",
+    "name": "vinaigre balsamique",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "cl",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sauce-tomate",
+    "name": "sauce tomate",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-pesto",
+    "name": "pesto",
+    "aliases": [],
+    "aisle": "condiments-spices",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-papier-toilette",
+    "name": "papier toilette",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-essuie-tout",
+    "name": "essuie-tout",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-mouchoirs",
+    "name": "mouchoirs",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-eponges",
+    "name": "éponges",
+    "aliases": [
+      "éponge"
+    ],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-liquide-vaisselle",
+    "name": "liquide vaisselle",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-lessive",
+    "name": "lessive",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-sacs-poubelle",
+    "name": "sacs poubelle",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-papier-aluminium",
+    "name": "papier aluminium",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-film-etirable",
+    "name": "film étirable",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "packet",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-savon",
+    "name": "savon",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-dentifrice",
+    "name": "dentifrice",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  },
+  {
+    "id": "ing-shampoing",
+    "name": "shampoing",
+    "aliases": [],
+    "aisle": "household",
+    "defaultUnit": "piece",
+    "isPantryStaple": false
+  }
+]

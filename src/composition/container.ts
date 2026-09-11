@@ -21,6 +21,7 @@ import { createDexieSettingsRepository } from '../infrastructure/dexie/settings-
 import { createDexieShoppingListRepository } from '../infrastructure/dexie/shopping-list-repository'
 import { compressImage } from '../infrastructure/image-compression'
 import { createProxyDocumentFetcher } from '../infrastructure/proxy-document-fetcher'
+import { seedDatabaseIfNeeded } from '../infrastructure/seed/seed-database'
 import {
   createCryptoIdGenerator,
   createSystemClock,
@@ -119,6 +120,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     async startup(): Promise<void> {
       // Ask the browser to keep the data: IndexedDB is the only copy there is.
       await navigator.storage?.persist?.().catch(() => false)
+      await seedDatabaseIfNeeded({ ingredients, recipes, settings, clock })
       await maintenance.purgeTombstones(
         clock.now() - TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
       )

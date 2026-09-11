@@ -61,7 +61,7 @@ read-model layer. Prefer the version with fewer files.
 
 ## Data
 
-- [ ] 17. `seed-data/ingredients.json` — ~200 French ingredients (§9), and
+- [x] 17. `seed-data/ingredients.json` — ~200 French ingredients (§9), and
       `seed-data/recipes.json` — ~28 recipes meeting the §9 coverage requirement
       (≥2 recipes per `family:*` tag, so the generator's diversity constraint is
       genuinely testable). Plus `infrastructure/seed/seed-database.ts`.
