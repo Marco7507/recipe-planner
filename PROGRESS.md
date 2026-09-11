@@ -73,7 +73,7 @@ read-model layer. Prefer the version with fewer files.
       for the §8 rendering table.
 - [x] 19. `ui/hooks/use-subscribable.ts` — the only bridge between `Subscribable` and React.
 - [x] 20. Liste (§8.1) + generation sheet (§8.2).
-- [ ] 21. Recettes list, detail, edit / new (§8.3) — name is the only required field.
+- [x] 21. Recettes list, detail, edit / new (§8.3) — name is the only required field.
 - [ ] 22. Cook mode (§8.4) — wake lock, timers, vibration.
 - [ ] 23. Stats (§8.5).
 - [ ] 24. Réglages (§8.6) — aisle order, pantry, catalogue, "Ranger mes ingrédients",
