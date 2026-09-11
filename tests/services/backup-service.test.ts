@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createHarness, T0, type Harness } from './harness'
+
+describe('backup-service', () => {
+  let harness: Harness
+
+  beforeEach(async () => {
+    harness = await createHarness()
+  })
+
+  const fillDatabase = async () => {
+    const recipe = await harness.recipeBook.save({
+      name: 'Sauce tomate',
+      ingredientText: '400 g tomates',
+      steps: ['Cuire'],
+    })
+    await harness.shoppingList.addRecipe(recipe.id)
+    await harness.recipeBook.logCooking(recipe.id, 3)
+    await harness.catalog.updateSettings({ defaultServings: 6 })
+    await harness.repositories.photos.put('photo-1', new Blob(['bytes'], { type: 'image/webp' }))
+    return recipe
+  }
+
+  it('exports everything, photos included', async () => {
+    await fillDatabase()
+    const backup = JSON.parse(await harness.backup.exportToJson())
+
+    expect(backup).toMatchObject({ formatVersion: 1, exportedAt: T0 })
+    expect(backup.recipes).toHaveLength(1)
+    expect(backup.ingredients).toHaveLength(1)
+    expect(backup.shoppingLists).toHaveLength(1)
+    expect(backup.cookLogs).toHaveLength(1)
+    expect(backup.settings.defaultServings).toBe(6)
+    expect(backup.photos).toEqual([{ id: 'photo-1', type: 'image/webp', data: btoa('bytes') }])
+  })
+
+  it('says what a backup holds before anything is overwritten', async () => {
+    await fillDatabase()
+    const json = await harness.backup.exportToJson()
+
+    expect(await harness.backup.summarize(json)).toEqual({
+      recipes: 1,
+      ingredients: 1,
+      shoppingLists: 1,
+      cookLogs: 1,
+      photos: 1,
+    })
+  })
+
+  it('restores into a different database, byte for byte', async () => {
+    const recipe = await fillDatabase()
+    const json = await harness.backup.exportToJson()
+
+    const restored = await createHarness()
+    await restored.backup.importFromJson(json)
+
+    expect(await restored.repositories.recipes.findAll()).toEqual(
+      await harness.repositories.recipes.findAll(),
+    )
+    expect(await restored.repositories.ingredients.findAll()).toHaveLength(1)
+    expect((await restored.repositories.lists.getActive())?.recipeEntries[0]?.recipeId).toBe(
+      recipe.id,
+    )
+    expect((await restored.repositories.settings.get())?.defaultServings).toBe(6)
+    expect(await (await restored.repositories.photos.get('photo-1'))?.text()).toBe('bytes')
+  })
+
+  it('replaces what was there rather than merging into it', async () => {
+    const empty = await harness.backup.exportToJson()
+    await fillDatabase()
+
+    await harness.backup.importFromJson(empty)
+
+    expect(await harness.repositories.recipes.findAll()).toEqual([])
+    expect(await harness.repositories.ingredients.findAll()).toEqual([])
+    expect(await harness.repositories.photos.listAll()).toEqual([])
+  })
+
+  it('refuses a file that is not JSON', async () => {
+    await expect(harness.backup.importFromJson('{ nope')).rejects.toThrow('not valid JSON')
+  })
+
+  it('refuses JSON that is not a backup', async () => {
+    await expect(harness.backup.importFromJson('{"hello":"world"}')).rejects.toThrow(
+      'does not look like',
+    )
+  })
+
+  it('refuses a backup from a newer version of the app', async () => {
+    const backup = JSON.parse(await harness.backup.exportToJson())
+    await expect(
+      harness.backup.importFromJson(JSON.stringify({ ...backup, formatVersion: 99 })),
+    ).rejects.toThrow('newer version')
+  })
+
+  it('leaves the database untouched when the file is rejected', async () => {
+    await fillDatabase()
+    await expect(harness.backup.importFromJson('nonsense')).rejects.toThrow()
+    expect(await harness.repositories.recipes.findAll()).toHaveLength(1)
+  })
+})

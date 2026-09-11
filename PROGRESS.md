@@ -51,7 +51,7 @@ read-model layer. Prefer the version with fewer files.
 - [ ] 14. `infrastructure/system.ts` — `SystemClock`, `CryptoIdGenerator`,
       `WebCryptoRandomSource`. Plus `proxy-document-fetcher.ts`,
       `image-compression.ts` (a plain module, not a port) and `seed-database.ts`.
-- [ ] 15. `application/services/` — the six services of §6.2, each a factory
+- [x] 15. `application/services/` — the six services of §6.2, each a factory
       taking its ports explicitly. Tested against the Dexie adapters on
       `fake-indexeddb` with `FixedClock`, `SequentialIdGenerator` and a seeded
       `RandomSource`, fresh database per test (§11.4). The `observe*` methods are

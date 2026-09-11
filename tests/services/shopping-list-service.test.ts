@@ -1,0 +1,285 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { AggregatedLine } from '../../src/domain/services/aggregate-shopping-list'
+import { collect, waitFor, waitForCount } from '../repositories/support'
+import { createHarness, DAY, T0, type Harness } from './harness'
+
+describe('shopping-list-service', () => {
+  let harness: Harness
+
+  beforeEach(async () => {
+    harness = await createHarness()
+  })
+
+  const lineFor = (lines: readonly AggregatedLine[], label: string) =>
+    lines.find((line) => line.label === label)
+
+  const aRecipe = async (name: string, ingredientText: string, servings = 4) =>
+    harness.recipeBook.save({ name, servings, ingredientText })
+
+  describe('quick-add', () => {
+    it('adds a free item, creating the ingredient it did not know', async () => {
+      await harness.shoppingList.addFreeItem('2 kg pommes de terre')
+
+      const [ingredient] = await harness.repositories.ingredients.findAll()
+      expect(ingredient).toMatchObject({
+        name: 'pommes de terre',
+        aisle: 'produce',
+        defaultUnit: 'kg',
+        isAisleInferred: true,
+      })
+
+      const list = await harness.repositories.lists.getActive()
+      expect(list?.freeItems).toEqual([
+        {
+          id: expect.any(String),
+          label: 'pommes de terre',
+          quantity: 2,
+          unit: 'kg',
+          ingredientId: ingredient?.id,
+          addedAt: T0,
+        },
+      ])
+    })
+
+    it('files an unknown product in the aisle its name suggests', async () => {
+      await harness.shoppingList.addFreeItem('papier toilette')
+      const [ingredient] = await harness.repositories.ingredients.findAll()
+      expect(ingredient).toMatchObject({ name: 'papier toilette', aisle: 'household' })
+    })
+
+    it('reuses the ingredient the second time, rather than creating a twin', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.shoppingList.addFreeItem('3 tomates')
+      expect(await harness.repositories.ingredients.findAll()).toHaveLength(1)
+    })
+
+    it('accepts an item with no quantity at all', async () => {
+      await harness.shoppingList.addFreeItem('basilic')
+      const list = await harness.repositories.lists.getActive()
+      expect(list?.freeItems[0]).toMatchObject({ quantity: null, unit: null })
+    })
+
+    it('ignores an empty input', async () => {
+      await harness.shoppingList.addFreeItem('   ')
+      expect(await harness.repositories.lists.getActive()).toBeNull()
+    })
+
+    it('removes a free item', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      const list = await harness.repositories.lists.getActive()
+      await harness.shoppingList.removeFreeItem(list?.freeItems[0]?.id ?? '')
+      expect((await harness.repositories.lists.getActive())?.freeItems).toEqual([])
+    })
+  })
+
+  describe('recipes on the list', () => {
+    it('adds a recipe at the default servings and aggregates its ingredients', async () => {
+      const recipe = await aRecipe('Sauce tomate', '400 g tomates\n1 oignon')
+      await harness.shoppingList.addRecipe(recipe.id)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(() => (stream.values.at(-1)?.lines.length ?? 0) === 2)
+
+      const view = stream.values.at(-1)
+      expect(view?.entries[0]?.entry.servings).toBe(2)
+      expect(lineFor(view?.lines ?? [], 'tomates')?.quantities).toEqual([{ value: 200, unit: 'g' }])
+      stream.unsubscribe()
+    })
+
+    it('adds the same recipe only once', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.shoppingList.addRecipe(recipe.id)
+      expect((await harness.repositories.lists.getActive())?.recipeEntries).toHaveLength(1)
+    })
+
+    it('ignores a recipe that does not exist', async () => {
+      await harness.shoppingList.addRecipe('ghost')
+      expect(await harness.repositories.lists.getActive()).toBeNull()
+    })
+
+    it('scales when the servings change, in half steps and never below a half', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id, 4)
+      await harness.shoppingList.changeEntryServings(recipe.id, 6)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(
+        () => lineFor(stream.values.at(-1)?.lines ?? [], 'tomates')?.quantities[0]?.value === 600,
+      )
+
+      await harness.shoppingList.changeEntryServings(recipe.id, 0.2)
+      await waitFor(() => stream.values.at(-1)?.entries[0]?.entry.servings === 0.5)
+      stream.unsubscribe()
+    })
+
+    it('removes a recipe and its contribution with it', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.shoppingList.removeRecipe(recipe.id)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitForCount(stream.values, 1)
+      expect(stream.values.at(-1)?.lines).toEqual([])
+      stream.unsubscribe()
+    })
+  })
+
+  describe('ticking lines', () => {
+    it('keeps a ticked line ticked and shows what a second recipe added', async () => {
+      const sauce = await aRecipe('Sauce', '400 g tomates')
+      const gratin = await aRecipe('Gratin', '200 g tomates', 2)
+      await harness.shoppingList.addRecipe(sauce.id, 4)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(() => (stream.values.at(-1)?.lines.length ?? 0) === 1)
+      const key = stream.values.at(-1)?.lines[0]?.key ?? ''
+
+      await harness.shoppingList.toggleLineChecked(key, true)
+      await waitFor(() => stream.values.at(-1)?.checkedCount === 1)
+
+      await harness.shoppingList.addRecipe(gratin.id, 2)
+      await waitFor(() => (stream.values.at(-1)?.lines[0]?.addedQuantities.length ?? 0) === 1)
+
+      const line = stream.values.at(-1)?.lines[0]
+      expect(line?.isChecked).toBe(true)
+      expect(line?.addedQuantities).toEqual([{ value: 200, unit: 'g' }])
+
+      await harness.shoppingList.dismissQuantityBadge(key)
+      await waitFor(() => (stream.values.at(-1)?.lines[0]?.addedQuantities.length ?? 0) === 0)
+      expect(stream.values.at(-1)?.lines[0]?.isChecked).toBe(true)
+      stream.unsubscribe()
+    })
+
+    it('unticks a line and forgets its baseline', async () => {
+      await harness.shoppingList.addFreeItem('400 g tomates')
+      const list = await harness.repositories.lists.getActive()
+      const key = `ingredient:${list?.freeItems[0]?.ingredientId ?? ''}`
+
+      await harness.shoppingList.toggleLineChecked(key, true)
+      await harness.shoppingList.toggleLineChecked(key, false)
+
+      const updated = await harness.repositories.lists.getActive()
+      expect(updated?.checkedKeys).toEqual([])
+      expect(updated?.checkedSnapshots).toEqual([])
+    })
+
+    it('removes a whole line, recipe contribution included', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates\n1 oignon')
+      await harness.shoppingList.addRecipe(recipe.id)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(() => (stream.values.at(-1)?.lines.length ?? 0) === 2)
+      const key = lineFor(stream.values.at(-1)?.lines ?? [], 'tomates')?.key ?? ''
+
+      await harness.shoppingList.removeLine(key)
+      await waitFor(() => (stream.values.at(-1)?.lines.length ?? 0) === 0)
+      expect((await harness.repositories.lists.getActive())?.recipeEntries).toEqual([])
+      stream.unsubscribe()
+    })
+  })
+
+  describe('completing the shopping', () => {
+    it('archives the list, opens a fresh one and can log the dishes as cooked', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      harness.clock.advance(DAY)
+
+      await harness.shoppingList.completeShopping({ logCooking: true })
+
+      const all = await harness.repositories.lists.findAll()
+      expect(all.filter((list) => list.status === 'archived')).toHaveLength(1)
+      const active = await harness.repositories.lists.getActive()
+      expect(active?.recipeEntries).toEqual([])
+      expect(active?.freeItems).toEqual([])
+
+      const logs = await harness.repositories.cookLogs.findAll()
+      expect(logs).toEqual([
+        { id: expect.any(String), recipeId: recipe.id, at: T0 + DAY, updatedAt: T0 + DAY },
+      ])
+    })
+
+    it('writes no cook log when not asked to', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.shoppingList.completeShopping()
+      expect(await harness.repositories.cookLogs.findAll()).toEqual([])
+    })
+
+    it('does nothing when there is no list to complete', async () => {
+      await harness.shoppingList.completeShopping({ logCooking: true })
+      expect(await harness.repositories.lists.findAll()).toEqual([])
+    })
+
+    it('lists archived lists, most recent first', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.shoppingList.completeShopping()
+      harness.clock.advance(DAY)
+      await harness.shoppingList.addFreeItem('basilic')
+      await harness.shoppingList.completeShopping()
+
+      const stream = collect(harness.shoppingList.observeArchivedLists())
+      await waitFor(() => (stream.values.at(-1)?.length ?? 0) === 2)
+      expect(stream.values.at(-1)?.map((list) => list.closedAt)).toEqual([T0 + DAY, T0])
+      stream.unsubscribe()
+    })
+
+    it('pours an archived list back into the active one', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.shoppingList.addFreeItem('papier toilette')
+      await harness.shoppingList.completeShopping()
+
+      const [archived] = await harness.repositories.lists.findArchived(1)
+      await harness.shoppingList.restoreArchivedList(archived?.id ?? '')
+
+      const active = await harness.repositories.lists.getActive()
+      expect(active?.recipeEntries.map((entry) => entry.recipeId)).toEqual([recipe.id])
+      expect(active?.freeItems).toHaveLength(1)
+      expect(active?.freeItems[0]?.id).not.toBe(archived?.freeItems[0]?.id)
+    })
+
+    it('ignores a restore of a list that does not exist', async () => {
+      await harness.shoppingList.restoreArchivedList('ghost')
+      expect(await harness.repositories.lists.findAll()).toEqual([])
+    })
+  })
+
+  describe('the read model', () => {
+    it('starts empty, with no list written before anything is added', async () => {
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitForCount(stream.values, 1)
+      expect(stream.values[0]).toEqual({
+        list: null,
+        lines: [],
+        entries: [],
+        checkedCount: 0,
+        totalCount: 0,
+      })
+      expect(await harness.repositories.lists.findAll()).toEqual([])
+      stream.unsubscribe()
+    })
+
+    it('counts ticked lines against the total', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.shoppingList.addFreeItem('basilic')
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(() => (stream.values.at(-1)?.totalCount ?? 0) === 2)
+
+      await harness.shoppingList.toggleLineChecked(stream.values.at(-1)?.lines[0]?.key ?? '', true)
+      await waitFor(() => stream.values.at(-1)?.checkedCount === 1)
+      stream.unsubscribe()
+    })
+
+    it('reports an entry whose recipe was deleted as having none', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.repositories.recipes.softDelete(recipe.id, T0)
+
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitFor(() => (stream.values.at(-1)?.entries.length ?? 0) === 1)
+      expect(stream.values.at(-1)?.entries[0]?.recipe).toBeNull()
+      stream.unsubscribe()
+    })
+  })
+})
