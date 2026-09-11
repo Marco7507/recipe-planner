@@ -38,6 +38,7 @@ export const fr = {
     title: 'Liste de courses',
     quickAddPlaceholder: 'Ajouter un article…',
     quickAddHint: '« 2 kg pommes de terre », « tomates », « papier toilette »',
+    suggestions: 'Suggestions',
     empty: 'Votre liste est vide.',
     emptyHint: 'Ajoutez un article ou générez des plats.',
     counter: (checked: number, total: number) => `${checked} / ${total} articles`,
@@ -88,6 +89,7 @@ export const fr = {
   recipes: {
     title: 'Recettes',
     empty: 'Aucune recette pour l’instant.',
+    emptyHint: 'Créez-en une, ou collez-en une depuis le web.',
     searchPlaceholder: 'Nom ou ingrédient…',
     sort: 'Trier',
     sortAlphabetical: 'A → Z',
@@ -100,6 +102,7 @@ export const fr = {
     lastCooked: (when: string) => `Cuisinée ${when}`,
     addToList: 'Ajouter à la liste',
     addedToList: 'Ajouté à la liste',
+    cookingLogged: 'C’est noté !',
     cookMode: 'Mode cuisson',
     logCooking: 'J’ai cuisiné ça',
     ingredients: 'Ingrédients',

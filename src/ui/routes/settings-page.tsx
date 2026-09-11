@@ -1,5 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  ChefHat,
+  ChevronRight,
+  Database,
+  History,
+  Link2,
+  ListOrdered,
+  Package,
+  Sparkles,
+  Wand2,
+} from 'lucide-react'
 import { useCatalogService } from '../container-context'
+import { Button } from '../components/button'
 import { Screen } from '../components/layout'
 import {
   AisleOrderSheet,
@@ -45,47 +57,73 @@ export function SettingsPage() {
     <Screen title={fr.settings.title}>
       <div className="space-y-3 py-4">
         {storageIsTight ? (
-          <p className="rounded-xl border border-danger p-3 text-sm text-danger">
+          <p className="rounded-2xl border border-danger/50 bg-danger-soft p-4 text-sm text-danger">
             {fr.settings.storageWarning}
           </p>
         ) : null}
 
         {pendingTidy > 0 && !tidyDismissed ? (
-          <div className="rounded-xl border border-accent bg-surface-raised p-3">
+          <div className="rounded-2xl border border-accent/50 bg-accent-soft/40 p-4">
             <p className="font-medium">{fr.settings.tidyCount(pendingTidy)}</p>
             <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
             <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                className="min-h-11 flex-1 rounded-xl bg-accent px-3 font-semibold text-accent-ink"
+              <Button
+                variant="primary"
+                icon={<Sparkles size={16} />}
+                className="flex-1"
                 onClick={() => setOpen('tidy')}
               >
                 {fr.settings.tidy}
-              </button>
-              <button
-                type="button"
-                className="min-h-11 rounded-xl px-3 text-ink-muted"
-                onClick={() => setTidyDismissed(true)}
-              >
+              </Button>
+
+              <Button variant="ghost" onClick={() => setTidyDismissed(true)}>
                 {fr.settings.tidyDismiss}
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
 
-        <Row label={fr.settings.aisleOrder} onClick={() => setOpen('aisles')} />
-        <Row label={fr.settings.pantry} onClick={() => setOpen('pantry')} />
-        <Row
-          label={fr.settings.catalog}
-          detail={fr.settings.catalogCount(ingredients.data?.length ?? 0)}
-          onClick={() => setOpen('catalog')}
-        />
-        <Row label={fr.settings.tidy} onClick={() => setOpen('tidy')} />
-        <Row label={fr.settings.cookable} onClick={() => setOpen('cookable')} />
-        <Row label={fr.settings.history} onClick={() => setOpen('history')} />
-        <Row label={fr.settings.backup} onClick={() => setOpen('backup')} />
+        <div className="overflow-hidden rounded-2xl border border-line bg-surface-raised">
+          <Row
+            icon={<ListOrdered size={18} />}
+            label={fr.settings.aisleOrder}
+            onClick={() => setOpen('aisles')}
+          />
+          <Row
+            icon={<Package size={18} />}
+            label={fr.settings.pantry}
+            onClick={() => setOpen('pantry')}
+          />
+          <Row
+            icon={<Database size={18} />}
+            label={fr.settings.catalog}
+            detail={fr.settings.catalogCount(ingredients.data?.length ?? 0)}
+            onClick={() => setOpen('catalog')}
+          />
+          <Row
+            icon={<Wand2 size={18} />}
+            label={fr.settings.tidy}
+            onClick={() => setOpen('tidy')}
+          />
+          <Row
+            icon={<ChefHat size={18} />}
+            label={fr.settings.cookable}
+            onClick={() => setOpen('cookable')}
+          />
+          <Row
+            icon={<History size={18} />}
+            label={fr.settings.history}
+            onClick={() => setOpen('history')}
+          />
+          <Row
+            icon={<Database size={18} />}
+            label={fr.settings.backup}
+            onClick={() => setOpen('backup')}
+            last
+          />
+        </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-line bg-surface-raised px-3 py-2">
+        <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-raised px-4 py-3">
           <span>{fr.settings.defaultServings}</span>
           <Stepper
             value={settings.data?.defaultServings ?? 2}
@@ -94,8 +132,11 @@ export function SettingsPage() {
           />
         </div>
 
-        <label className="block rounded-xl border border-line bg-surface-raised p-3">
-          <span className="font-medium">{fr.settings.proxy}</span>
+        <label className="block rounded-2xl border border-line bg-surface-raised p-4">
+          <span className="flex items-center gap-2 font-medium">
+            <Link2 size={17} className="text-ink-faint" />
+            {fr.settings.proxy}
+          </span>
           <input
             value={proxyValue}
             onChange={(event) => setProxy(event.target.value)}
@@ -106,7 +147,7 @@ export function SettingsPage() {
             }
             placeholder={fr.settings.proxyPlaceholder}
             inputMode="url"
-            className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3"
+            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
           />
           <span className="mt-1 block text-sm text-ink-muted">{fr.settings.proxyHint}</span>
         </label>
@@ -123,15 +164,25 @@ export function SettingsPage() {
   )
 }
 
-function Row(props: { label: string; detail?: string; onClick: () => void }) {
+function Row(props: {
+  icon: ReactNode
+  label: string
+  detail?: string
+  last?: boolean
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
       onClick={props.onClick}
-      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-3 text-left"
+      className={`flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-surface-sunken ${
+        props.last ? '' : 'border-b border-line'
+      }`}
     >
-      <span>{props.label}</span>
-      <span className="shrink-0 text-sm text-ink-muted">{props.detail ?? '›'}</span>
+      <span className="text-ink-faint">{props.icon}</span>
+      <span className="flex-1">{props.label}</span>
+      {props.detail ? <span className="text-sm text-ink-muted">{props.detail}</span> : null}
+      <ChevronRight size={17} className="text-ink-faint" />
     </button>
   )
 }

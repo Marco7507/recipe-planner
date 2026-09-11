@@ -1,45 +1,114 @@
 @import 'tailwindcss';
 
-/* Mobile-first, no component library (SPEC.md §4). Light and dark follow the
-   system preference; there is no theme switch to maintain. */
+/**
+ * Design tokens. Mobile-first, no component library.
+ *
+ * The palette is warm on purpose — a cooking app that looks like a bank app is
+ * a missed opportunity. Light mode is cream and ink; dark mode is a deep warm
+ * brown rather than the usual blue-grey, so the two feel like the same room at
+ * different times of day.
+ */
 @theme {
-  --color-surface: oklch(99% 0.005 95);
+  /* Surfaces */
+  --color-surface: oklch(98.6% 0.008 85);
   --color-surface-raised: oklch(100% 0 0);
-  --color-ink: oklch(25% 0.02 260);
-  --color-ink-muted: oklch(55% 0.02 260);
-  --color-line: oklch(91% 0.01 260);
-  --color-accent: oklch(58% 0.16 145);
-  --color-accent-ink: oklch(99% 0.01 145);
-  --color-danger: oklch(58% 0.19 25);
+  --color-surface-sunken: oklch(96.2% 0.013 85);
+  --color-surface-overlay: oklch(100% 0 0);
+
+  /* Text */
+  --color-ink: oklch(24% 0.022 55);
+  --color-ink-muted: oklch(52% 0.022 60);
+  --color-ink-faint: oklch(66% 0.018 65);
+
+  /* Lines */
+  --color-line: oklch(90.5% 0.014 75);
+  --color-line-strong: oklch(84% 0.018 75);
+
+  /* Accent — paprika */
+  --color-accent: oklch(60% 0.166 42);
+  --color-accent-hover: oklch(55% 0.172 42);
+  --color-accent-ink: oklch(99% 0.01 60);
+  --color-accent-soft: oklch(95.5% 0.04 50);
+  --color-accent-soft-ink: oklch(44% 0.14 42);
+
+  /* Secondary — herb, for anything "done" */
+  --color-success: oklch(58% 0.13 150);
+  --color-success-soft: oklch(95% 0.04 150);
+
+  --color-danger: oklch(56% 0.19 27);
+  --color-danger-soft: oklch(95.5% 0.035 27);
+
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+
+  --radius-card: 1rem;
+
+  --shadow-card: 0 1px 2px oklch(30% 0.02 60 / 0.06), 0 4px 16px oklch(30% 0.02 60 / 0.05);
+  --shadow-float: 0 4px 12px oklch(30% 0.02 60 / 0.1), 0 12px 32px oklch(30% 0.02 60 / 0.12);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/**
+ * Dark mode overrides the token *values*; the utilities generated from @theme
+ * pick them up untouched. Chosen, not derived: a flipped light palette reads
+ * muddy.
+ */
 @media (prefers-color-scheme: dark) {
-  @theme {
-    --color-surface: oklch(19% 0.015 260);
-    --color-surface-raised: oklch(24% 0.018 260);
-    --color-ink: oklch(96% 0.01 260);
-    --color-ink-muted: oklch(70% 0.02 260);
-    --color-line: oklch(32% 0.02 260);
-    --color-accent: oklch(70% 0.15 145);
-    --color-accent-ink: oklch(20% 0.04 145);
-    --color-danger: oklch(68% 0.17 25);
+  :root {
+    --color-surface: oklch(17.5% 0.014 55);
+    --color-surface-raised: oklch(21.5% 0.016 55);
+    --color-surface-sunken: oklch(14.5% 0.012 55);
+    --color-surface-overlay: oklch(23% 0.017 55);
+
+    --color-ink: oklch(95% 0.012 85);
+    --color-ink-muted: oklch(71% 0.018 70);
+    --color-ink-faint: oklch(58% 0.016 65);
+
+    --color-line: oklch(29% 0.016 55);
+    --color-line-strong: oklch(37% 0.02 55);
+
+    --color-accent: oklch(72% 0.15 45);
+    --color-accent-hover: oklch(77% 0.15 45);
+    --color-accent-ink: oklch(19% 0.04 45);
+    --color-accent-soft: oklch(28% 0.06 45);
+    --color-accent-soft-ink: oklch(84% 0.11 45);
+
+    --color-success: oklch(70% 0.13 152);
+    --color-success-soft: oklch(26% 0.05 152);
+
+    --color-danger: oklch(69% 0.16 27);
+    --color-danger-soft: oklch(27% 0.06 27);
+
+    --shadow-card: 0 1px 2px oklch(0% 0 0 / 0.3), 0 4px 16px oklch(0% 0 0 / 0.25);
+    --shadow-float: 0 4px 12px oklch(0% 0 0 / 0.4), 0 12px 32px oklch(0% 0 0 / 0.35);
   }
 }
 
 html {
   color-scheme: light dark;
   -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 
 body {
   margin: 0;
   background: var(--color-surface);
   color: var(--color-ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
 }
 
-/* Every tap target is at least 44 px, and nothing depends on hover (§8). */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
 button,
 a,
 input,
@@ -47,4 +116,41 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Anything interactive settles rather than snapping. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition:
+      background-color 150ms var(--ease-out-soft),
+      border-color 150ms var(--ease-out-soft),
+      color 150ms var(--ease-out-soft),
+      box-shadow 150ms var(--ease-out-soft),
+      transform 120ms var(--ease-out-soft),
+      opacity 150ms var(--ease-out-soft);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* The native control, tinted — no custom checkbox to keep accessible. */
+input[type='checkbox'] {
+  accent-color: var(--color-accent);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-soft-ink);
 }

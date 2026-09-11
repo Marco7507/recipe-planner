@@ -1,4 +1,7 @@
 import { createRoot } from 'react-dom/client'
+// Self-hosted so the app keeps its typography in airplane mode.
+import '@fontsource-variable/inter'
+import '@fontsource-variable/fraunces'
 import './ui/styles.css'
 import { buildContainer } from './composition/container'
 import { ContainerProvider } from './ui/container-context'

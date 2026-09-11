@@ -1,8 +1,12 @@
-import { useState } from 'react'
-import type { Recipe } from '../../domain/model/recipe'
-import { Weighting, type RelaxedConstraint } from '../../domain/services/generate-meal-selection'
-import { FAMILY_TAGS, DIET_TAGS, OCCASION_TAGS, type Tag } from '../../domain/model/tag'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { Dices, Lock, LockOpen, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useRecipeService } from '../container-context'
+import type { Recipe } from '../../domain/model/recipe'
+import { DIET_TAGS, FAMILY_TAGS, OCCASION_TAGS, Tag } from '../../domain/model/tag'
+import { RelaxedConstraint, Weighting } from '../../domain/services/generate-meal-selection'
+import { Button, IconButton } from './button'
+import { Chip } from './chip'
 import { formatDuration } from '../format/date'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
@@ -18,11 +22,13 @@ interface Slot {
 }
 
 const DURATIONS = [30, 45, 60] as const
+
 const WEIGHTINGS: readonly (readonly [Weighting, string])[] = [
   [Weighting.FairRotation, fr.generate.weightingFair],
   [Weighting.Favorites, fr.generate.weightingFavorites],
   [Weighting.Uniform, fr.generate.weightingUniform],
 ]
+
 const FILTER_TAGS: readonly Tag[] = [...DIET_TAGS, ...OCCASION_TAGS, ...FAMILY_TAGS]
 
 export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
@@ -36,9 +42,12 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
   const [relaxed, setRelaxed] = useState<readonly RelaxedConstraint[]>([])
   const [shortfall, setShortfall] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [hasDrawn, setHasDrawn] = useState(false)
+  const drawnForThisOpening = useRef(false)
 
   const draw = async (keep: readonly Slot[]) => {
     setBusy(true)
+
     try {
       const keepIds = keep.map((slot) => slot.recipe.id)
       const result = await recipeBook.generateMeals({
@@ -48,24 +57,60 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
         weighting,
         lockedRecipeIds: keepIds,
       })
+
       const fresh = result.picked.filter((recipe) => !keepIds.includes(recipe.id))
+
       setSlots([...keep, ...fresh.map((recipe) => ({ recipe, locked: false }))])
       setRelaxed(result.relaxedConstraints)
       setShortfall(result.shortfall)
+      setHasDrawn(true)
     } finally {
       setBusy(false)
     }
   }
 
-  const toggleTag = (tag: Tag) =>
+  /**
+   * Opening the sheet draws straight away: you asked for dishes, here they are.
+   * Nothing to press first, and no empty state to mistake for a failure — which
+   * is exactly how the old version read. Closing it forgets the draw, so the
+   * next opening is a fresh menu.
+   */
+  const isOpen = props.open
+
+  useEffect(() => {
+    if (!isOpen) {
+      drawnForThisOpening.current = false
+      setHasDrawn(false)
+      setSlots([])
+      return
+    }
+
+    if (!drawnForThisOpening.current) {
+      drawnForThisOpening.current = true
+      void draw([])
+    }
+    // `draw` closes over the filters, which is the point: reopening redraws
+    // with whatever they are now, and changing one does not redraw by itself.
+  }, [isOpen])
+
+  const toggleTag = (tag: Tag) => {
     setTags((current) =>
       current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag],
     )
+  }
+
+  const toggleLock = (index: number) => {
+    setSlots((current) =>
+      current.map((slot, at) => (at === index ? { ...slot, locked: !slot.locked } : slot)),
+    )
+  }
 
   const commit = async () => {
     await recipeBook.commitGeneratedMeals(slots.map((slot) => slot.recipe.id))
     props.onClose()
   }
+
+  const lockedSlots = slots.filter((slot) => slot.locked)
 
   return (
     <Sheet
@@ -74,26 +119,108 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
       onClose={props.onClose}
       footer={
         <div className="flex gap-2">
-          <button
-            type="button"
-            className="min-h-12 flex-1 rounded-xl border border-line font-medium disabled:opacity-40"
-            onClick={() => void draw(slots.filter((slot) => slot.locked))}
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            icon={<RefreshCw size={17} />}
+            onClick={() => void draw(lockedSlots)}
             disabled={busy}
           >
-            {slots.length === 0 ? fr.generate.title : fr.generate.rerollAll}
-          </button>
-          <button
-            type="button"
-            className="min-h-12 flex-1 rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-40"
+            {fr.generate.rerollAll}
+          </Button>
+
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
             onClick={() => void commit()}
             disabled={busy || slots.length === 0}
           >
             {fr.generate.commit(slots.length)}
-          </button>
+          </Button>
         </div>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-6">
+        <ul className="space-y-2">
+          <AnimatePresence initial={false} mode="popLayout">
+            {slots.map((slot, index) => (
+              <motion.li
+                key={slot.recipe.id}
+                layout
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                className={`flex items-center gap-3 rounded-2xl border p-2 ${
+                  slot.locked ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface-raised'
+                }`}
+              >
+                <RecipeThumb recipe={slot.recipe} size={52} />
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{slot.recipe.name}</p>
+                  <p className="truncate text-xs text-ink-muted">
+                    {[
+                      formatDuration(slot.recipe.durationMinutes),
+                      ...slot.recipe.tags.map(formatTag),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                </div>
+
+                <IconButton
+                  label={slot.locked ? fr.generate.unlock : fr.generate.lock}
+                  aria-pressed={slot.locked}
+                  onClick={() => toggleLock(index)}
+                  className={slot.locked ? 'text-accent' : 'text-ink-faint'}
+                >
+                  {slot.locked ? <Lock size={17} /> : <LockOpen size={17} />}
+                </IconButton>
+
+                <IconButton
+                  label={fr.generate.reroll}
+                  disabled={busy}
+                  onClick={() => void draw(slots.filter((_, at) => at !== index))}
+                  className="text-ink-faint"
+                >
+                  <Dices size={18} />
+                </IconButton>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+
+        {hasDrawn && slots.length === 0 && !busy ? (
+          <p className="rounded-2xl bg-surface-sunken p-4 text-center text-sm text-ink-muted">
+            {fr.generate.empty}
+          </p>
+        ) : null}
+
+        {relaxed.length > 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-2xl border border-accent/40 bg-accent-soft/50 p-3 text-sm"
+          >
+            <p className="flex items-center gap-2 font-semibold text-accent-soft-ink">
+              <TriangleAlert size={16} />
+              {fr.generate.relaxedTitle}
+            </p>
+            <ul className="mt-1 list-inside list-disc text-ink-muted">
+              {relaxed.map((constraint) => (
+                <li key={constraint}>{fr.generate.relaxed[constraint]}</li>
+              ))}
+            </ul>
+          </motion.div>
+        ) : null}
+
+        {shortfall > 0 ? (
+          <p className="text-sm text-danger">{fr.generate.shortfall(shortfall)}</p>
+        ) : null}
+
         <div className="flex items-center justify-between">
           <span className="font-medium">{fr.generate.count}</span>
           <Stepper
@@ -106,125 +233,66 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
           />
         </div>
 
-        <div>
-          <p className="mb-2 font-medium">{fr.generate.maxDuration}</p>
-          <div className="flex flex-wrap gap-2">
-            {DURATIONS.map((minutes) => (
-              <Chip
-                key={minutes}
-                selected={maxDuration === minutes}
-                onClick={() => setMaxDuration(maxDuration === minutes ? null : minutes)}
-              >
-                {formatDuration(minutes)}
-              </Chip>
-            ))}
-            <Chip selected={maxDuration === null} onClick={() => setMaxDuration(null)}>
-              {fr.generate.noLimit}
-            </Chip>
-          </div>
-        </div>
+        <Filters
+          title={fr.generate.maxDuration}
+          items={[
+            ...DURATIONS.map((minutes) => ({
+              key: String(minutes),
+              label: formatDuration(minutes),
+              selected: maxDuration === minutes,
+              onClick: () => setMaxDuration(maxDuration === minutes ? null : minutes),
+            })),
+            {
+              key: 'none',
+              label: fr.generate.noLimit,
+              selected: maxDuration === null,
+              onClick: () => setMaxDuration(null),
+            },
+          ]}
+        />
 
-        <div>
-          <p className="mb-2 font-medium">{fr.generate.weighting}</p>
-          <div className="flex flex-wrap gap-2">
-            {WEIGHTINGS.map(([value, label]) => (
-              <Chip key={value} selected={weighting === value} onClick={() => setWeighting(value)}>
-                {label}
-              </Chip>
-            ))}
-          </div>
-        </div>
+        <Filters
+          title={fr.generate.weighting}
+          items={WEIGHTINGS.map(([value, label]) => ({
+            key: value,
+            label,
+            selected: weighting === value,
+            onClick: () => setWeighting(value),
+          }))}
+        />
 
-        <div>
-          <p className="mb-2 font-medium">{fr.edit.tags}</p>
-          <div className="flex flex-wrap gap-2">
-            {FILTER_TAGS.map((tag) => (
-              <Chip key={tag} selected={tags.includes(tag)} onClick={() => toggleTag(tag)}>
-                {formatTag(tag)}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        {relaxed.length > 0 ? (
-          <div className="rounded-xl border border-line bg-surface-raised p-3 text-sm">
-            <p className="font-medium">{fr.generate.relaxedTitle}</p>
-            <ul className="mt-1 list-inside list-disc text-ink-muted">
-              {relaxed.map((constraint) => (
-                <li key={constraint}>{fr.generate.relaxed[constraint]}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {shortfall > 0 ? (
-          <p className="text-sm text-danger">{fr.generate.shortfall(shortfall)}</p>
-        ) : null}
-
-        <ul className="space-y-2">
-          {slots.map((slot, index) => (
-            <li
-              key={slot.recipe.id}
-              className="flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2"
-            >
-              <RecipeThumb recipe={slot.recipe} size={48} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{slot.recipe.name}</p>
-                <p className="truncate text-xs text-ink-muted">
-                  {[formatDuration(slot.recipe.durationMinutes), ...slot.recipe.tags.map(formatTag)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="min-h-11 min-w-11 text-lg"
-                aria-label={slot.locked ? fr.generate.unlock : fr.generate.lock}
-                aria-pressed={slot.locked}
-                onClick={() =>
-                  setSlots((current) =>
-                    current.map((item, at) =>
-                      at === index ? { ...item, locked: !item.locked } : item,
-                    ),
-                  )
-                }
-              >
-                {slot.locked ? '🔒' : '🔓'}
-              </button>
-              <button
-                type="button"
-                className="min-h-11 min-w-11 text-lg disabled:opacity-40"
-                aria-label={fr.generate.reroll}
-                disabled={busy}
-                onClick={() => void draw(slots.filter((_, at) => at !== index))}
-              >
-                🎲
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {slots.length === 0 && !busy ? (
-          <p className="py-6 text-center text-sm text-ink-muted">{fr.generate.empty}</p>
-        ) : null}
+        <Filters
+          title={fr.edit.tags}
+          items={FILTER_TAGS.map((tag) => ({
+            key: tag,
+            label: formatTag(tag),
+            selected: tags.includes(tag),
+            onClick: () => toggleTag(tag),
+          }))}
+        />
       </div>
     </Sheet>
   )
 }
 
-function Chip(props: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+interface FilterItem {
+  readonly key: string
+  readonly label: string
+  readonly selected: boolean
+  readonly onClick: () => void
+}
+
+function Filters(props: { title: string; items: readonly FilterItem[] }) {
   return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      aria-pressed={props.selected}
-      className={`min-h-11 rounded-full border px-3 text-sm ${
-        props.selected
-          ? 'border-accent bg-accent text-accent-ink'
-          : 'border-line bg-surface-raised text-ink'
-      }`}
-    >
-      {props.children}
-    </button>
+    <div>
+      <p className="mb-2 text-sm font-semibold text-ink-muted">{props.title}</p>
+      <div className="flex flex-wrap gap-2">
+        {props.items.map((item) => (
+          <Chip key={item.key} selected={item.selected} onClick={item.onClick}>
+            {item.label}
+          </Chip>
+        ))}
+      </div>
+    </div>
   )
 }

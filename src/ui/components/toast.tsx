@@ -1,8 +1,9 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
 /**
  * One toast at a time, optionally carrying an undo action — which is what makes
- * a swipe-to-delete safe (§8.1).
+ * a destructive tap safe (§8.1).
  */
 
 interface Toast {
@@ -13,49 +14,65 @@ interface Toast {
 
 const ToastContext = createContext<((toast: Toast) => void) | null>(null)
 
-const VISIBLE_MS = 5000
+const VISIBLE_MS = 4500
 
 export function ToastProvider(props: { children: ReactNode }) {
-  const [toast, setToast] = useState<Toast | null>(null)
+  const [toast, setToast] = useState<(Toast & { id: number }) | null>(null)
 
   useEffect(() => {
-    if (!toast) return
+    if (!toast) {
+      return
+    }
+
     const timer = setTimeout(() => setToast(null), VISIBLE_MS)
     return () => clearTimeout(timer)
   }, [toast])
 
-  const show = useCallback((next: Toast) => setToast(next), [])
+  const show = useCallback((next: Toast) => setToast({ ...next, id: Date.now() }), [])
 
   return (
     <ToastContext.Provider value={show}>
       {props.children}
-      {toast ? (
-        <div
-          role="status"
-          className="fixed inset-x-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-ink px-4 py-3 text-surface shadow-lg"
-          style={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }}
-        >
-          <span className="text-sm">{toast.message}</span>
-          {toast.actionLabel ? (
-            <button
-              type="button"
-              className="min-h-11 shrink-0 font-semibold text-accent"
-              onClick={() => {
-                toast.onAction?.()
-                setToast(null)
-              }}
-            >
-              {toast.actionLabel}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+
+      <AnimatePresence>
+        {toast ? (
+          <motion.div
+            key={toast.id}
+            role="status"
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+            className="fixed inset-x-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-surface shadow-float"
+            style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}
+          >
+            <span className="text-sm">{toast.message}</span>
+
+            {toast.actionLabel ? (
+              <button
+                type="button"
+                className="min-h-9 shrink-0 rounded-lg px-2 font-semibold text-accent"
+                onClick={() => {
+                  toast.onAction?.()
+                  setToast(null)
+                }}
+              >
+                {toast.actionLabel}
+              </button>
+            ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </ToastContext.Provider>
   )
 }
 
 export function useToast() {
   const show = useContext(ToastContext)
-  if (!show) throw new Error('useToast must be used inside a ToastProvider')
+
+  if (!show) {
+    throw new Error('useToast must be used inside a ToastProvider')
+  }
+
   return show
 }

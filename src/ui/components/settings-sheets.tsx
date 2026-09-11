@@ -13,6 +13,8 @@ import { COUNT_UNITS, Unit } from '../../domain/model/unit'
 import { matchKey } from '../../domain/text'
 import type { CookableRecipe } from '../../domain/services/find-cookable-recipes'
 import type { BackupSummary } from '../../application/services/backup-service'
+import { ArrowDown, ArrowUp, Download, Plus, Trash2, Upload, X } from 'lucide-react'
+import { Button, IconButton } from './button'
 import { formatAisle } from '../format/aisle-label'
 import { formatDate } from '../format/date'
 import { fr } from '../i18n/fr'
@@ -63,27 +65,25 @@ export function AisleOrderSheet(props: SheetProps) {
         {order.map((aisle, index) => (
           <li
             key={aisle}
-            className="flex items-center gap-2 rounded-xl border border-line bg-surface-raised px-3"
+            className="flex items-center gap-1 rounded-2xl border border-line bg-surface-raised px-3"
           >
-            <span className="flex-1 truncate">{formatAisle(aisle)}</span>
-            <button
-              type="button"
-              className="min-h-11 min-w-11 disabled:opacity-30"
-              aria-label={`${formatAisle(aisle)} ↑`}
+            <span className="flex-1 truncate py-2">{formatAisle(aisle)}</span>
+
+            <IconButton
+              label={`${formatAisle(aisle)} ↑`}
               disabled={index === 0}
               onClick={() => move(index, index - 1)}
             >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="min-h-11 min-w-11 disabled:opacity-30"
-              aria-label={`${formatAisle(aisle)} ↓`}
+              <ArrowUp size={17} />
+            </IconButton>
+
+            <IconButton
+              label={`${formatAisle(aisle)} ↓`}
               disabled={index === order.length - 1}
               onClick={() => move(index, index + 1)}
             >
-              ↓
-            </button>
+              <ArrowDown size={17} />
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -124,16 +124,16 @@ export function PantrySheet(props: SheetProps) {
 
       <ul className="mt-4 space-y-1">
         {staples.map((item) => (
-          <li key={item.id} className="flex items-center gap-2 rounded-xl bg-surface-raised px-3">
-            <span className="flex-1 truncate">{item.name}</span>
-            <button
-              type="button"
-              className="min-h-11 min-w-11 text-ink-muted"
-              aria-label={`${fr.common.delete} ${item.name}`}
+          <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-surface-sunken px-3">
+            <span className="flex-1 truncate py-2">{item.name}</span>
+
+            <IconButton
+              label={`${fr.common.delete} ${item.name}`}
+              className="text-ink-faint hover:bg-danger-soft hover:text-danger"
               onClick={() => void catalog.setPantryStaple(item.id, false)}
             >
-              ×
-            </button>
+              <X size={17} />
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -143,7 +143,7 @@ export function PantrySheet(props: SheetProps) {
         onChange={(event) => setSearch(event.target.value)}
         placeholder={fr.common.search}
         aria-label={fr.common.search}
-        className="mt-4 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
+        className="mt-4 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
       />
       <ul className="mt-2 space-y-1">
         {matches.map((item) => (
@@ -213,17 +213,20 @@ export function CatalogSheet(props: SheetProps) {
         placeholder={fr.common.search}
         aria-label={fr.common.search}
         type="search"
-        className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
+        className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
       />
 
       {canCreate ? (
-        <button
-          type="button"
-          className="mt-2 min-h-12 w-full rounded-xl border border-accent px-3 text-left text-accent"
+        <Button
+          variant="soft"
+          size="lg"
+          fullWidth
+          className="mt-2 justify-start"
+          icon={<Plus size={17} />}
           onClick={() => void create()}
         >
-          + {search.trim()}
-        </button>
+          {search.trim()}
+        </Button>
       ) : null}
 
       <ul className="mt-3 space-y-1">
@@ -231,7 +234,7 @@ export function CatalogSheet(props: SheetProps) {
           <li key={item.id}>
             <button
               type="button"
-              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left"
+              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
               onClick={() => setEditing(item)}
             >
               <span className="truncate">{item.name}</span>
@@ -246,13 +249,15 @@ export function CatalogSheet(props: SheetProps) {
         title={editing?.name ?? ''}
         onClose={() => setEditing(null)}
         footer={
-          <button
-            type="button"
-            className="min-h-12 w-full rounded-xl text-danger"
+          <Button
+            variant="danger"
+            size="lg"
+            fullWidth
+            icon={<Trash2 size={17} />}
             onClick={() => editing && void remove(editing)}
           >
             {fr.common.delete}
-          </button>
+          </Button>
         }
       >
         {editing ? (
@@ -261,7 +266,7 @@ export function CatalogSheet(props: SheetProps) {
               <span className="text-sm font-medium">{fr.settings.ingredientAisle}</span>
               <select
                 value={editing.aisle}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3"
+                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
                 onChange={(event) => {
                   const next = { ...editing, aisle: event.target.value as Aisle }
                   setEditing(next)
@@ -280,7 +285,7 @@ export function CatalogSheet(props: SheetProps) {
               <span className="text-sm font-medium">{fr.settings.ingredientUnit}</span>
               <select
                 value={editing.defaultUnit}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3"
+                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
                 onChange={(event) => {
                   const next = { ...editing, defaultUnit: event.target.value as Unit }
                   setEditing(next)
@@ -299,7 +304,7 @@ export function CatalogSheet(props: SheetProps) {
               <span className="text-sm font-medium">{fr.settings.ingredientAliases}</span>
               <input
                 value={editing.aliases.join(', ')}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3"
+                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
                 onChange={(event) =>
                   setEditing({ ...editing, aliases: splitAliases(event.target.value) })
                 }
@@ -351,7 +356,7 @@ export function TidySheet(props: SheetProps) {
         <p className="py-8 text-center">{fr.settings.tidyDone}</p>
       ) : (
         <div>
-          <p className="text-lg font-medium">{current.name}</p>
+          <p className="font-display text-xl font-semibold">{current.name}</p>
           <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyCount(pending.length)}</p>
           <ul className="mt-4 grid grid-cols-2 gap-2">
             {DEFAULT_AISLE_ORDER.map((aisle) => (
@@ -409,14 +414,9 @@ export function CookableSheet(props: SheetProps) {
 
   return (
     <Sheet open={props.open} title={fr.settings.cookable} onClose={props.onClose}>
-      <button
-        type="button"
-        className="min-h-12 w-full rounded-xl border border-line font-medium disabled:opacity-40"
-        onClick={() => void run()}
-        disabled={busy}
-      >
+      <Button variant="secondary" size="lg" fullWidth onClick={() => void run()} disabled={busy}>
         {fr.settings.cookableFromList}
-      </button>
+      </Button>
 
       {results !== null && results.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-muted">{fr.settings.cookableEmpty}</p>
@@ -433,7 +433,7 @@ export function CookableSheet(props: SheetProps) {
                 <li key={entry.recipe.id}>
                   <Link
                     to={`/recipes/${entry.recipe.id}`}
-                    className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-surface-raised px-3"
+                    className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-3 hover:border-accent"
                     onClick={props.onClose}
                   >
                     <span className="truncate">{entry.recipe.name}</span>
@@ -467,7 +467,7 @@ export function HistorySheet(props: SheetProps) {
         {lists.map((list) => (
           <li
             key={list.id}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-3"
+            className="flex items-center gap-3 rounded-2xl border border-line bg-surface-raised p-3"
           >
             <span className="min-w-0 flex-1 truncate text-sm">
               {fr.settings.historyEntry(
@@ -475,16 +475,15 @@ export function HistorySheet(props: SheetProps) {
                 list.recipeEntries.length + list.freeItems.length,
               )}
             </span>
-            <button
-              type="button"
-              className="min-h-11 shrink-0 rounded-xl border border-line px-3 text-sm"
+            <Button
+              variant="secondary"
               onClick={() => {
                 void shoppingList.restoreArchivedList(list.id)
                 toast({ message: fr.settings.historyRestore })
               }}
             >
               {fr.settings.historyRestore}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -521,15 +520,18 @@ export function BackupSheet(props: SheetProps) {
 
   return (
     <Sheet open={props.open} title={fr.settings.backup} onClose={props.onClose}>
-      <button
-        type="button"
-        className="min-h-12 w-full rounded-xl border border-line font-medium"
+      <Button
+        variant="secondary"
+        size="lg"
+        fullWidth
+        icon={<Download size={17} />}
         onClick={() => void download()}
       >
         {fr.settings.backupExport}
-      </button>
+      </Button>
 
-      <label className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-line font-medium">
+      <label className="mt-2 flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface-raised font-medium hover:border-line-strong hover:bg-surface-sunken">
+        <Upload size={17} />
         {fr.settings.backupImport}
         <input
           type="file"
@@ -549,9 +551,11 @@ export function BackupSheet(props: SheetProps) {
         title={fr.settings.backupImportConfirm}
         onClose={() => setPending(null)}
         footer={
-          <button
-            type="button"
-            className="min-h-12 w-full rounded-xl bg-danger font-semibold text-surface"
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="bg-danger"
             onClick={() => {
               if (!pending) return
               void backup.importFromJson(pending.json).then(() => {
@@ -562,7 +566,7 @@ export function BackupSheet(props: SheetProps) {
             }}
           >
             {fr.common.confirm}
-          </button>
+          </Button>
         }
       >
         {pending ? (

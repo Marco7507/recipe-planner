@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useStatisticsService } from '../container-context'
 import { StatisticsPeriod } from '../../domain/services/compute-statistics'
+import { BarChart3 } from 'lucide-react'
+import { Chip } from '../components/chip'
 import { EmptyState, Screen } from '../components/layout'
-import { StatBar, StatSection } from '../components/stat-bar'
+import { StatBar, StatCard } from '../components/stat-bar'
 import { formatMonth, formatRelativeDate } from '../format/date'
 import { formatNumber } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
@@ -42,57 +44,55 @@ export function StatsPage() {
       sticky={
         <div className="flex gap-2 px-4 pb-3">
           {PERIODS.map(([value, label]) => (
-            <button
+            <Chip
               key={value}
-              type="button"
-              aria-pressed={period === value}
+              selected={period === value}
               onClick={() => setPeriod(value)}
-              className={`min-h-10 flex-1 rounded-full border text-sm ${
-                period === value ? 'border-accent bg-accent text-accent-ink' : 'border-line'
-              }`}
+              className="flex-1 justify-center"
             >
               {label}
-            </button>
+            </Chip>
           ))}
         </div>
       }
     >
-      {!hasAnything ? <EmptyState title={fr.stats.empty} /> : null}
+      {!hasAnything ? <EmptyState icon={<BarChart3 size={26} />} title={fr.stats.empty} /> : null}
 
       {(data?.topSelected.length ?? 0) > 0 ? (
-        <StatSection title={fr.stats.topSelected}>
+        <StatCard title={fr.stats.topSelected}>
           <ul>
-            {data?.topSelected.map((entry) => (
+            {data?.topSelected.map((entry, index) => (
               <StatBar
                 key={entry.recipe.id}
+                index={index}
                 label={entry.recipe.name}
                 value={fr.stats.times(entry.count)}
                 ratio={entry.count / topCount}
               />
             ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       {(data?.neverCooked.length ?? 0) > 0 ? (
-        <StatSection title={fr.stats.neverCooked} hint={fr.stats.neverCookedHint}>
+        <StatCard title={fr.stats.neverCooked} hint={fr.stats.neverCookedHint}>
           <ul className="flex flex-wrap gap-2">
             {data?.neverCooked.slice(0, 20).map((recipe) => (
               <li key={recipe.id}>
                 <Link
                   to={`/recipes/${recipe.id}`}
-                  className="block rounded-full border border-line px-3 py-2 text-sm"
+                  className="block rounded-full border border-line bg-surface-sunken px-3 py-2 text-sm hover:border-accent hover:text-accent"
                 >
                   {recipe.name}
                 </Link>
               </li>
             ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       {(data?.lastCooked.length ?? 0) > 0 ? (
-        <StatSection title={fr.stats.lastCooked}>
+        <StatCard title={fr.stats.lastCooked}>
           <ul className="space-y-1">
             {data?.lastCooked
               .filter((entry) => entry.at !== null)
@@ -108,11 +108,11 @@ export function StatsPage() {
                 </li>
               ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       {data && data.dietSplit.some((entry) => entry.count > 0) ? (
-        <StatSection title={fr.stats.dietSplit}>
+        <StatCard title={fr.stats.dietSplit}>
           <ul>
             {data.dietSplit.map((entry) => (
               <StatBar
@@ -123,15 +123,16 @@ export function StatsPage() {
               />
             ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       {(data?.monthlyDiversity.length ?? 0) > 0 ? (
-        <StatSection title={fr.stats.diversity}>
+        <StatCard title={fr.stats.diversity}>
           <ul>
-            {data?.monthlyDiversity.map((entry) => (
+            {data?.monthlyDiversity.map((entry, index) => (
               <StatBar
                 key={entry.month}
+                index={index}
                 label={formatMonth(entry.month)}
                 value={formatNumber(entry.distinctRecipes)}
                 ratio={entry.distinctRecipes / topDiversity}
@@ -139,22 +140,23 @@ export function StatsPage() {
               />
             ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       {(data?.topPurchasedIngredients.length ?? 0) > 0 ? (
-        <StatSection title={fr.stats.topIngredients}>
+        <StatCard title={fr.stats.topIngredients}>
           <ul>
-            {data?.topPurchasedIngredients.map((entry) => (
+            {data?.topPurchasedIngredients.map((entry, index) => (
               <StatBar
                 key={entry.ingredient.id}
+                index={index}
                 label={entry.ingredient.name}
                 value={fr.stats.times(entry.count)}
                 ratio={entry.count / topIngredient}
               />
             ))}
           </ul>
-        </StatSection>
+        </StatCard>
       ) : null}
 
       <div className="h-6" />

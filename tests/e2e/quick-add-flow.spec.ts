@@ -7,8 +7,11 @@ test('quick-add files each product under the aisle it belongs to', async ({ page
   const field = page.getByLabel('Ajouter un article…')
 
   await field.fill('2 kg pommes de terre')
-  // The preview says where it will land before the item is even added.
-  await expect(page.getByText(/2 kg · pommes de terre · Fruits & légumes/)).toBeVisible()
+  // The preview says what it understood, and where it will land, before the
+  // item is even added.
+  await expect(page.getByText('2 kg', { exact: true })).toBeVisible()
+  await expect(page.getByText('pommes de terre', { exact: true })).toBeVisible()
+  await expect(page.getByText('· Fruits & légumes')).toBeVisible()
   await field.press('Enter')
 
   await field.fill('papier toilette')

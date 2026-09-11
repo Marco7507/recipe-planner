@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
+import { ChefHat, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
-import type { CookRating } from '../../domain/model/cook-log'
-import { EmptyState, Screen } from '../components/layout'
+import { COOK_RATINGS, type CookRating } from '../../domain/model/cook-log'
+import { Button, IconButton } from '../components/button'
+import { Tagline } from '../components/chip'
+import { EmptyState, Screen, Section } from '../components/layout'
 import { RecipeThumb } from '../components/recipe-thumb'
 import { Sheet } from '../components/sheet'
 import { Stepper } from '../components/stepper'
@@ -14,8 +17,6 @@ import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
 
 /** Recipe detail (SPEC.md §8.3). */
-
-const RATINGS: readonly CookRating[] = [1, 2, 3]
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams()
@@ -41,25 +42,37 @@ export function RecipeDetailPage() {
   const found = recipe.data
   const wanted = servings ?? settings.data?.defaultServings ?? found?.servings ?? 2
 
-  if (recipe.isLoading) return <Screen title={fr.common.loading}>{null}</Screen>
+  if (recipe.isLoading) {
+    return (
+      <Screen title={fr.common.loading} back>
+        {null}
+      </Screen>
+    )
+  }
+
   if (!found) {
     return (
-      <Screen title={fr.recipes.title}>
+      <Screen title={fr.recipes.title} back>
         <EmptyState title={fr.recipes.empty} />
       </Screen>
     )
   }
 
+  const scale = found.servings > 0 ? wanted / found.servings : 1
+
   return (
     <Screen
       title={found.name}
+      back
       actions={
-        <Link to={`/recipes/${found.id}/edit`} className="min-h-11 shrink-0 px-2 text-accent">
-          {fr.common.edit}
+        <Link to={`/recipes/${found.id}/edit`}>
+          <IconButton label={fr.common.edit} tabIndex={-1}>
+            <Pencil size={18} />
+          </IconButton>
         </Link>
       }
     >
-      <RecipeThumb recipe={found} className="mt-3 h-40 w-full" />
+      <RecipeThumb recipe={found} className="mt-3 h-44 w-full" />
 
       <p className="mt-3 text-sm text-ink-muted">
         {[`${found.servings} ${fr.common.servings}`, formatDuration(found.durationMinutes)]
@@ -68,46 +81,52 @@ export function RecipeDetailPage() {
       </p>
 
       {found.tags.length > 0 ? (
-        <ul className="mt-2 flex flex-wrap gap-2">
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {found.tags.map((tag) => (
-            <li key={tag} className="rounded-full border border-line px-2 py-1 text-xs">
-              {formatTag(tag)}
+            <li key={tag}>
+              <Tagline>{formatTag(tag)}</Tagline>
             </li>
           ))}
         </ul>
       ) : null}
 
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-5 flex items-center gap-2">
         <Stepper value={wanted} onChange={setServings} label={fr.common.servings} />
-        <button
-          type="button"
-          className="min-h-12 flex-1 rounded-xl bg-accent font-semibold text-accent-ink"
+
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          icon={<Plus size={18} />}
           onClick={() => {
             void shoppingList.addRecipe(found.id, wanted)
             toast({ message: fr.recipes.addedToList })
           }}
         >
           {fr.recipes.addToList}
-        </button>
+        </Button>
       </div>
 
-      <section className="mt-6">
-        <h2 className="font-semibold">{fr.recipes.ingredients}</h2>
+      <Section title={fr.recipes.ingredients}>
         {found.lines.length === 0 ? (
           <p className="text-sm text-ink-muted">{fr.recipes.noIngredients}</p>
         ) : (
-          <ul className="mt-2 space-y-1">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface-raised px-3">
             {found.lines.map((line, index) => {
-              const scale = found.servings > 0 ? wanted / found.servings : 1
               const ingredient = byId.get(line.ingredientId)
+
               return (
-                <li key={`${line.ingredientId}-${index}`} className="flex justify-between gap-3">
+                <li
+                  key={`${line.ingredientId}-${index}`}
+                  className="flex justify-between gap-3 py-2.5"
+                >
                   <span className={line.isOptional ? 'text-ink-muted' : ''}>
                     {ingredient?.name ?? '—'}
                     {line.isOptional ? ` (${fr.common.optional})` : ''}
-                    {line.note ? <span className="text-ink-muted"> — {line.note}</span> : null}
+                    {line.note ? <span className="text-ink-faint"> — {line.note}</span> : null}
                   </span>
-                  <span className="shrink-0 tabular-nums text-ink-muted">
+
+                  <span className="shrink-0 font-medium text-ink-muted tabular-nums">
                     {line.quantity === null || line.unit === null
                       ? ''
                       : formatQuantity({ value: line.quantity * scale, unit: line.unit })}
@@ -117,72 +136,87 @@ export function RecipeDetailPage() {
             })}
           </ul>
         )}
-      </section>
+      </Section>
 
-      <section className="mt-6">
-        <h2 className="font-semibold">{fr.recipes.steps}</h2>
+      <Section title={fr.recipes.steps}>
         {found.steps.length === 0 ? (
           <p className="text-sm text-ink-muted">{fr.recipes.noSteps}</p>
         ) : (
-          <ol className="mt-2 list-inside list-decimal space-y-2">
+          <ol className="space-y-3">
             {found.steps.map((step, index) => (
-              <li key={index}>{step}</li>
+              <li key={index} className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-ink">
+                  {index + 1}
+                </span>
+                <span className="pt-0.5 leading-relaxed">{step}</span>
+              </li>
             ))}
           </ol>
         )}
-      </section>
+      </Section>
 
-      <div className="mt-8 mb-6 space-y-2">
+      <div className="mt-6 mb-8 space-y-2">
         {found.steps.length > 0 ? (
-          <Link
-            to={`/recipes/${found.id}/cook`}
-            className="flex min-h-12 items-center justify-center rounded-xl border border-line font-medium"
-          >
-            {fr.recipes.cookMode}
+          <Link to={`/recipes/${found.id}/cook`} className="block">
+            <Button variant="soft" size="lg" fullWidth icon={<ChefHat size={18} />} tabIndex={-1}>
+              {fr.recipes.cookMode}
+            </Button>
           </Link>
         ) : null}
-        <button
-          type="button"
-          className="min-h-12 w-full rounded-xl border border-line font-medium"
+
+        <Button
+          variant="secondary"
+          size="lg"
+          fullWidth
+          icon={<UtensilsCrossed size={18} />}
           onClick={() => setRating(true)}
         >
           {fr.recipes.logCooking}
-        </button>
-        <button
-          type="button"
-          className="min-h-12 w-full rounded-xl text-danger"
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="lg"
+          fullWidth
+          icon={<Trash2 size={17} />}
+          className="text-danger hover:bg-danger-soft"
           onClick={() => setConfirmDelete(true)}
         >
           {fr.common.delete}
-        </button>
+        </Button>
       </div>
 
       <Sheet open={rating} title={fr.recipes.rating} onClose={() => setRating(false)}>
-        <div className="flex gap-2">
-          {RATINGS.map((value) => (
-            <button
+        <div className="grid grid-cols-3 gap-2">
+          {COOK_RATINGS.map((value: CookRating) => (
+            <Button
               key={value}
-              type="button"
-              className="min-h-12 flex-1 rounded-xl border border-line"
+              variant="secondary"
+              size="lg"
               onClick={() => {
                 void recipeBook.logCooking(found.id, value)
                 setRating(false)
+                toast({ message: fr.recipes.cookingLogged })
               }}
             >
               {fr.recipes.ratings[value]}
-            </button>
+            </Button>
           ))}
         </div>
-        <button
-          type="button"
-          className="mt-3 min-h-12 w-full rounded-xl bg-accent font-semibold text-accent-ink"
+
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          className="mt-3"
           onClick={() => {
             void recipeBook.logCooking(found.id)
             setRating(false)
+            toast({ message: fr.recipes.cookingLogged })
           }}
         >
           {fr.recipes.logCooking}
-        </button>
+        </Button>
       </Sheet>
 
       <Sheet
@@ -190,15 +224,15 @@ export function RecipeDetailPage() {
         title={fr.recipes.deleteTitle}
         onClose={() => setConfirmDelete(false)}
         footer={
-          <button
-            type="button"
-            className="min-h-12 w-full rounded-xl bg-danger font-semibold text-surface"
-            onClick={() => {
-              void recipeBook.delete(found.id).then(() => navigate('/recipes'))
-            }}
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="bg-danger"
+            onClick={() => void recipeBook.delete(found.id).then(() => navigate('/recipes'))}
           >
             {fr.common.delete}
-          </button>
+          </Button>
         }
       >
         <p className="text-sm text-ink-muted">{fr.recipes.deleteExplain}</p>

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useImportService } from '../container-context'
 import type { RecipeDraft } from '../../domain/services/parse-recipe-document'
+import { Wand2 } from 'lucide-react'
+import { Button } from './button'
 import { fr } from '../i18n/fr'
 import { Sheet } from './sheet'
 
@@ -53,14 +55,16 @@ export function ImportSheet(props: { mode: 'url' | 'paste' | null; onClose: () =
       title={isUrl ? fr.import.urlTitle : fr.import.pasteTitle}
       onClose={props.onClose}
       footer={
-        <button
-          type="button"
-          className="min-h-12 w-full rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-40"
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          icon={<Wand2 size={17} />}
           onClick={() => void run()}
           disabled={busy || (isUrl ? url.trim() === '' : html.trim() === '')}
         >
           {isUrl ? fr.import.urlAction : fr.import.pasteAction}
-        </button>
+        </Button>
       }
     >
       {isUrl ? (
@@ -70,7 +74,7 @@ export function ImportSheet(props: { mode: 'url' | 'paste' | null; onClose: () =
           placeholder={fr.import.urlPlaceholder}
           aria-label={fr.import.urlTitle}
           inputMode="url"
-          className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
+          className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
         />
       ) : (
         <>
@@ -80,7 +84,7 @@ export function ImportSheet(props: { mode: 'url' | 'paste' | null; onClose: () =
             placeholder={fr.import.pastePlaceholder}
             aria-label={fr.import.pasteTitle}
             rows={8}
-            className="w-full rounded-xl border border-line bg-surface-raised p-3 font-mono text-xs"
+            className="w-full rounded-xl border border-line bg-surface-raised p-3 font-mono text-xs outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
           />
           <p className="mt-1 text-xs text-ink-muted">{fr.import.pasteHint}</p>
         </>

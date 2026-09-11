@@ -46,19 +46,21 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
         src={url}
         alt=""
         style={style}
-        className={`shrink-0 rounded-lg object-cover ${props.className ?? ''}`}
+        className={`shrink-0 rounded-xl object-cover ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
       />
     )
   }
 
+  // No photo: a gradient derived from the name, with the app's own soft ring so
+  // a book of photo-less cards still looks deliberate rather than unfinished.
   return (
     <div
       aria-hidden
       style={{
         ...style,
-        background: `linear-gradient(135deg, oklch(72% 0.12 ${hue}), oklch(58% 0.14 ${(hue + 40) % 360}))`,
+        background: `linear-gradient(140deg, oklch(78% 0.1 ${hue}), oklch(62% 0.13 ${(hue + 45) % 360}))`,
       }}
-      className={`shrink-0 rounded-lg ${props.className ?? ''}`}
+      className={`shrink-0 rounded-xl ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
     />
   )
 }

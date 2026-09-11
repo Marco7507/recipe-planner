@@ -8,6 +8,9 @@ import { COUNT_UNITS, Unit } from '../../domain/model/unit'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import type { ImportedDraftState } from '../components/import-sheet'
+import { Camera, Check, ChevronDown, Trash2 } from 'lucide-react'
+import { Button, IconButton } from '../components/button'
+import { Chip } from '../components/chip'
 import { Screen } from '../components/layout'
 import { Stepper } from '../components/stepper'
 import { formatAisle } from '../format/aisle-label'
@@ -166,15 +169,16 @@ export function RecipeEditPage() {
   return (
     <Screen
       title={id ? fr.edit.editTitle : fr.edit.newTitle}
+      back
       actions={
-        <button
-          type="button"
-          className="min-h-11 shrink-0 rounded-xl bg-accent px-3 font-semibold text-accent-ink disabled:opacity-40"
+        <Button
+          variant="primary"
+          icon={<Check size={17} />}
           disabled={name.trim() === '' || saving}
           onClick={() => void save()}
         >
           {fr.common.save}
-        </button>
+        </Button>
       }
     >
       <div className="space-y-5 py-4">
@@ -184,7 +188,7 @@ export function RecipeEditPage() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder={fr.edit.namePlaceholder}
-            className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
+            className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
           />
           {isDuplicateName ? (
             <span className="mt-1 block text-sm text-ink-muted">{fr.recipes.duplicateName}</span>
@@ -201,7 +205,7 @@ export function RecipeEditPage() {
             <span className="text-sm font-medium">{fr.edit.ingredients}</span>
             <button
               type="button"
-              className="min-h-11 text-sm text-accent"
+              className="min-h-11 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
               onClick={() => {
                 if (!detailed) setLines(structured)
                 setDetailed(!detailed)
@@ -216,7 +220,7 @@ export function RecipeEditPage() {
               {(lines ?? []).map((line, index) => (
                 <li
                   key={`${line.ingredientId}-${index}`}
-                  className="rounded-xl border border-line bg-surface-raised p-2"
+                  className="rounded-2xl border border-line bg-surface-raised p-3"
                 >
                   <p className="truncate font-medium">
                     {(ingredients.data ?? []).find((item) => item.id === line.ingredientId)?.name ??
@@ -281,16 +285,15 @@ export function RecipeEditPage() {
                       />
                       {fr.edit.markOptional}
                     </label>
-                    <button
-                      type="button"
-                      className="ml-auto min-h-11 min-w-11 text-ink-muted"
-                      aria-label={fr.common.delete}
+                    <IconButton
+                      label={fr.common.delete}
+                      className="ml-auto size-10 text-ink-faint hover:bg-danger-soft hover:text-danger"
                       onClick={() =>
                         setLines((current) => (current ?? []).filter((_, at) => at !== index))
                       }
                     >
-                      ×
-                    </button>
+                      <Trash2 size={16} />
+                    </IconButton>
                   </div>
                 </li>
               ))}
@@ -303,13 +306,13 @@ export function RecipeEditPage() {
                 placeholder={fr.edit.ingredientsPlaceholder}
                 aria-label={fr.edit.ingredients}
                 rows={6}
-                className="mt-1 w-full rounded-xl border border-line bg-surface-raised p-3"
+                className="mt-1.5 w-full rounded-xl border border-line bg-surface-raised p-3 leading-relaxed outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
               />
               <ul className="mt-2 flex flex-wrap gap-1">
                 {preview.map((line) => (
                   <li
                     key={line.index}
-                    className="rounded-full bg-surface-raised px-2 py-1 text-xs text-ink-muted"
+                    className="rounded-full border border-line bg-surface-raised px-2.5 py-1 text-xs text-ink-muted"
                   >
                     {line.quantity !== null && line.unit !== null
                       ? `${formatQuantity({ value: line.quantity, unit: line.unit })} `
@@ -335,16 +338,20 @@ export function RecipeEditPage() {
             onChange={(event) => setStepText(event.target.value)}
             placeholder={fr.edit.stepsPlaceholder}
             rows={6}
-            className="mt-1 w-full rounded-xl border border-line bg-surface-raised p-3"
+            className="mt-1.5 w-full rounded-xl border border-line bg-surface-raised p-3 leading-relaxed outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
           />
         </label>
 
         <button
           type="button"
-          className="min-h-11 w-full text-left text-sm text-accent"
+          className="flex min-h-11 w-full items-center gap-1.5 text-left text-sm font-medium text-accent"
           onClick={() => setShowMore(!showMore)}
           aria-expanded={showMore}
         >
+          <ChevronDown
+            size={16}
+            className={showMore ? 'rotate-180 transition-transform' : 'transition-transform'}
+          />
           {showMore ? fr.common.less : fr.common.more}
         </button>
 
@@ -357,7 +364,7 @@ export function RecipeEditPage() {
                 inputMode="numeric"
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
+                className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
               />
             </label>
 
@@ -365,10 +372,9 @@ export function RecipeEditPage() {
               <span className="text-sm font-medium">{fr.edit.tags}</span>
               <div className="mt-1 flex flex-wrap gap-2">
                 {ALL_TAGS.map((tag) => (
-                  <button
+                  <Chip
                     key={tag}
-                    type="button"
-                    aria-pressed={tags.includes(tag)}
+                    selected={tags.includes(tag)}
                     onClick={() =>
                       setTags((current) =>
                         current.includes(tag)
@@ -376,12 +382,9 @@ export function RecipeEditPage() {
                           : [...current, tag],
                       )
                     }
-                    className={`min-h-11 rounded-full border px-3 text-sm ${
-                      tags.includes(tag) ? 'border-accent bg-accent text-accent-ink' : 'border-line'
-                    }`}
                   >
                     {formatTag(tag)}
-                  </button>
+                  </Chip>
                 ))}
               </div>
             </div>
@@ -389,7 +392,8 @@ export function RecipeEditPage() {
             <div>
               <span className="text-sm font-medium">{fr.edit.photo}</span>
               <div className="mt-1 flex items-center gap-3">
-                <label className="flex min-h-12 flex-1 items-center justify-center rounded-xl border border-line">
+                <label className="flex min-h-13 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface-raised font-medium hover:border-line-strong hover:bg-surface-sunken">
+                  <Camera size={17} />
                   {fr.edit.photoAdd}
                   <input
                     type="file"
@@ -402,13 +406,9 @@ export function RecipeEditPage() {
                   />
                 </label>
                 {photoId ? (
-                  <button
-                    type="button"
-                    className="min-h-12 px-3 text-danger"
-                    onClick={() => setPhotoId(null)}
-                  >
+                  <Button variant="danger" onClick={() => setPhotoId(null)}>
                     {fr.edit.photoRemove}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             </div>

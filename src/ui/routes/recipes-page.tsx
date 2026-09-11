@@ -1,12 +1,23 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
+import { BookOpen, ClipboardPaste, Link2, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router'
-import { useCatalogService, useRecipeService } from '../container-context'
-import { matchesTagFilter, type Tag } from '../../domain/model/tag'
-import { DIET_TAGS, FAMILY_TAGS, OCCASION_TAGS, TYPE_TAGS } from '../../domain/model/tag'
+import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
+import {
+  DIET_TAGS,
+  FAMILY_TAGS,
+  matchesTagFilter,
+  OCCASION_TAGS,
+  Tag,
+  TYPE_TAGS,
+} from '../../domain/model/tag'
 import { matchKey } from '../../domain/text'
-import { EmptyState, Screen } from '../components/layout'
+import { IconButton } from '../components/button'
+import { Chip } from '../components/chip'
 import { ImportSheet } from '../components/import-sheet'
+import { EmptyState, Screen } from '../components/layout'
 import { RecipeThumb } from '../components/recipe-thumb'
+import { useToast } from '../components/toast'
 import { formatDuration, formatRelativeDate } from '../format/date'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
@@ -14,12 +25,16 @@ import { useSubscribable } from '../hooks/use-subscribable'
 
 /** Recettes (SPEC.md §8.3). */
 
-type Sort = 'alphabetical' | 'recent' | 'never-cooked'
+enum Sort {
+  Alphabetical = 'alphabetical',
+  Recent = 'recent',
+  NeverCooked = 'never-cooked',
+}
 
 const SORTS: readonly (readonly [Sort, string])[] = [
-  ['alphabetical', fr.recipes.sortAlphabetical],
-  ['recent', fr.recipes.sortRecent],
-  ['never-cooked', fr.recipes.sortNeverCooked],
+  [Sort.Alphabetical, fr.recipes.sortAlphabetical],
+  [Sort.Recent, fr.recipes.sortRecent],
+  [Sort.NeverCooked, fr.recipes.sortNeverCooked],
 ]
 
 const FILTERS: readonly Tag[] = [...TYPE_TAGS, ...DIET_TAGS, ...OCCASION_TAGS, ...FAMILY_TAGS]
@@ -27,19 +42,21 @@ const FILTERS: readonly Tag[] = [...TYPE_TAGS, ...DIET_TAGS, ...OCCASION_TAGS, .
 export function RecipesPage() {
   const recipeBook = useRecipeService()
   const catalog = useCatalogService()
+  const shoppingList = useShoppingListService()
+  const toast = useToast()
 
   const cards = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
 
-  // Path A of §7 needs a proxy; path B — pasting — never does.
-  const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
-
   const [search, setSearch] = useState('')
   const [tags, setTags] = useState<readonly Tag[]>([])
-  const [sort, setSort] = useState<Sort>('alphabetical')
+  const [sort, setSort] = useState<Sort>(Sort.Alphabetical)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState<'url' | 'paste' | null>(null)
+
+  // Path A of §7 needs a proxy; path B — pasting — never does.
+  const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
 
   const namesById = useMemo(
     () => new Map((ingredients.data ?? []).map((item) => [item.id, matchKey(item.name)])),
@@ -48,58 +65,76 @@ export function RecipesPage() {
 
   const visible = useMemo(() => {
     const needle = matchKey(search)
+
     const filtered = (cards.data ?? []).filter((card) => {
-      if (!matchesTagFilter(card.recipe.tags, tags)) return false
-      if (needle === '') return true
-      if (matchKey(card.recipe.name).includes(needle)) return true
+      if (!matchesTagFilter(card.recipe.tags, tags)) {
+        return false
+      }
+
+      if (needle === '') {
+        return true
+      }
+
+      if (matchKey(card.recipe.name).includes(needle)) {
+        return true
+      }
+
       // Searching by ingredient is what makes a recipe book usable when you
       // have half a cauliflower to use up.
       return card.recipe.lines.some((line) => namesById.get(line.ingredientId)?.includes(needle))
     })
 
     const sorted = [...filtered]
-    if (sort === 'recent') sorted.sort((a, b) => b.recipe.createdAt - a.recipe.createdAt)
-    if (sort === 'never-cooked') {
+
+    if (sort === Sort.Recent) {
+      sorted.sort((a, b) => b.recipe.createdAt - a.recipe.createdAt)
+    }
+
+    if (sort === Sort.NeverCooked) {
       sorted.sort((a, b) => (a.lastCookedAt ?? 0) - (b.lastCookedAt ?? 0))
     }
+
     return sorted
   }, [cards.data, namesById, search, sort, tags])
 
   const now = Date.now()
 
+  const addToList = async (recipeId: string, name: string) => {
+    await shoppingList.addRecipe(recipeId)
+    toast({ message: `${name} · ${fr.recipes.addedToList}` })
+  }
+
   return (
     <Screen
       title={fr.recipes.title}
       sticky={
-        <div className="space-y-2 px-4 pb-3">
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={fr.recipes.searchPlaceholder}
-            aria-label={fr.recipes.searchPlaceholder}
-            type="search"
-            className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
-          />
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="space-y-2.5 px-4 pb-3">
+          <div className="relative flex items-center">
+            <Search size={18} className="pointer-events-none absolute left-4 text-ink-faint" />
+
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={fr.recipes.searchPlaceholder}
+              aria-label={fr.recipes.searchPlaceholder}
+              type="search"
+              className="min-h-12 w-full rounded-2xl border border-line bg-surface-raised pr-4 pl-11 shadow-sm outline-none placeholder:text-ink-faint focus:border-accent focus:ring-4 focus:ring-accent/12"
+            />
+          </div>
+
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {SORTS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={sort === value}
-                onClick={() => setSort(value)}
-                className={`min-h-9 shrink-0 rounded-full border px-3 text-sm ${
-                  sort === value ? 'border-accent bg-accent text-accent-ink' : 'border-line'
-                }`}
-              >
+              <Chip key={value} selected={sort === value} onClick={() => setSort(value)}>
                 {label}
-              </button>
+              </Chip>
             ))}
-            <span className="w-px shrink-0 bg-line" aria-hidden />
+
+            <span className="my-1 w-px shrink-0 bg-line" aria-hidden />
+
             {FILTERS.map((tag) => (
-              <button
+              <Chip
                 key={tag}
-                type="button"
-                aria-pressed={tags.includes(tag)}
+                selected={tags.includes(tag)}
                 onClick={() =>
                   setTags((current) =>
                     current.includes(tag)
@@ -107,96 +142,138 @@ export function RecipesPage() {
                       : [...current, tag],
                   )
                 }
-                className={`min-h-9 shrink-0 rounded-full border px-3 text-sm ${
-                  tags.includes(tag) ? 'border-accent bg-accent text-accent-ink' : 'border-line'
-                }`}
               >
                 {formatTag(tag)}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
       }
     >
-      {visible.length === 0 ? <EmptyState title={fr.recipes.empty} /> : null}
+      {visible.length === 0 ? (
+        <EmptyState
+          icon={<BookOpen size={26} />}
+          title={fr.recipes.empty}
+          hint={fr.recipes.emptyHint}
+        />
+      ) : null}
 
-      <ul className="space-y-2 py-3">
-        {visible.map((card) => (
-          <li key={card.recipe.id}>
-            <Link
-              to={`/recipes/${card.recipe.id}`}
-              className="flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2"
+      <ul className="space-y-2.5 py-3">
+        <AnimatePresence initial={false}>
+          {visible.map((card) => (
+            <motion.li
+              key={card.recipe.id}
+              layout
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              className="flex items-center gap-3 rounded-2xl border border-line bg-surface-raised p-2.5 shadow-sm transition-shadow hover:shadow-card"
             >
-              <RecipeThumb recipe={card.recipe} size={56} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{card.recipe.name}</p>
-                <p className="truncate text-sm text-ink-muted">
-                  {[
-                    formatDuration(card.recipe.durationMinutes),
-                    card.lastCookedAt === null
-                      ? fr.recipes.neverCooked
-                      : fr.recipes.lastCooked(formatRelativeDate(card.lastCookedAt, now)),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-            </Link>
-          </li>
-        ))}
+              <Link
+                to={`/recipes/${card.recipe.id}`}
+                className="flex min-w-0 flex-1 items-center gap-3"
+              >
+                <RecipeThumb recipe={card.recipe} size={56} />
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-base font-semibold">
+                    {card.recipe.name}
+                  </span>
+                  <span className="block truncate text-sm text-ink-muted">
+                    {[
+                      formatDuration(card.recipe.durationMinutes),
+                      card.lastCookedAt === null
+                        ? fr.recipes.neverCooked
+                        : fr.recipes.lastCooked(formatRelativeDate(card.lastCookedAt, now)),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+              </Link>
+
+              <IconButton
+                label={`${fr.recipes.addToList} — ${card.recipe.name}`}
+                variant="soft"
+                onClick={() => void addToList(card.recipe.id, card.recipe.name)}
+              >
+                <Plus size={19} strokeWidth={2.5} />
+              </IconButton>
+            </motion.li>
+          ))}
+        </AnimatePresence>
       </ul>
 
       <div
         className="fixed inset-x-0 z-20 mx-auto flex max-w-xl flex-col items-end gap-2 px-4"
-        style={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }}
+        style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
       >
-        {menuOpen ? (
-          <div className="flex flex-col items-stretch gap-2 rounded-xl border border-line bg-surface-raised p-2 shadow-lg">
-            <Link
-              to="/recipes/new"
-              className="flex min-h-11 items-center px-3"
-              onClick={() => setMenuOpen(false)}
+        <AnimatePresence>
+          {menuOpen ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+              className="flex w-60 flex-col items-stretch gap-1 rounded-2xl border border-line bg-surface-overlay p-1.5 shadow-float"
             >
-              {fr.recipes.new}
-            </Link>
-            <button
-              type="button"
-              className="flex min-h-11 items-center px-3 text-left disabled:opacity-40"
-              disabled={!canImportFromUrl}
-              title={canImportFromUrl ? undefined : fr.import.failures['no-proxy-configured']}
-              onClick={() => {
-                setMenuOpen(false)
-                setImporting('url')
-              }}
-            >
-              {fr.recipes.importUrl}
-            </button>
-            {!canImportFromUrl ? (
-              <p className="px-3 pb-1 text-xs text-ink-muted">
-                {fr.import.failures['no-proxy-configured']}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              className="flex min-h-11 items-center px-3 text-left"
-              onClick={() => {
-                setMenuOpen(false)
-                setImporting('paste')
-              }}
-            >
-              {fr.recipes.importPaste}
-            </button>
-          </div>
-        ) : null}
-        <button
+              <Link
+                to="/recipes/new"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-surface-sunken"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Plus size={17} className="text-ink-faint" />
+                {fr.recipes.new}
+              </Link>
+
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken disabled:opacity-40"
+                disabled={!canImportFromUrl}
+                title={canImportFromUrl ? undefined : fr.import.failures['no-proxy-configured']}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setImporting('url')
+                }}
+              >
+                <Link2 size={17} className="text-ink-faint" />
+                {fr.recipes.importUrl}
+              </button>
+
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setImporting('paste')
+                }}
+              >
+                <ClipboardPaste size={17} className="text-ink-faint" />
+                {fr.recipes.importPaste}
+              </button>
+
+              {canImportFromUrl ? null : (
+                <p className="px-3 pt-1 pb-2 text-xs text-ink-faint">
+                  {fr.import.failures['no-proxy-configured']}
+                </p>
+              )}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        <motion.button
           type="button"
-          aria-label={fr.recipes.new}
+          aria-label={menuOpen ? fr.common.close : fr.recipes.new}
           aria-expanded={menuOpen}
-          className="size-14 rounded-full bg-accent text-2xl font-semibold text-accent-ink shadow-lg"
+          whileTap={{ scale: 0.92 }}
+          className="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-float"
           onClick={() => setMenuOpen(!menuOpen)}
         >
-          +
-        </button>
+          <motion.span animate={{ rotate: menuOpen ? 45 : 0 }} className="flex">
+            {menuOpen ? <X size={24} /> : <Plus size={24} strokeWidth={2.6} />}
+          </motion.span>
+        </motion.button>
       </div>
 
       <ImportSheet mode={importing} onClose={() => setImporting(null)} />

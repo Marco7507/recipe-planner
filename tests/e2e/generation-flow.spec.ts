@@ -5,8 +5,8 @@ test('generates five dishes, keeps the two locked ones through a reroll', async 
   await page.goto('/')
   await page.getByRole('button', { name: 'Générer des plats' }).click()
 
+  // Opening the sheet draws the menu: there is nothing to press first.
   const sheet = page.getByRole('dialog')
-  await sheet.getByRole('button', { name: 'Générer des plats' }).click()
 
   // `has:` is resolved against each candidate, so the inner locator is built
   // from the page, not from the sheet.
@@ -29,5 +29,6 @@ test('generates five dishes, keeps the two locked ones through a reroll', async 
 
   await sheet.getByRole('button', { name: 'Ajouter les 5 plats' }).click()
 
-  await expect(page.getByRole('button', { name: /^Plats \(5\)/ })).toBeVisible()
+  // The dishes section carries the count as a badge next to its title.
+  await expect(page.getByRole('button', { name: /^Plats\s*5$/ })).toBeVisible()
 })
