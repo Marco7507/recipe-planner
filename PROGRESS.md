@@ -44,7 +44,7 @@ read-model layer. Prefer the version with fewer files.
 - [x] 12. `infrastructure/dexie/` — `database.ts` plus one repository per aggregate.
       **Domain entities are stored as-is**: no record types, no mappers (§6.3).
       Timestamps stay `number`; never put a `Date`, `Map` or `Set` in an entity.
-- [ ] 13. `tests/repositories/` — one reusable suite **factory** per repository
+- [x] 13. `tests/repositories/` — one reusable suite **factory** per repository
       port, run against the Dexie adapters on `fake-indexeddb` (§11.3). Factory
       shape so a future remote adapter inherits these acceptance criteria; do not
       write a second implementation today.
