@@ -39,7 +39,6 @@ export function useSubscribable<T>(
     }
     // The caller states what the subscription depends on; re-creating it on
     // every render would tear down and rebuild the query each time.
-     
   }, deps)
 
   return state
