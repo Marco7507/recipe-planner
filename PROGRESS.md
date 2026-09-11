@@ -39,7 +39,7 @@ this layer deliberately does *not* build: no in-memory duplicate repositories,
 no persistence record types, no mappers, no one-file-per-use-case, no separate
 read-model layer. Prefer the version with fewer files.
 
-- [ ] 11. `application/ports.ts` — every port interface in one file (§6.1).
+- [x] 11. `application/ports.ts` — every port interface in one file (§6.1).
       `application/reactive.ts` — `Subscribable` helpers and `combineLatest`, tested.
 - [ ] 12. `infrastructure/dexie/` — `database.ts` plus one repository per aggregate.
       **Domain entities are stored as-is**: no record types, no mappers (§6.3).
