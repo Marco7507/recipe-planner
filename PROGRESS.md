@@ -81,7 +81,7 @@ read-model layer. Prefer the version with fewer files.
 
 ## Finishing
 
-- [ ] 25. PWA: manifest, icons (192/512/maskable), Workbox precache, update banner (§10).
+- [x] 25. PWA: manifest, icons (192/512/maskable), Workbox precache, update banner (§10).
       Verify the app works in airplane mode.
 - [ ] 26. `worker/` — import proxy source and `wrangler.toml`. **Do not deploy**:
       deployment needs interactive Cloudflare auth. Leave it for the user.

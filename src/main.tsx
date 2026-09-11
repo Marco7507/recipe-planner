@@ -3,6 +3,7 @@ import './ui/styles.css'
 import { buildContainer } from './composition/container'
 import { ContainerProvider } from './ui/container-context'
 import { ToastProvider } from './ui/components/toast'
+import { UpdateBanner } from './ui/components/update-banner'
 import { App } from './ui/app'
 
 /**
@@ -18,6 +19,7 @@ void container.startup()
 createRoot(root).render(
   <ContainerProvider container={container}>
     <ToastProvider>
+      <UpdateBanner />
       <App />
     </ToastProvider>
   </ContainerProvider>,
