@@ -146,7 +146,10 @@ export function createRecipeService(deps: RecipeServiceDeps) {
         await recipes.softDelete(id, at)
 
         const active = await lists.getActive()
-        if (!active?.recipeEntries.some((entry) => entry.recipeId === id)) return
+        if (!active?.recipeEntries.some((entry) => entry.recipeId === id)) {
+          return
+        }
+
         await lists.save({
           ...active,
           recipeEntries: active.recipeEntries.filter((entry) => entry.recipeId !== id),
@@ -171,7 +174,10 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     async rateCooking(cookLogId: string, rating: CookRating): Promise<void> {
       await queue.run(async () => {
         const log = (await cookLogs.findAll()).find((candidate) => candidate.id === cookLogId)
-        if (!log) return
+        if (!log) {
+          return
+        }
+
         await cookLogs.save({ ...log, rating, updatedAt: clock.now() })
       })
     },
@@ -303,13 +309,20 @@ export function createRecipeService(deps: RecipeServiceDeps) {
 
   async function ingredientsOnActiveList(): Promise<readonly IngredientId[]> {
     const active = await lists.getActive()
-    if (!active) return []
+    if (!active) {
+      return []
+    }
+
     const found = new Set<IngredientId>()
     const byId = new Map((await recipes.findAll()).map((recipe) => [recipe.id, recipe]))
     for (const entry of active.recipeEntries) {
       for (const line of byId.get(entry.recipeId)?.lines ?? []) found.add(line.ingredientId)
     }
-    for (const item of active.freeItems) if (item.ingredientId) found.add(item.ingredientId)
+    for (const item of active.freeItems) {
+      if (item.ingredientId) {
+        found.add(item.ingredientId)
+      }
+    }
     return [...found]
   }
 }

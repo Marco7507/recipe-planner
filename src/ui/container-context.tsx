@@ -15,7 +15,10 @@ export function ContainerProvider(props: { container: AppServices; children: Rea
 
 export function useContainer(): AppServices {
   const container = useContext(ContainerContext)
-  if (!container) throw new Error('useContainer must be used inside a ContainerProvider')
+  if (!container) {
+    throw new Error('useContainer must be used inside a ContainerProvider')
+  }
+
   return container
 }
 

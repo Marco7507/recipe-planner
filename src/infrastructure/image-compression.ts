@@ -13,7 +13,10 @@ export interface CompressImageOptions {
 const DEFAULTS = { maxWidth: 1200, quality: 0.8, type: 'image/webp' } as const
 
 function targetSize(width: number, height: number, maxWidth: number) {
-  if (width <= maxWidth) return { width, height }
+  if (width <= maxWidth) {
+    return { width, height }
+  }
+
   return { width: maxWidth, height: Math.round((height * maxWidth) / width) }
 }
 
@@ -22,7 +25,10 @@ async function toBlob(
   type: string,
   quality: number,
 ): Promise<Blob> {
-  if ('convertToBlob' in canvas) return canvas.convertToBlob({ type, quality })
+  if ('convertToBlob' in canvas) {
+    return canvas.convertToBlob({ type, quality })
+  }
+
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Canvas produced no image'))),
@@ -49,7 +55,10 @@ export async function compressImage(
         : Object.assign(document.createElement('canvas'), size)
 
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('No 2d canvas context available')
+    if (!context) {
+      throw new Error('No 2d canvas context available')
+    }
+
     ;(context as CanvasRenderingContext2D).drawImage(bitmap, 0, 0, size.width, size.height)
 
     const compressed = await toBlob(canvas, type, quality)

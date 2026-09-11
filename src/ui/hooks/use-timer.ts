@@ -18,7 +18,10 @@ function beep(): void {
     const AudioContextClass =
       window.AudioContext ??
       (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioContextClass) return
+    if (!AudioContextClass) {
+      return
+    }
+
     const context = new AudioContextClass()
     const oscillator = context.createOscillator()
     const gain = context.createGain()
@@ -42,7 +45,10 @@ export function useTimer(): Timer {
   const signalled = useRef(false)
 
   useEffect(() => {
-    if (endsAt === null) return
+    if (endsAt === null) {
+      return
+    }
+
     const tick = () => {
       const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
       setRemainingSeconds(left)
@@ -77,9 +83,15 @@ export function useTimer(): Timer {
 /** "laisser cuire 20 minutes" → 20. The first duration in the step wins. */
 export function readStepDuration(step: string): number | null {
   const match = /(\d+)\s*(h(?:eures?)?|min(?:utes?)?)\b/i.exec(step)
-  if (!match?.[1]) return null
+  if (!match?.[1]) {
+    return null
+  }
+
   const value = Number(match[1])
-  if (!Number.isFinite(value) || value <= 0) return null
+  if (!Number.isFinite(value) || value <= 0) {
+    return null
+  }
+
   return match[2]?.toLowerCase().startsWith('h') ? value * 60 : value
 }
 

@@ -156,7 +156,9 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
   const lastCookedAt = new Map<RecipeId, number>()
   for (const log of cookLogs) {
     const previous = lastCookedAt.get(log.recipeId)
-    if (previous === undefined || log.at > previous) lastCookedAt.set(log.recipeId, log.at)
+    if (previous === undefined || log.at > previous) {
+      lastCookedAt.set(log.recipeId, log.at)
+    }
   }
 
   const neverCooked = recipes.filter((recipe) => !lastCookedAt.has(recipe.id))
@@ -164,9 +166,16 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
   const lastCooked = recipes
     .map((recipe): LastCooked => ({ recipe, at: lastCookedAt.get(recipe.id) ?? null }))
     .sort((a, b) => {
-      if (a.at === b.at) return byName(a.recipe.name, b.recipe.name)
-      if (a.at === null) return -1
-      if (b.at === null) return 1
+      if (a.at === b.at) {
+        return byName(a.recipe.name, b.recipe.name)
+      }
+      if (a.at === null) {
+        return -1
+      }
+      if (b.at === null) {
+        return 1
+      }
+
       return a.at - b.at
     })
 
@@ -176,7 +185,10 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
   for (const selection of selections) {
     const recipe = recipeById.get(selection.recipeId)
     const diet = recipe ? dietTagOf(recipe.tags) : null
-    if (!diet) continue
+    if (!diet) {
+      continue
+    }
+
     dietCounts.set(diet, (dietCounts.get(diet) ?? 0) + 1)
     taggedSelections += 1
   }
@@ -213,13 +225,18 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
   for (const list of completedLists) {
     const onThisList = new Set<IngredientId>()
     for (const entry of list.recipeEntries) {
-      if (!inPeriod(entry.addedAt)) continue
+      if (!inPeriod(entry.addedAt)) {
+        continue
+      }
+
       for (const line of recipeById.get(entry.recipeId)?.lines ?? []) {
         onThisList.add(line.ingredientId)
       }
     }
     for (const item of list.freeItems) {
-      if (item.ingredientId && inPeriod(item.addedAt)) onThisList.add(item.ingredientId)
+      if (item.ingredientId && inPeriod(item.addedAt)) {
+        onThisList.add(item.ingredientId)
+      }
     }
     for (const ingredientId of onThisList) {
       purchaseCounts.set(ingredientId, (purchaseCounts.get(ingredientId) ?? 0) + 1)

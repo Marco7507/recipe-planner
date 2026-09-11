@@ -56,8 +56,13 @@ export function findCookableRecipes(input: FindCookableRecipesInput): readonly C
     })
     .filter((entry) => entry.missingCount <= maxMissing)
     .sort((a, b) => {
-      if (a.missingCount !== b.missingCount) return a.missingCount - b.missingCount
-      if (a.ratio !== b.ratio) return b.ratio - a.ratio
+      if (a.missingCount !== b.missingCount) {
+        return a.missingCount - b.missingCount
+      }
+      if (a.ratio !== b.ratio) {
+        return b.ratio - a.ratio
+      }
+
       const left = matchKey(a.recipe.name)
       const right = matchKey(b.recipe.name)
       return left < right ? -1 : left > right ? 1 : 0

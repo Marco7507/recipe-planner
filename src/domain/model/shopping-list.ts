@@ -75,7 +75,10 @@ export function withLineChecked(
   quantities: readonly Quantity[],
   at: number,
 ): ShoppingList {
-  if (isChecked(list, lineKey) === checked) return list
+  if (isChecked(list, lineKey) === checked) {
+    return list
+  }
+
   const others = list.checkedSnapshots.filter((snapshot) => snapshot.key !== lineKey)
   return {
     ...list,
@@ -94,7 +97,10 @@ export function withQuantityBadgeDismissed(
   quantities: readonly Quantity[],
   at: number,
 ): ShoppingList {
-  if (!isChecked(list, lineKey)) return list
+  if (!isChecked(list, lineKey)) {
+    return list
+  }
+
   return {
     ...list,
     checkedSnapshots: [

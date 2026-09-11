@@ -27,10 +27,14 @@ export function useSubscribable<T>(
     let live = true
     const subscription = create().subscribe({
       next: (value) => {
-        if (live) setState({ data: value, error: null, isLoading: false })
+        if (live) {
+          setState({ data: value, error: null, isLoading: false })
+        }
       },
       error: (cause) => {
-        if (live) setState((previous) => ({ ...previous, error: cause, isLoading: false }))
+        if (live) {
+          setState((previous) => ({ ...previous, error: cause, isLoading: false }))
+        }
       },
     })
     return () => {

@@ -130,11 +130,17 @@ function tokenize(input: string): readonly Token[] {
 
 /** The folded, singularised phrase formed by `length` tokens from `at`. */
 function phraseAt(tokens: readonly Token[], at: number, length: number): string | null {
-  if (at + length > tokens.length) return null
+  if (at + length > tokens.length) {
+    return null
+  }
+
   const words: string[] = []
   for (let index = at; index < at + length; index += 1) {
     const token = tokens[index]
-    if (!token) return null
+    if (!token) {
+      return null
+    }
+
     words.push(singularizeWord(token.fold))
   }
   return words.join(' ')
@@ -151,7 +157,9 @@ const UNIT_PHRASES: readonly (readonly [string, Unit])[] = UNIT_WORDS.map(
 function readVagueQuantifier(tokens: readonly Token[], at: number): number {
   for (const phrase of VAGUE_PHRASES) {
     const length = phrase.split(' ').length
-    if (phraseAt(tokens, at, length) === phrase) return length
+    if (phraseAt(tokens, at, length) === phrase) {
+      return length
+    }
   }
   return 0
 }
@@ -162,10 +170,14 @@ function readVagueQuantifier(tokens: readonly Token[], at: number): number {
  */
 function readNumber(token: Token): number | null {
   const vulgar = VULGAR_FRACTIONS[token.raw]
-  if (vulgar !== undefined) return vulgar
+  if (vulgar !== undefined) {
+    return vulgar
+  }
 
   const word = NUMBER_WORDS[token.fold]
-  if (word !== undefined) return word
+  if (word !== undefined) {
+    return word
+  }
 
   const raw = token.raw.toLowerCase()
 
@@ -177,7 +189,9 @@ function readNumber(token: Token): number | null {
 
   // A glued unit ("200g") is handled by the caller; here only the digits count.
   const digits = /^(\d+(?:[.,]\d+)?)/.exec(raw)
-  if (digits?.[1]) return Number(digits[1].replace(',', '.'))
+  if (digits?.[1]) {
+    return Number(digits[1].replace(',', '.'))
+  }
 
   return null
 }
@@ -185,14 +199,19 @@ function readNumber(token: Token): number | null {
 /** The unit glued to the digits, as in "200g" or "1,5L". */
 function readGluedUnit(token: Token): Unit | null {
   const glued = /^\d+(?:[.,]\d+)?([a-z]+)$/.exec(token.raw.toLowerCase())
-  if (!glued?.[1]) return null
+  if (!glued?.[1]) {
+    return null
+  }
+
   return UNIT_PHRASES.find(([phrase]) => phrase === glued[1])?.[1] ?? null
 }
 
 function readUnit(tokens: readonly Token[], at: number): { unit: Unit; length: number } | null {
   for (const [phrase, unit] of UNIT_PHRASES) {
     const length = phrase.split(' ').length
-    if (phraseAt(tokens, at, length) === phrase) return { unit, length }
+    if (phraseAt(tokens, at, length) === phrase) {
+      return { unit, length }
+    }
   }
   return null
 }
@@ -214,13 +233,19 @@ export function resolveIngredient(
   ingredients: readonly Ingredient[],
 ): Ingredient | null {
   const trimmed = name.trim()
-  if (trimmed === '') return null
+  if (trimmed === '') {
+    return null
+  }
 
   const exact = ingredients.find((ingredient) => ingredient.name === trimmed)
-  if (exact) return exact
+  if (exact) {
+    return exact
+  }
 
   const byAlias = ingredients.find((ingredient) => ingredient.aliases.includes(trimmed))
-  if (byAlias) return byAlias
+  if (byAlias) {
+    return byAlias
+  }
 
   const key = matchKey(trimmed)
   return (
@@ -267,11 +292,15 @@ export function parseQuickAdd(
       cursor += found.length
       consumedQuantityOrUnit = true
       // A vague quantifier leaves no number for a unit to qualify.
-      if (!isVague) unit = found.unit
+      if (!isVague) {
+        unit = found.unit
+      }
     }
   }
 
-  if (consumedQuantityOrUnit) cursor = skipArticles(tokens, cursor)
+  if (consumedQuantityOrUnit) {
+    cursor = skipArticles(tokens, cursor)
+  }
 
   const nameStart = tokens[cursor]?.start
   const name = nameStart === undefined ? '' : input.slice(nameStart).trim()

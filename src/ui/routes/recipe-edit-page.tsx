@@ -66,7 +66,10 @@ export function RecipeEditPage() {
 
   // Fill the form once: from the recipe being edited, or from an import draft.
   useEffect(() => {
-    if (loaded) return
+    if (loaded) {
+      return
+    }
+
     const byId = new Map((ingredients.data ?? []).map((item) => [item.id, item]))
 
     if (id && existing.data) {
@@ -77,7 +80,10 @@ export function RecipeEditPage() {
         recipe.lines
           .map((line) => {
             const label = byId.get(line.ingredientId)?.name ?? ''
-            if (line.quantity === null || line.unit === null) return label
+            if (line.quantity === null || line.unit === null) {
+              return label
+            }
+
             return `${formatQuantity({ value: line.quantity, unit: line.unit })} ${label}`
           })
           .join('\n'),
@@ -93,14 +99,19 @@ export function RecipeEditPage() {
     if (!id) {
       if (imported) {
         setName(imported.name)
-        if (imported.servings !== null) setServings(imported.servings)
+        if (imported.servings !== null) {
+          setServings(imported.servings)
+        }
+
         setIngredientText(imported.lines.map((line) => line.source).join('\n'))
         setStepText(imported.steps.join('\n'))
         setDuration(imported.durationMinutes === null ? '' : String(imported.durationMinutes))
       } else if (settings.data) {
         setServings(settings.data.defaultServings)
       }
-      if (imported || settings.data) setLoaded(true)
+      if (imported || settings.data) {
+        setLoaded(true)
+      }
     }
   }, [existing.data, id, imported, ingredients.data, loaded, settings.data])
 
@@ -207,7 +218,10 @@ export function RecipeEditPage() {
               type="button"
               className="min-h-11 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
               onClick={() => {
-                if (!detailed) setLines(structured)
+                if (!detailed) {
+                  setLines(structured)
+                }
+
                 setDetailed(!detailed)
               }}
             >
@@ -401,7 +415,9 @@ export function RecipeEditPage() {
                     className="sr-only"
                     onChange={(event) => {
                       const file = event.target.files?.[0]
-                      if (file) void pickPhoto(file)
+                      if (file) {
+                        void pickPhoto(file)
+                      }
                     }}
                   />
                 </label>

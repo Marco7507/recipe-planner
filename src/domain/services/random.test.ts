@@ -45,7 +45,9 @@ describe('weightedIndex', () => {
     const random = mulberry32(5)
     let heavy = 0
     for (let index = 0; index < 1000; index += 1) {
-      if (weightedIndex([9, 1], random) === 0) heavy += 1
+      if (weightedIndex([9, 1], random) === 0) {
+        heavy += 1
+      }
     }
     expect(heavy).toBeGreaterThan(800)
   })

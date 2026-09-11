@@ -58,21 +58,31 @@ export function combineLatest<Sources extends readonly Subscribable<unknown>[]>(
 
       // No source means nothing to wait for: emit the empty tuple at once
       // rather than never emitting at all.
-      if (sources.length === 0) observer.next([] as unknown as Values<Sources>)
+      if (sources.length === 0) {
+        observer.next([] as unknown as Values<Sources>)
+      }
 
       const subscriptions = sources.map((source, index) =>
         source.subscribe({
           next: (value) => {
-            if (closed) return
+            if (closed) {
+              return
+            }
+
             latest[index] = value
             if (!seen[index]) {
               seen[index] = true
               pending -= 1
             }
-            if (pending === 0) observer.next([...latest] as Values<Sources>)
+            if (pending === 0) {
+              observer.next([...latest] as Values<Sources>)
+            }
           },
           error: (cause) => {
-            if (closed) return
+            if (closed) {
+              return
+            }
+
             observer.error?.(cause)
           },
         }),

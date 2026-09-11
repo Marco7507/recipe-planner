@@ -32,12 +32,16 @@ export function weightedIndex(weights: readonly number[], random: RandomSource):
 
   // All weights zero — the formula has nothing to say, so treat them as equal
   // rather than always returning the first entry.
-  if (total <= 0) return Math.floor(random.next() * weights.length)
+  if (total <= 0) {
+    return Math.floor(random.next() * weights.length)
+  }
 
   let threshold = random.next() * total
   for (let index = 0; index < weights.length; index += 1) {
     threshold -= Math.max(weights[index] ?? 0, 0)
-    if (threshold < 0) return index
+    if (threshold < 0) {
+      return index
+    }
   }
   return weights.length - 1
 }

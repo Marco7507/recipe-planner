@@ -38,6 +38,9 @@ export interface Recipe {
  * degrades to 1 — scaling is simply a no-op then (§14.10).
  */
 export function scaleFactor(recipe: Recipe, wantedServings: number): number {
-  if (recipe.servings <= 0) return 1
+  if (recipe.servings <= 0) {
+    return 1
+  }
+
   return wantedServings / recipe.servings
 }

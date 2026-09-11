@@ -58,6 +58,9 @@ export async function resolveOrCreateIngredients(
     resolved.push({ parse, ingredient, wasCreated: true })
   }
 
-  if (created.length > 0) await deps.ingredients.saveAll(created)
+  if (created.length > 0) {
+    await deps.ingredients.saveAll(created)
+  }
+
   return resolved
 }

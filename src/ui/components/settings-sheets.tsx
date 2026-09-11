@@ -50,10 +50,16 @@ export function AisleOrderSheet(props: SheetProps) {
   const order = settings.data?.aisleOrder ?? DEFAULT_AISLE_ORDER
 
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= order.length) return
+    if (to < 0 || to >= order.length) {
+      return
+    }
+
     const next = [...order]
     const [moved] = next.splice(from, 1)
-    if (!moved) return
+    if (!moved) {
+      return
+    }
+
     next.splice(to, 0, moved)
     void catalog.reorderAisles(next)
   }
@@ -188,7 +194,9 @@ export function CatalogSheet(props: SheetProps) {
       { quantity: null, unit: null, name: search.trim(), ingredient: null, isVague: false },
     ])
     setSearch('')
-    if (created) setEditing(created.ingredient)
+    if (created) {
+      setEditing(created.ingredient)
+    }
   }
 
   const remove = async (ingredient: Ingredient) => {
@@ -539,7 +547,9 @@ export function BackupSheet(props: SheetProps) {
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.[0]
-            if (file) void pick(file)
+            if (file) {
+              void pick(file)
+            }
           }}
         />
       </label>
@@ -557,7 +567,10 @@ export function BackupSheet(props: SheetProps) {
             fullWidth
             className="bg-danger"
             onClick={() => {
-              if (!pending) return
+              if (!pending) {
+                return
+              }
+
               void backup.importFromJson(pending.json).then(() => {
                 setPending(null)
                 props.onClose()

@@ -7,7 +7,9 @@ import { useEffect } from 'react'
  */
 export function useWakeLock(active: boolean): void {
   useEffect(() => {
-    if (!active || !('wakeLock' in navigator)) return
+    if (!active || !('wakeLock' in navigator)) {
+      return
+    }
 
     let sentinel: WakeLockSentinel | null = null
     let released = false
@@ -22,7 +24,9 @@ export function useWakeLock(active: boolean): void {
     }
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !released) void acquire()
+      if (document.visibilityState === 'visible' && !released) {
+        void acquire()
+      }
     }
 
     void acquire()

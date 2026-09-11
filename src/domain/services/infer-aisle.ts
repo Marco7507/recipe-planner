@@ -463,6 +463,9 @@ const KEYWORDS: readonly Keyword[] = KEYWORDS_BY_AISLE.flatMap(([aisle, keywords
 
 export function inferAisle(name: string): Aisle {
   const haystack = matchKey(name)
-  if (haystack === '') return Aisle.Other
+  if (haystack === '') {
+    return Aisle.Other
+  }
+
   return KEYWORDS.find((keyword) => containsWord(haystack, keyword.key))?.aisle ?? Aisle.Other
 }

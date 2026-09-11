@@ -69,7 +69,10 @@ function listFiles(directory: string): string[] {
 function layerOf(absolutePath: string): Layer | null {
   const segments = relative(SRC, absolutePath).split(sep)
   // A file sitting directly in src/ (main.tsx) is part of the composition root.
-  if (segments.length === 1) return 'composition'
+  if (segments.length === 1) {
+    return 'composition'
+  }
+
   const first = segments[0]
   return LAYERS.find((layer) => layer === first) ?? null
 }
@@ -87,7 +90,9 @@ function importsOf(text: string): string[] {
   const dynamicImports = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g
   for (const pattern of [staticImports, sideEffectImports, dynamicImports]) {
     for (const match of body.matchAll(pattern)) {
-      if (match[1]) specifiers.push(match[1])
+      if (match[1]) {
+        specifiers.push(match[1])
+      }
     }
   }
   return specifiers
@@ -95,7 +100,10 @@ function importsOf(text: string): string[] {
 
 const sourceFiles: readonly SourceFile[] = listFiles(SRC).flatMap((path) => {
   const layer = layerOf(path)
-  if (!layer) return []
+  if (!layer) {
+    return []
+  }
+
   return [
     {
       path,
@@ -131,10 +139,15 @@ describe('layer dependencies point inwards only', () => {
 
     for (const file of filesIn(layer)) {
       for (const specifier of importsOf(file.text)) {
-        if (!specifier.startsWith('.')) continue
+        if (!specifier.startsWith('.')) {
+          continue
+        }
+
         const target = resolve(dirname(file.path), specifier)
         const targetLayer = layerOf(target)
-        if (!targetLayer) continue
+        if (!targetLayer) {
+          continue
+        }
         if (!ALLOWED_IMPORTS[layer].includes(targetLayer)) {
           violations.push(`${file.relativePath} imports ${targetLayer} ("${specifier}")`)
         }
@@ -151,8 +164,13 @@ describe('the inner layers depend on no technology', () => {
 
     for (const file of filesIn(layer)) {
       for (const specifier of importsOf(file.text)) {
-        if (specifier.startsWith('.')) continue
-        if (file.isTest && TEST_ONLY_PACKAGES.has(specifier)) continue
+        if (specifier.startsWith('.')) {
+          continue
+        }
+        if (file.isTest && TEST_ONLY_PACKAGES.has(specifier)) {
+          continue
+        }
+
         violations.push(`${file.relativePath} imports "${specifier}"`)
       }
     }
@@ -166,7 +184,10 @@ describe('only the composition root reaches infrastructure', () => {
     const violations: string[] = []
 
     for (const file of sourceFiles) {
-      if (file.layer === 'composition' || file.layer === 'infrastructure') continue
+      if (file.layer === 'composition' || file.layer === 'infrastructure') {
+        continue
+      }
+
       for (const specifier of importsOf(file.text)) {
         const resolved = specifier.startsWith('.')
           ? layerOf(resolve(dirname(file.path), specifier))

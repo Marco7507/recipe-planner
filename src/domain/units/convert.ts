@@ -45,14 +45,24 @@ export function areConvertible(a: Unit, b: Unit): boolean {
 /** Value expressed in the family's base unit (grams, millilitres, or itself). */
 export function toBaseValue(quantity: Quantity): number {
   const { value, unit } = quantity
-  if (isMassUnit(unit)) return value * MASS_IN_GRAMS[unit]
-  if (isVolumeUnit(unit)) return value * VOLUME_IN_MILLILITRES[unit]
+  if (isMassUnit(unit)) {
+    return value * MASS_IN_GRAMS[unit]
+  }
+  if (isVolumeUnit(unit)) {
+    return value * VOLUME_IN_MILLILITRES[unit]
+  }
+
   return value
 }
 
 export function fromBaseValue(value: number, unit: Unit): number {
-  if (isMassUnit(unit)) return value / MASS_IN_GRAMS[unit]
-  if (isVolumeUnit(unit)) return value / VOLUME_IN_MILLILITRES[unit]
+  if (isMassUnit(unit)) {
+    return value / MASS_IN_GRAMS[unit]
+  }
+  if (isVolumeUnit(unit)) {
+    return value / VOLUME_IN_MILLILITRES[unit]
+  }
+
   return value
 }
 

@@ -27,12 +27,17 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
     }
     let objectUrl: string | null = null
     void container.photos.get(photoId).then((blob) => {
-      if (!blob) return
+      if (!blob) {
+        return
+      }
+
       objectUrl = URL.createObjectURL(blob)
       setUrl(objectUrl)
     })
     return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl)
+      }
     }
   }, [container, photoId])
 

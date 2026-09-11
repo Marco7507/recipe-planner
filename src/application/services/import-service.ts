@@ -37,7 +37,10 @@ export function createImportService(deps: ImportServiceDeps) {
     /** Path A: through the configured proxy, because CORS forbids the direct call. */
     async importFromUrl(url: string): Promise<ImportResult> {
       const fetched = await fetcher.fetchHtml(url)
-      if (!fetched.ok) return { ok: false, reason: fetched.reason }
+      if (!fetched.ok) {
+        return { ok: false, reason: fetched.reason }
+      }
+
       return importFromHtml(fetched.html, url)
     },
 

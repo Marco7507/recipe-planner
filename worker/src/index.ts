@@ -26,35 +26,62 @@ const FETCH_TIMEOUT_MS = 10_000
 export function isForbiddenHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
 
-  if (host === 'localhost' || host.endsWith('.localhost')) return true
+  if (host === 'localhost' || host.endsWith('.localhost')) {
+    return true
+  }
   if (host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.home.arpa')) {
     return true
   }
-  if (host === '::1' || host === '0.0.0.0') return true
+  if (host === '::1' || host === '0.0.0.0') {
+    return true
+  }
+
   // IPv6 unique-local (fc00::/7) and link-local (fe80::/10).
-  if (/^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host)) return true
+  if (/^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host)) {
+    return true
+  }
 
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
-  if (!ipv4) return false
+  if (!ipv4) {
+    return false
+  }
 
   const [a, b] = [Number(ipv4[1]), Number(ipv4[2])]
-  if (a === 10 || a === 127 || a === 0) return true
-  if (a === 172 && b >= 16 && b <= 31) return true
-  if (a === 192 && b === 168) return true
-  if (a === 169 && b === 254) return true
-  if (a === 100 && b >= 64 && b <= 127) return true
+  if (a === 10 || a === 127 || a === 0) {
+    return true
+  }
+  if (a === 172 && b >= 16 && b <= 31) {
+    return true
+  }
+  if (a === 192 && b === 168) {
+    return true
+  }
+  if (a === 169 && b === 254) {
+    return true
+  }
+  if (a === 100 && b >= 64 && b <= 127) {
+    return true
+  }
+
   return a >= 224
 }
 
-export function validateTarget(raw: string): { ok: true; url: URL } | { ok: false; reason: string } {
+export function validateTarget(
+  raw: string,
+): { ok: true; url: URL } | { ok: false; reason: string } {
   let url: URL
   try {
     url = new URL(raw)
   } catch {
     return { ok: false, reason: 'invalid-url' }
   }
-  if (url.protocol !== 'https:') return { ok: false, reason: 'https-only' }
-  if (isForbiddenHost(url.hostname)) return { ok: false, reason: 'forbidden-host' }
+  if (url.protocol !== 'https:') {
+    return { ok: false, reason: 'https-only' }
+  }
+  if (isForbiddenHost(url.hostname)) {
+    return { ok: false, reason: 'forbidden-host' }
+  }
+
   return { ok: true, url }
 }
 
@@ -62,7 +89,9 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
   const allowed = (env.ALLOWED_ORIGINS ?? '*').split(',').map((origin) => origin.trim())
   const origin = request.headers.get('origin')
   const allowOrigin =
-    allowed.includes('*') || (origin && allowed.includes(origin)) ? (origin ?? '*') : allowed[0] ?? '*'
+    allowed.includes('*') || (origin && allowed.includes(origin))
+      ? (origin ?? '*')
+      : (allowed[0] ?? '*')
 
   return {
     'access-control-allow-origin': allowOrigin,
@@ -97,13 +126,20 @@ async function fetchFollowing(start: URL, signal: AbortSignal): Promise<Response
       },
     })
 
-    if (response.status < 300 || response.status >= 400) return response
+    if (response.status < 300 || response.status >= 400) {
+      return response
+    }
 
     const location = response.headers.get('location')
-    if (!location) return response
+    if (!location) {
+      return response
+    }
 
     const next = validateTarget(new URL(location, target).toString())
-    if (!next.ok) return next.reason
+    if (!next.ok) {
+      return next.reason
+    }
+
     target = next.url
   }
 
@@ -114,29 +150,45 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const headers = corsHeaders(request, env)
 
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    if (request.method !== 'GET') return fail('method-not-allowed', 405, headers)
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers })
+    }
+    if (request.method !== 'GET') {
+      return fail('method-not-allowed', 405, headers)
+    }
 
     const raw = new URL(request.url).searchParams.get('url')
-    if (!raw) return fail('missing-url', 400, headers)
+    if (!raw) {
+      return fail('missing-url', 400, headers)
+    }
 
     const checked = validateTarget(raw)
-    if (!checked.ok) return fail(checked.reason, 400, headers)
+    if (!checked.ok) {
+      return fail(checked.reason, 400, headers)
+    }
 
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
 
     try {
       const result = await fetchFollowing(checked.url, controller.signal)
-      if (typeof result === 'string') return fail(result, 400, headers)
-      if (!result.ok) return fail('upstream-error', 502, headers)
+      if (typeof result === 'string') {
+        return fail(result, 400, headers)
+      }
+      if (!result.ok) {
+        return fail('upstream-error', 502, headers)
+      }
 
       const declared = Number(result.headers.get('content-length') ?? '0')
-      if (declared > MAX_BYTES) return fail('too-large', 413, headers)
+      if (declared > MAX_BYTES) {
+        return fail('too-large', 413, headers)
+      }
 
       const body = await result.text()
       // Content-Length is a hint, not a promise; the real length decides.
-      if (body.length > MAX_BYTES) return fail('too-large', 413, headers)
+      if (body.length > MAX_BYTES) {
+        return fail('too-large', 413, headers)
+      }
 
       return new Response(body, {
         status: 200,

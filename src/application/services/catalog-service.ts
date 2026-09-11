@@ -82,7 +82,10 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     async confirmIngredientAisle(id: IngredientId, aisle: Aisle): Promise<void> {
       await queue.run(async () => {
         const found = await ingredients.findById(id)
-        if (!found) return
+        if (!found) {
+          return
+        }
+
         await ingredients.save({ ...found, aisle, isAisleInferred: false, updatedAt: clock.now() })
       })
     },
@@ -90,7 +93,10 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     async setPantryStaple(id: IngredientId, isPantryStaple: boolean): Promise<void> {
       await queue.run(async () => {
         const found = await ingredients.findById(id)
-        if (!found) return
+        if (!found) {
+          return
+        }
+
         await ingredients.save({ ...found, isPantryStaple, updatedAt: clock.now() })
       })
     },

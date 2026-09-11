@@ -34,7 +34,10 @@ export function createDexieRecipeRepository(db: RecipePlannerDatabase): RecipeRe
 
     async softDelete(id: RecipeId, at: number): Promise<void> {
       const found = await db.recipes.get(id)
-      if (!found) return
+      if (!found) {
+        return
+      }
+
       await db.recipes.put({ ...found, deletedAt: at, updatedAt: at })
     },
 

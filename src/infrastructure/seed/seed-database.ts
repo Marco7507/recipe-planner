@@ -122,7 +122,9 @@ export const SEED_RECIPES = recipeSeed as readonly RecipeSeed[]
 export async function seedDatabaseIfNeeded(deps: SeedDatabaseDeps): Promise<boolean> {
   const at = deps.clock.now()
   const current = (await deps.settings.get()) ?? defaultAppSettings(at)
-  if (current.seedVersion >= CURRENT_SEED_VERSION) return false
+  if (current.seedVersion >= CURRENT_SEED_VERSION) {
+    return false
+  }
 
   await deps.ingredients.saveAll(SEED_INGREDIENTS.map((seed) => toIngredient(seed, at)))
   await deps.recipes.saveAll(SEED_RECIPES.map((seed) => toRecipe(seed, at)))

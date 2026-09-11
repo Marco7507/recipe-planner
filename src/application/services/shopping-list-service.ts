@@ -108,7 +108,10 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
   /** The active list is created lazily, so a fresh install has no empty row. */
   const ensureActive = async (): Promise<ShoppingList> => {
     const active = await lists.getActive()
-    if (active) return active
+    if (active) {
+      return active
+    }
+
     const created = emptyList(clock.now())
     await lists.save(created)
     return created
@@ -136,7 +139,9 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
       const at = clock.now()
       const active = await ensureActive()
       const next = change(active, at)
-      if (next !== active) await lists.save(next)
+      if (next !== active) {
+        await lists.save(next)
+      }
     })
 
   return {
@@ -164,10 +169,16 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
 
     async addRecipe(recipeId: RecipeId, servings?: number): Promise<void> {
       const recipe = await recipes.findById(recipeId)
-      if (!recipe) return
+      if (!recipe) {
+        return
+      }
+
       const wanted = servings ?? (await currentSettings()).defaultServings
       await update((list, at) => {
-        if (list.recipeEntries.some((entry) => entry.recipeId === recipeId)) return list
+        if (list.recipeEntries.some((entry) => entry.recipeId === recipeId)) {
+          return list
+        }
+
         return {
           ...list,
           recipeEntries: [...list.recipeEntries, { recipeId, servings: wanted, addedAt: at }],
@@ -206,11 +217,16 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
       // a row must create the ingredient once, not twice.
       const parsed = await queue.run(async () => {
         const parse = parseQuickAdd(text, await ingredients.findAll())
-        if (parse.name.trim() === '') return null
+        if (parse.name.trim() === '') {
+          return null
+        }
+
         const [resolved] = await resolveOrCreateIngredients([parse], deps)
         return { parse, ingredient: resolved?.ingredient ?? null }
       })
-      if (!parsed) return
+      if (!parsed) {
+        return
+      }
 
       const at = clock.now()
       await update((list) => ({
@@ -244,9 +260,14 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
      */
     async removeLine(lineKey: string): Promise<void> {
       const active = await lists.getActive()
-      if (!active) return
+      if (!active) {
+        return
+      }
+
       const line = (await currentLines(active)).find((candidate) => candidate.key === lineKey)
-      if (!line) return
+      if (!line) {
+        return
+      }
 
       await update((list, at) => ({
         ...list,
@@ -275,7 +296,10 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     async dismissQuantityBadge(lineKey: string): Promise<void> {
       const active = await ensureActive()
       const line = (await currentLines(active)).find((candidate) => candidate.key === lineKey)
-      if (!line) return
+      if (!line) {
+        return
+      }
+
       await update((list, at) => withQuantityBadgeDismissed(list, lineKey, line.quantities, at))
     },
 
@@ -287,7 +311,9 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
       await queue.run(async () => {
         const at = clock.now()
         const active = await lists.getActive()
-        if (!active) return
+        if (!active) {
+          return
+        }
 
         await lists.save({
           ...active,
@@ -304,7 +330,9 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
             at,
             updatedAt: at,
           }))
-          if (logs.length > 0) await cookLogs.saveAll(logs)
+          if (logs.length > 0) {
+            await cookLogs.saveAll(logs)
+          }
         }
       })
     },
@@ -312,7 +340,9 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     /** "Refaire cette liste": pours an archived list back into the active one. */
     async restoreArchivedList(listId: ShoppingListId): Promise<void> {
       const archived = await lists.findById(listId)
-      if (!archived) return
+      if (!archived) {
+        return
+      }
 
       await update((list, at) => {
         const alreadyThere = new Set(list.recipeEntries.map((entry) => entry.recipeId))

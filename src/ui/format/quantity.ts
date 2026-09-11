@@ -24,7 +24,10 @@ function formatCount(value: number): string {
   const whole = Math.floor(value)
   const rest = Math.round((value - whole) * 100) / 100
   const glyph = FRACTIONS.find(([fraction]) => fraction === rest)?.[1]
-  if (!glyph) return NUMBER.format(value)
+  if (!glyph) {
+    return NUMBER.format(value)
+  }
+
   return whole === 0 ? glyph : `${NUMBER.format(whole)} ${glyph}`
 }
 

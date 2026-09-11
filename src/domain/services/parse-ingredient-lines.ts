@@ -26,12 +26,16 @@ export function parseIngredientLines(
 
   for (const rawLine of block.split(/\r?\n/)) {
     const source = rawLine.replace(LEADING_BULLET, '').trim()
-    if (source === '') continue
+    if (source === '') {
+      continue
+    }
 
     const parsed = parseQuickAdd(source, ingredients)
     // A line that carries no name at all — stray digits, a leftover separator —
     // is not an ingredient. Dropping it silently beats showing an empty chip.
-    if (parsed.name === '') continue
+    if (parsed.name === '') {
+      continue
+    }
 
     results.push({ ...parsed, index: results.length, source })
   }

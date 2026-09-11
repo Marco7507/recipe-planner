@@ -88,13 +88,19 @@ function statsByRecipe(
 
   for (const selection of recentSelections) {
     const entry = stats.get(selection.recipeId)
-    if (!entry) continue
+    if (!entry) {
+      continue
+    }
+
     entry.selectionCount += 1
     entry.lastSelectedAt = Math.max(entry.lastSelectedAt ?? selection.at, selection.at)
   }
 
   for (const log of cookLogs) {
-    if (log.rating === undefined) continue
+    if (log.rating === undefined) {
+      continue
+    }
+
     const entry = ratings.get(log.recipeId) ?? { sum: 0, count: 0 }
     ratings.set(log.recipeId, { sum: entry.sum + log.rating, count: entry.count + 1 })
   }
@@ -125,10 +131,15 @@ function weightOf(
   }
 
   const entry = stats.get(recipe.id)
-  if (!entry) return 1
+  if (!entry) {
+    return 1
+  }
 
   if (weighting === Weighting.FairRotation) {
-    if (entry.lastSelectedAt === null) return FAIR_ROTATION_CAP_DAYS
+    if (entry.lastSelectedAt === null) {
+      return FAIR_ROTATION_CAP_DAYS
+    }
+
     const days = (now - entry.lastSelectedAt) / DAY_MS
     return Math.min(Math.max(days, 0), FAIR_ROTATION_CAP_DAYS)
   }
@@ -142,8 +153,13 @@ function weightOf(
  * recipes will have none.
  */
 function matchesDuration(recipe: Recipe, maxDurationMinutes: number | undefined): boolean {
-  if (maxDurationMinutes === undefined) return true
-  if (recipe.durationMinutes === null) return true
+  if (maxDurationMinutes === undefined) {
+    return true
+  }
+  if (recipe.durationMinutes === null) {
+    return true
+  }
+
   return recipe.durationMinutes <= maxDurationMinutes
 }
 
@@ -187,7 +203,9 @@ export function generateMealSelection(
   let deepestProductiveLevel = 0
 
   for (let level = 0; level <= RELAXATION_ORDER.length; level += 1) {
-    if (picked.length >= count) break
+    if (picked.length >= count) {
+      break
+    }
 
     const ignoreRecency = level > 0
     const ignoreFamily = level > 1
@@ -195,9 +213,15 @@ export function generateMealSelection(
     const ignoreTags = level > 3
 
     const eligible = candidates.filter((recipe) => {
-      if (pickedIds.has(recipe.id)) return false
-      if (!ignoreTags && filters.tags && !matchesTagFilter(recipe.tags, filters.tags)) return false
-      if (!ignoreDuration && !matchesDuration(recipe, filters.maxDurationMinutes)) return false
+      if (pickedIds.has(recipe.id)) {
+        return false
+      }
+      if (!ignoreTags && filters.tags && !matchesTagFilter(recipe.tags, filters.tags)) {
+        return false
+      }
+      if (!ignoreDuration && !matchesDuration(recipe, filters.maxDurationMinutes)) {
+        return false
+      }
       if (!ignoreRecency) {
         const lastSelectedAt = stats.get(recipe.id)?.lastSelectedAt
         if (
@@ -220,11 +244,15 @@ export function generateMealSelection(
         : pool.filter((recipe) =>
             familyTagsOf(recipe.tags).every((tag) => (familyUse.get(tag) ?? 0) < maxPerFamily),
           )
-      if (allowed.length === 0) break
+      if (allowed.length === 0) {
+        break
+      }
 
       const weights = allowed.map((recipe) => weightOf(recipe, stats, weighting, now))
       const chosen = allowed[weightedIndex(weights, random)]
-      if (!chosen) break
+      if (!chosen) {
+        break
+      }
 
       picked.push(chosen)
       pickedIds.add(chosen.id)
@@ -234,7 +262,9 @@ export function generateMealSelection(
     }
 
     // A relaxation that bought no dish changed nothing, so it is not reported.
-    if (pickedAtThisLevel > 0) deepestProductiveLevel = Math.max(deepestProductiveLevel, level)
+    if (pickedAtThisLevel > 0) {
+      deepestProductiveLevel = Math.max(deepestProductiveLevel, level)
+    }
   }
 
   return {

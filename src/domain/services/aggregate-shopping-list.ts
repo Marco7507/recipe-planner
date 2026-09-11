@@ -83,7 +83,9 @@ function quantitiesAdded(
   const added: Quantity[] = []
   for (const quantity of current) {
     const delta = toBaseValue(quantity) - (before.get(familyOf(quantity.unit)) ?? 0)
-    if (delta > 0) added.push({ value: delta, unit: quantity.unit })
+    if (delta > 0) {
+      added.push({ value: delta, unit: quantity.unit })
+    }
   }
   return added
 }
@@ -97,7 +99,10 @@ export function aggregateShoppingList(
   const groupFor = (ingredient: Ingredient): Group => {
     const key = ingredientLineKey(ingredient.id)
     const existing = groups.get(key)
-    if (existing) return existing
+    if (existing) {
+      return existing
+    }
+
     const created: Group = {
       key,
       ingredientId: ingredient.id,
@@ -116,7 +121,10 @@ export function aggregateShoppingList(
   // 1. Expand every recipe entry, scaled to the servings actually wanted.
   for (const entry of list.recipeEntries) {
     const recipe = recipes.get(entry.recipeId)
-    if (!recipe) continue
+    if (!recipe) {
+      continue
+    }
+
     const factor = scaleFactor(recipe, entry.servings)
 
     for (const line of recipe.lines) {
@@ -124,7 +132,9 @@ export function aggregateShoppingList(
       // The ingredient no longer exists. §14.1 blocks deleting one that is in
       // use, so this only happens to data edited outside the app; there is
       // nothing to show but an id, so the line is dropped.
-      if (!ingredient) continue
+      if (!ingredient) {
+        continue
+      }
 
       const group = groupFor(ingredient)
 
@@ -148,8 +158,9 @@ export function aggregateShoppingList(
     if (ingredient) {
       const group = groupFor(ingredient)
       group.fromFreeItem = true
-      if (item.quantity === null || item.unit === null) group.hasUnspecifiedQuantity = true
-      else group.quantities.push({ value: item.quantity, unit: item.unit })
+      if (item.quantity === null || item.unit === null) {
+        group.hasUnspecifiedQuantity = true
+      } else group.quantities.push({ value: item.quantity, unit: item.unit })
       continue
     }
 
@@ -177,7 +188,10 @@ export function aggregateShoppingList(
   return [...groups.values()]
     .filter((group) => {
       // 4. Pantry staples are hidden unless the user explicitly asked for one.
-      if (!settings.hidePantryStaples) return true
+      if (!settings.hidePantryStaples) {
+        return true
+      }
+
       return !group.isPantryStaple || group.fromFreeItem
     })
     .map((group): AggregatedLine => {
@@ -201,11 +215,19 @@ export function aggregateShoppingList(
       // 5. Aisle order first, then alphabetically. Comparison runs on folded
       // labels so accents do not push "Épinards" to the end of the aisle.
       const byAisle = rankOf(a.aisle) - rankOf(b.aisle)
-      if (byAisle !== 0) return byAisle
+      if (byAisle !== 0) {
+        return byAisle
+      }
+
       const left = matchKey(a.label)
       const right = matchKey(b.label)
-      if (left < right) return -1
-      if (left > right) return 1
+      if (left < right) {
+        return -1
+      }
+      if (left > right) {
+        return 1
+      }
+
       return a.key < b.key ? -1 : 1
     })
 }

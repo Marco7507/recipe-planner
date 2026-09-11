@@ -14,7 +14,9 @@ import { App } from './ui/app'
  * allowed to reach into the infrastructure layer. See SPEC.md §2.1.
  */
 const root = document.getElementById('root')
-if (!root) throw new Error('Root container missing')
+if (!root) {
+  throw new Error('Root container missing')
+}
 
 const container = buildContainer()
 void container.startup()

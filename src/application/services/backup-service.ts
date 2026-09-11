@@ -80,7 +80,10 @@ function base64ToBlob(data: string, type: string): Blob {
 }
 
 function isBackup(value: unknown): value is Backup {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
   const candidate = value as Partial<Backup>
   return (
     typeof candidate.formatVersion === 'number' &&
@@ -102,7 +105,9 @@ export function createBackupService(deps: BackupServiceDeps) {
     } catch {
       throw new Error('Backup file is not valid JSON')
     }
-    if (!isBackup(parsed)) throw new Error('Backup file does not look like a Recipe Planner export')
+    if (!isBackup(parsed)) {
+      throw new Error('Backup file does not look like a Recipe Planner export')
+    }
     if (parsed.formatVersion > BACKUP_FORMAT_VERSION) {
       throw new Error('Backup file comes from a newer version of the app')
     }
@@ -155,7 +160,10 @@ export function createBackupService(deps: BackupServiceDeps) {
         await ingredients.saveAll(backup.ingredients)
         await lists.saveAll(backup.shoppingLists)
         await cookLogs.saveAll(backup.cookLogs)
-        if (backup.settings) await settings.save(backup.settings)
+        if (backup.settings) {
+          await settings.save(backup.settings)
+        }
+
         for (const photo of backup.photos ?? []) {
           await photos.put(photo.id, base64ToBlob(photo.data, photo.type))
         }

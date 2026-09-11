@@ -91,26 +91,42 @@ function isObject(value: JsonValue | undefined): value is JsonObject {
 
 /** Every node worth inspecting: arrays, `@graph` containers and their children. */
 function flatten(value: JsonValue | undefined): JsonObject[] {
-  if (Array.isArray(value)) return value.flatMap(flatten)
-  if (!isObject(value)) return []
+  if (Array.isArray(value)) {
+    return value.flatMap(flatten)
+  }
+  if (!isObject(value)) {
+    return []
+  }
+
   const graph = value['@graph']
   return [value, ...(graph === undefined ? [] : flatten(graph))]
 }
 
 function hasType(node: JsonObject, type: string): boolean {
   const value = node['@type']
-  if (typeof value === 'string') return value === type
-  if (Array.isArray(value)) return value.includes(type)
+  if (typeof value === 'string') {
+    return value === type
+  }
+  if (Array.isArray(value)) {
+    return value.includes(type)
+  }
+
   return false
 }
 
 function firstString(value: JsonValue | undefined): string | null {
-  if (typeof value === 'string') return value
-  if (typeof value === 'number') return String(value)
+  if (typeof value === 'string') {
+    return value
+  }
+  if (typeof value === 'number') {
+    return String(value)
+  }
   if (Array.isArray(value)) {
     for (const entry of value) {
       const found = firstString(entry)
-      if (found !== null) return found
+      if (found !== null) {
+        return found
+      }
     }
     return null
   }
@@ -126,9 +142,15 @@ export function parseIsoDuration(value: string): number | null {
     /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(
       value.trim(),
     )
-  if (!match) return null
+  if (!match) {
+    return null
+  }
+
   const [, days, hours, minutes, seconds] = match
-  if (!days && !hours && !minutes && !seconds) return null
+  if (!days && !hours && !minutes && !seconds) {
+    return null
+  }
+
   const total =
     Number(days ?? 0) * 24 * 60 +
     Number(hours ?? 0) * 60 +
@@ -140,15 +162,23 @@ export function parseIsoDuration(value: string): number | null {
 /** `"4 personnes"`, `4`, `["4"]` → 4. */
 export function parseYield(value: JsonValue | undefined): number | null {
   const text = firstString(value)
-  if (text === null) return null
+  if (text === null) {
+    return null
+  }
+
   const digits = /\d+(?:[.,]\d+)?/.exec(text)
-  if (!digits) return null
+  if (!digits) {
+    return null
+  }
+
   const parsed = Number(digits[0].replace(',', '.'))
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
 function readSteps(value: JsonValue | undefined): readonly string[] {
-  if (value === undefined || value === null) return []
+  if (value === undefined || value === null) {
+    return []
+  }
 
   if (typeof value === 'string') {
     // One block of prose. Line breaks separate steps; failing that, so do
@@ -160,12 +190,17 @@ function readSteps(value: JsonValue | undefined): readonly string[] {
       .filter((step) => step !== '')
   }
 
-  if (Array.isArray(value)) return value.flatMap(readSteps)
+  if (Array.isArray(value)) {
+    return value.flatMap(readSteps)
+  }
 
   if (isObject(value)) {
     // A HowToSection groups steps under itemListElement.
     const nested = value['itemListElement']
-    if (nested !== undefined) return readSteps(nested)
+    if (nested !== undefined) {
+      return readSteps(nested)
+    }
+
     const text = firstString(value['text'] ?? value['name'])
     const step = text === null ? '' : plainText(text)
     return step === '' ? [] : [step]
@@ -175,9 +210,15 @@ function readSteps(value: JsonValue | undefined): readonly string[] {
 }
 
 function readIngredients(value: JsonValue | undefined): readonly string[] {
-  if (value === undefined || value === null) return []
-  if (typeof value === 'string') return [plainText(value)]
-  if (Array.isArray(value)) return value.flatMap(readIngredients)
+  if (value === undefined || value === null) {
+    return []
+  }
+  if (typeof value === 'string') {
+    return [plainText(value)]
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(readIngredients)
+  }
   if (isObject(value)) {
     const text = firstString(value)
     return text === null ? [] : [plainText(text)]
@@ -204,7 +245,9 @@ function findRecipeNode(
     }
     anyParsed = true
     const recipe = flatten(parsed).find((node) => hasType(node, 'Recipe'))
-    if (recipe) return recipe
+    if (recipe) {
+      return recipe
+    }
   }
 
   return anyParsed ? null : ParseRecipeFailure.UnreadableJson
@@ -219,11 +262,15 @@ export function parseRecipeDocument(
     return { ok: false, reason: ParseRecipeFailure.NoJsonLd }
   if (found === ParseRecipeFailure.UnreadableJson)
     return { ok: false, reason: ParseRecipeFailure.UnreadableJson }
-  if (found === null) return { ok: false, reason: ParseRecipeFailure.NoRecipe }
+  if (found === null) {
+    return { ok: false, reason: ParseRecipeFailure.NoRecipe }
+  }
 
   const name = firstString(found['name'])
-  if (name === null || plainText(name) === '')
+
+  if (name === null || plainText(name) === '') {
     return { ok: false, reason: ParseRecipeFailure.NoName }
+  }
 
   const durationText = firstString(found['totalTime']) ?? firstString(found['cookTime'])
   const ingredientBlock = readIngredients(found['recipeIngredient']).join('\n')

@@ -32,7 +32,10 @@ export function foldText(text: string): string {
  * comparison, so "ananas" and "ananas" still meet — at "anana".
  */
 export function singularizeWord(word: string): string {
-  if (word.length > 3 && (word.endsWith('s') || word.endsWith('x'))) return word.slice(0, -1)
+  if (word.length > 3 && (word.endsWith('s') || word.endsWith('x'))) {
+    return word.slice(0, -1)
+  }
+
   return word
 }
 
@@ -43,14 +46,23 @@ export function matchKey(text: string): string {
 
 /** True when `keyword` appears in `haystack` as a whole word or word group. */
 export function containsWord(haystack: string, keyword: string): boolean {
-  if (keyword === '') return false
+  if (keyword === '') {
+    return false
+  }
+
   let from = 0
   for (;;) {
     const at = haystack.indexOf(keyword, from)
-    if (at === -1) return false
+    if (at === -1) {
+      return false
+    }
+
     const before = at === 0 ? ' ' : haystack[at - 1]
     const after = haystack[at + keyword.length] ?? ' '
-    if (before === ' ' && after === ' ') return true
+    if (before === ' ' && after === ' ') {
+      return true
+    }
+
     from = at + 1
   }
 }

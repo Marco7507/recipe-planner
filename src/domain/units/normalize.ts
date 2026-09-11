@@ -30,8 +30,13 @@ function massUnitFor(grams: number): Unit.Gram | Unit.Kilogram {
  */
 function volumeUnitFor(millilitres: number): Unit.Millilitre | Unit.Centilitre | Unit.Litre {
   const magnitude = Math.abs(millilitres)
-  if (magnitude >= 1000) return Unit.Litre
-  if (magnitude >= 100) return Unit.Centilitre
+  if (magnitude >= 1000) {
+    return Unit.Litre
+  }
+  if (magnitude >= 100) {
+    return Unit.Centilitre
+  }
+
   return Unit.Millilitre
 }
 

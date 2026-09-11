@@ -11,7 +11,10 @@ function createSource<T>(initial?: T) {
   const subscribable: Subscribable<T> = {
     subscribe(observer: Observer<T>): Subscription {
       observers.add(observer)
-      if (current) observer.next(current.value)
+      if (current) {
+        observer.next(current.value)
+      }
+
       return {
         unsubscribe: () => {
           observers.delete(observer)

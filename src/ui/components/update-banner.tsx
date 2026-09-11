@@ -11,7 +11,9 @@ export function UpdateBanner() {
     updateServiceWorker,
   } = useRegisterSW()
 
-  if (!needRefresh) return null
+  if (!needRefresh) {
+    return null
+  }
 
   return (
     <div

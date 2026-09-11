@@ -25,7 +25,10 @@ export function createDexieCookLogRepository(db: RecipePlannerDatabase): CookLog
 
     async softDelete(id: CookLogId, at: number): Promise<void> {
       const found = await db.cookLogs.get(id)
-      if (!found) return
+      if (!found) {
+        return
+      }
+
       await db.cookLogs.put({ ...found, deletedAt: at, updatedAt: at })
     },
 
