@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCatalogService } from '../container-context'
 import { Screen } from '../components/layout'
 import {
@@ -27,6 +27,16 @@ export function SettingsPage() {
   const [open, setOpen] = useState<OpenSheet>(null)
   const [tidyDismissed, setTidyDismissed] = useState(false)
   const [proxy, setProxy] = useState<string | null>(null)
+  const [storageIsTight, setStorageIsTight] = useState(false)
+
+  // IndexedDB is the only copy of the data, so a full quota is worth saying out
+  // loud — with the export button right underneath it (§14.6).
+  useEffect(() => {
+    void navigator.storage
+      ?.estimate?.()
+      .then(({ usage = 0, quota = 0 }) => setStorageIsTight(quota > 0 && usage / quota > 0.8))
+      .catch(() => undefined)
+  }, [])
 
   const pendingTidy = toTidy.data?.length ?? 0
   const proxyValue = proxy ?? settings.data?.importProxyUrl ?? ''
@@ -34,6 +44,12 @@ export function SettingsPage() {
   return (
     <Screen title={fr.settings.title}>
       <div className="space-y-3 py-4">
+        {storageIsTight ? (
+          <p className="rounded-xl border border-danger p-3 text-sm text-danger">
+            {fr.settings.storageWarning}
+          </p>
+        ) : null}
+
         {pendingTidy > 0 && !tidyDismissed ? (
           <div className="rounded-xl border border-accent bg-surface-raised p-3">
             <p className="font-medium">{fr.settings.tidyCount(pendingTidy)}</p>

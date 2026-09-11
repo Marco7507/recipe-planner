@@ -170,6 +170,19 @@ export function CatalogSheet(props: SheetProps) {
     .filter((item) => needle === '' || matchKey(item.name).includes(needle))
     .slice(0, 60)
 
+  // Nothing came back for what was typed: offer to create it, with an inferred
+  // aisle, exactly as typing it anywhere else in the app would (§1.1).
+  const canCreate =
+    search.trim() !== '' && !(ingredients.data ?? []).some((item) => matchKey(item.name) === needle)
+
+  const create = async () => {
+    const [created] = await catalog.resolveOrCreateIngredients([
+      { quantity: null, unit: null, name: search.trim(), ingredient: null, isVague: false },
+    ])
+    setSearch('')
+    if (created) setEditing(created.ingredient)
+  }
+
   const remove = async (ingredient: Ingredient) => {
     try {
       await catalog.deleteIngredient(ingredient.id)
@@ -194,6 +207,16 @@ export function CatalogSheet(props: SheetProps) {
         type="search"
         className="min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
       />
+
+      {canCreate ? (
+        <button
+          type="button"
+          className="mt-2 min-h-12 w-full rounded-xl border border-accent px-3 text-left text-accent"
+          onClick={() => void create()}
+        >
+          + {search.trim()}
+        </button>
+      ) : null}
 
       <ul className="mt-3 space-y-1">
         {visible.map((item) => (

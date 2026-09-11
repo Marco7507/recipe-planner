@@ -36,6 +36,7 @@ export function RecipeEditPage() {
   const existing = useSubscribable(() => recipeBook.observeRecipe(id ?? ''), [recipeBook, id])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+  const catalogue = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
 
   const imported = (location.state as ImportedDraftState | null)?.draft ?? null
 
@@ -113,6 +114,16 @@ export function RecipeEditPage() {
         : [],
     )
 
+  // Allowed, but worth mentioning — you may be about to duplicate a recipe by
+  // accident (§14.5). It never blocks the save.
+  const isDuplicateName =
+    name.trim() !== '' &&
+    (catalogue.data ?? []).some(
+      (card) =>
+        card.recipe.id !== id &&
+        card.recipe.name.trim().toLowerCase() === name.trim().toLowerCase(),
+    )
+
   const save = async () => {
     setSaving(true)
     try {
@@ -167,6 +178,9 @@ export function RecipeEditPage() {
             placeholder={fr.edit.namePlaceholder}
             className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4"
           />
+          {isDuplicateName ? (
+            <span className="mt-1 block text-sm text-ink-muted">{fr.recipes.duplicateName}</span>
+          ) : null}
         </label>
 
         <div className="flex items-center justify-between">

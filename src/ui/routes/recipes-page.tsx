@@ -30,6 +30,10 @@ export function RecipesPage() {
 
   const cards = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
+  const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+
+  // Path A of §7 needs a proxy; path B — pasting — never does.
+  const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
 
   const [search, setSearch] = useState('')
   const [tags, setTags] = useState<readonly Tag[]>([])
@@ -157,7 +161,9 @@ export function RecipesPage() {
             </Link>
             <button
               type="button"
-              className="flex min-h-11 items-center px-3 text-left"
+              className="flex min-h-11 items-center px-3 text-left disabled:opacity-40"
+              disabled={!canImportFromUrl}
+              title={canImportFromUrl ? undefined : fr.import.failures['no-proxy-configured']}
               onClick={() => {
                 setMenuOpen(false)
                 setImporting('url')
@@ -165,6 +171,11 @@ export function RecipesPage() {
             >
               {fr.recipes.importUrl}
             </button>
+            {!canImportFromUrl ? (
+              <p className="px-3 pb-1 text-xs text-ink-muted">
+                {fr.import.failures['no-proxy-configured']}
+              </p>
+            ) : null}
             <button
               type="button"
               className="flex min-h-11 items-center px-3 text-left"
