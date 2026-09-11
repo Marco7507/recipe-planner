@@ -83,7 +83,7 @@ read-model layer. Prefer the version with fewer files.
 
 - [x] 25. PWA: manifest, icons (192/512/maskable), Workbox precache, update banner (§10).
       Verify the app works in airplane mode.
-- [ ] 26. `worker/` — import proxy source and `wrangler.toml`. **Do not deploy**:
+- [x] 26. `worker/` — import proxy source and `wrangler.toml`. **Do not deploy**:
       deployment needs interactive Cloudflare auth. Leave it for the user.
 - [ ] 27. Playwright: the three flows of §11.5.
 - [ ] 28. Final `npm run verify && npm run test:e2e`. Write a build report at the

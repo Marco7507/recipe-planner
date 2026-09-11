@@ -1,0 +1,16 @@
+# Import proxy for Recipe Planner. See SPEC.md §7.
+#
+# NOT DEPLOYED BY THE BUILD: `wrangler deploy` needs an interactive Cloudflare
+# login. Deploy it yourself when you want URL import, then paste the resulting
+# URL into Réglages → Proxy d'import. Until then, "Coller une recette" works
+# with no infrastructure at all.
+
+name = "recipe-planner-import-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+[vars]
+# Comma-separated list of origins allowed to call the proxy, or "*".
+# Set this to your app's origin once it is deployed — an open proxy is
+# everyone's proxy.
+ALLOWED_ORIGINS = "*"
