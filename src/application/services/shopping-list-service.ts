@@ -25,6 +25,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { combineLatest, mapSubscribable } from '../reactive'
+import type { TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients } from './ingredient-resolution'
 
 /**
@@ -55,6 +56,8 @@ export interface ShoppingListServiceDeps {
   readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
+  /** Shared with every other writing service, cf. task-queue.ts. */
+  readonly queue: TaskQueue
 }
 
 function buildView(
@@ -88,7 +91,7 @@ function buildView(
 }
 
 export function createShoppingListService(deps: ShoppingListServiceDeps) {
-  const { lists, recipes, ingredients, cookLogs, settings, clock, ids } = deps
+  const { lists, recipes, ingredients, cookLogs, settings, clock, ids, queue } = deps
 
   const emptyList = (at: number): ShoppingList => ({
     id: ids.generate(),
@@ -122,14 +125,18 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
       settings: await currentSettings(),
     })
 
-  const update = async (
-    change: (list: ShoppingList, at: number) => ShoppingList,
-  ): Promise<void> => {
-    const at = clock.now()
-    const active = await ensureActive()
-    const next = change(active, at)
-    if (next !== active) await lists.save(next)
-  }
+  /**
+   * Read, change, write — as one critical section. Without the queue, two
+   * commands overlapping would each read the list before the other wrote it,
+   * and one of the two changes would simply vanish.
+   */
+  const update = (change: (list: ShoppingList, at: number) => ShoppingList): Promise<void> =>
+    queue.run(async () => {
+      const at = clock.now()
+      const active = await ensureActive()
+      const next = change(active, at)
+      if (next !== active) await lists.save(next)
+    })
 
   return {
     observeActiveList(): Subscribable<ShoppingListView> {
@@ -194,10 +201,16 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
      * already filed in the right section (§8.1).
      */
     async addFreeItem(text: string): Promise<void> {
-      const parse = parseQuickAdd(text, await ingredients.findAll())
-      if (parse.name.trim() === '') return
+      // Resolving is inside the lock too: typing the same unknown name twice in
+      // a row must create the ingredient once, not twice.
+      const parsed = await queue.run(async () => {
+        const parse = parseQuickAdd(text, await ingredients.findAll())
+        if (parse.name.trim() === '') return null
+        const [resolved] = await resolveOrCreateIngredients([parse], deps)
+        return { parse, ingredient: resolved?.ingredient ?? null }
+      })
+      if (!parsed) return
 
-      const [resolved] = await resolveOrCreateIngredients([parse], deps)
       const at = clock.now()
       await update((list) => ({
         ...list,
@@ -205,10 +218,10 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
           ...list.freeItems,
           {
             id: ids.generate(),
-            label: resolved?.ingredient.name ?? parse.name,
-            quantity: parse.quantity,
-            unit: parse.unit,
-            ...(resolved ? { ingredientId: resolved.ingredient.id } : {}),
+            label: parsed.ingredient?.name ?? parsed.parse.name,
+            quantity: parsed.parse.quantity,
+            unit: parsed.parse.unit,
+            ...(parsed.ingredient ? { ingredientId: parsed.ingredient.id } : {}),
             addedAt: at,
           },
         ],
@@ -270,22 +283,24 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
      * dishes as cooked. See §6.2.
      */
     async completeShopping(options: { logCooking?: boolean } = {}): Promise<void> {
-      const at = clock.now()
-      const active = await lists.getActive()
-      if (!active) return
+      await queue.run(async () => {
+        const at = clock.now()
+        const active = await lists.getActive()
+        if (!active) return
 
-      await lists.save({ ...active, status: 'archived', closedAt: at, updatedAt: at })
-      await lists.save(emptyList(at))
+        await lists.save({ ...active, status: 'archived', closedAt: at, updatedAt: at })
+        await lists.save(emptyList(at))
 
-      if (options.logCooking) {
-        const logs: CookLog[] = active.recipeEntries.map((entry) => ({
-          id: ids.generate(),
-          recipeId: entry.recipeId,
-          at,
-          updatedAt: at,
-        }))
-        if (logs.length > 0) await cookLogs.saveAll(logs)
-      }
+        if (options.logCooking) {
+          const logs: CookLog[] = active.recipeEntries.map((entry) => ({
+            id: ids.generate(),
+            recipeId: entry.recipeId,
+            at,
+            updatedAt: at,
+          }))
+          if (logs.length > 0) await cookLogs.saveAll(logs)
+        }
+      })
     },
 
     /** "Refaire cette liste": pours an archived list back into the active one. */

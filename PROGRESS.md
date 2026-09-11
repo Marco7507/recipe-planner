@@ -85,7 +85,7 @@ read-model layer. Prefer the version with fewer files.
       Verify the app works in airplane mode.
 - [x] 26. `worker/` — import proxy source and `wrangler.toml`. **Do not deploy**:
       deployment needs interactive Cloudflare auth. Leave it for the user.
-- [ ] 27. Playwright: the three flows of §11.5.
+- [x] 27. Playwright: the three flows of §11.5.
 - [ ] 28. Final `npm run verify && npm run test:e2e`. Write a build report at the
       bottom of this file: what was completed, what was skipped and why.
 

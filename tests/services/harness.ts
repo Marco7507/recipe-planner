@@ -7,6 +7,7 @@ import { createImportService } from '../../src/application/services/import-servi
 import { createRecipeService } from '../../src/application/services/recipe-service'
 import { createShoppingListService } from '../../src/application/services/shopping-list-service'
 import { createStatisticsService } from '../../src/application/services/statistics-service'
+import { createTaskQueue } from '../../src/application/task-queue'
 import { mulberry32 } from '../../src/domain/services/random'
 import { createDexieCookLogRepository } from '../../src/infrastructure/dexie/cook-log-repository'
 import { RecipePlannerDatabase } from '../../src/infrastructure/dexie/database'
@@ -72,6 +73,7 @@ export async function createHarness(options: HarnessOptions = {}) {
   const clock = new FixedClock()
   const ids = new SequentialIdGenerator()
   const random: RandomSource = mulberry32(options.seed ?? 1)
+  const queue = createTaskQueue()
 
   const recipes = createDexieRecipeRepository(db)
   const ingredients = createDexieIngredientRepository(db)
@@ -100,6 +102,7 @@ export async function createHarness(options: HarnessOptions = {}) {
       settings,
       clock,
       ids,
+      queue,
     }),
     recipeBook: createRecipeService({
       recipes,
@@ -110,8 +113,9 @@ export async function createHarness(options: HarnessOptions = {}) {
       clock,
       ids,
       random,
+      queue,
     }),
-    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids }),
+    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({
@@ -123,6 +127,7 @@ export async function createHarness(options: HarnessOptions = {}) {
       photos,
       maintenance,
       clock,
+      queue,
     }),
   }
 }

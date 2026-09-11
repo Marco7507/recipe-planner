@@ -27,6 +27,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { combineLatest, mapSubscribable } from '../reactive'
+import type { TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients } from './ingredient-resolution'
 
 /**
@@ -77,10 +78,12 @@ export interface RecipeServiceDeps {
   readonly clock: Clock
   readonly ids: IdGenerator
   readonly random: RandomSource
+  /** Shared with every other writing service, cf. task-queue.ts. */
+  readonly queue: TaskQueue
 }
 
 export function createRecipeService(deps: RecipeServiceDeps) {
-  const { recipes, ingredients, cookLogs, lists, settings, clock, ids, random } = deps
+  const { recipes, ingredients, cookLogs, lists, settings, clock, ids, random, queue } = deps
 
   const cookStats = (logs: readonly CookLog[]) => {
     const stats = new Map<RecipeId, { lastCookedAt: number; cookCount: number }>()
@@ -129,45 +132,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      * detailed view the user just edited.
      */
     async save(input: RecipeInput): Promise<Recipe> {
-      const at = clock.now()
-      const existing = input.id ? await recipes.findById(input.id) : null
-
-      let lines: readonly RecipeLine[] = input.lines ?? existing?.lines ?? []
-      if (input.lines === undefined && input.ingredientText !== undefined) {
-        const parses = parseIngredientLines(input.ingredientText, await ingredients.findAll())
-        const resolved = await resolveOrCreateIngredients(parses, deps)
-        lines = resolved.map(({ parse, ingredient }) => ({
-          ingredientId: ingredient.id,
-          quantity: parse.quantity,
-          unit: parse.unit,
-          isOptional: false,
-        }))
-      }
-
-      const defaults = (await settings.get()) ?? defaultAppSettings(at)
-      const photoId = input.photoId === undefined ? existing?.photoId : (input.photoId ?? undefined)
-      const sourceUrl =
-        input.sourceUrl === undefined ? existing?.sourceUrl : (input.sourceUrl ?? undefined)
-
-      const recipe: Recipe = {
-        id: existing?.id ?? input.id ?? ids.generate(),
-        name: input.name.trim(),
-        servings: input.servings ?? existing?.servings ?? defaults.defaultServings,
-        lines,
-        steps: input.steps ?? existing?.steps ?? [],
-        tags: input.tags ?? existing?.tags ?? [],
-        durationMinutes:
-          input.durationMinutes === undefined
-            ? (existing?.durationMinutes ?? null)
-            : input.durationMinutes,
-        ...(photoId === undefined ? {} : { photoId }),
-        ...(sourceUrl === undefined ? {} : { sourceUrl }),
-        createdAt: existing?.createdAt ?? at,
-        updatedAt: at,
-      }
-
-      await recipes.save(recipe)
-      return recipe
+      return queue.run(async () => saveRecipe(input))
     },
 
     /**
@@ -175,15 +140,17 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      * and the UI says so (§14.2).
      */
     async delete(id: RecipeId): Promise<void> {
-      const at = clock.now()
-      await recipes.softDelete(id, at)
+      await queue.run(async () => {
+        const at = clock.now()
+        await recipes.softDelete(id, at)
 
-      const active = await lists.getActive()
-      if (!active?.recipeEntries.some((entry) => entry.recipeId === id)) return
-      await lists.save({
-        ...active,
-        recipeEntries: active.recipeEntries.filter((entry) => entry.recipeId !== id),
-        updatedAt: at,
+        const active = await lists.getActive()
+        if (!active?.recipeEntries.some((entry) => entry.recipeId === id)) return
+        await lists.save({
+          ...active,
+          recipeEntries: active.recipeEntries.filter((entry) => entry.recipeId !== id),
+          updatedAt: at,
+        })
       })
     },
 
@@ -201,9 +168,11 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     async rateCooking(cookLogId: string, rating: CookRating): Promise<void> {
-      const log = (await cookLogs.findAll()).find((candidate) => candidate.id === cookLogId)
-      if (!log) return
-      await cookLogs.save({ ...log, rating, updatedAt: clock.now() })
+      await queue.run(async () => {
+        const log = (await cookLogs.findAll()).find((candidate) => candidate.id === cookLogId)
+        if (!log) return
+        await cookLogs.save({ ...log, rating, updatedAt: clock.now() })
+      })
     },
 
     /**
@@ -238,32 +207,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     async commitGeneratedMeals(recipeIds: readonly RecipeId[], servings?: number): Promise<void> {
-      const at = clock.now()
-      const defaults = (await settings.get()) ?? defaultAppSettings(at)
-      const wanted = servings ?? defaults.defaultServings
-
-      const active = (await lists.getActive()) ?? {
-        id: ids.generate(),
-        status: 'active' as const,
-        recipeEntries: [],
-        freeItems: [],
-        checkedKeys: [],
-        checkedSnapshots: [],
-        createdAt: at,
-        updatedAt: at,
-      }
-
-      const already = new Set(active.recipeEntries.map((entry) => entry.recipeId))
-      await lists.save({
-        ...active,
-        recipeEntries: [
-          ...active.recipeEntries,
-          ...recipeIds
-            .filter((recipeId) => !already.has(recipeId))
-            .map((recipeId) => ({ recipeId, servings: wanted, addedAt: at })),
-        ],
-        updatedAt: at,
-      })
+      await queue.run(async () => commitMeals(recipeIds, servings))
     },
 
     /**
@@ -280,6 +224,80 @@ export function createRecipeService(deps: RecipeServiceDeps) {
         availableIngredientIds: available,
       })
     },
+  }
+
+  async function commitMeals(
+    recipeIds: readonly RecipeId[],
+    servings: number | undefined,
+  ): Promise<void> {
+    const at = clock.now()
+    const defaults = (await settings.get()) ?? defaultAppSettings(at)
+    const wanted = servings ?? defaults.defaultServings
+
+    const active = (await lists.getActive()) ?? {
+      id: ids.generate(),
+      status: 'active' as const,
+      recipeEntries: [],
+      freeItems: [],
+      checkedKeys: [],
+      checkedSnapshots: [],
+      createdAt: at,
+      updatedAt: at,
+    }
+
+    const already = new Set(active.recipeEntries.map((entry) => entry.recipeId))
+    await lists.save({
+      ...active,
+      recipeEntries: [
+        ...active.recipeEntries,
+        ...recipeIds
+          .filter((recipeId) => !already.has(recipeId))
+          .map((recipeId) => ({ recipeId, servings: wanted, addedAt: at })),
+      ],
+      updatedAt: at,
+    })
+  }
+
+  async function saveRecipe(input: RecipeInput): Promise<Recipe> {
+    const at = clock.now()
+    const existing = input.id ? await recipes.findById(input.id) : null
+
+    let lines: readonly RecipeLine[] = input.lines ?? existing?.lines ?? []
+    if (input.lines === undefined && input.ingredientText !== undefined) {
+      const parses = parseIngredientLines(input.ingredientText, await ingredients.findAll())
+      const resolved = await resolveOrCreateIngredients(parses, deps)
+      lines = resolved.map(({ parse, ingredient }) => ({
+        ingredientId: ingredient.id,
+        quantity: parse.quantity,
+        unit: parse.unit,
+        isOptional: false,
+      }))
+    }
+
+    const defaults = (await settings.get()) ?? defaultAppSettings(at)
+    const photoId = input.photoId === undefined ? existing?.photoId : (input.photoId ?? undefined)
+    const sourceUrl =
+      input.sourceUrl === undefined ? existing?.sourceUrl : (input.sourceUrl ?? undefined)
+
+    const recipe: Recipe = {
+      id: existing?.id ?? input.id ?? ids.generate(),
+      name: input.name.trim(),
+      servings: input.servings ?? existing?.servings ?? defaults.defaultServings,
+      lines,
+      steps: input.steps ?? existing?.steps ?? [],
+      tags: input.tags ?? existing?.tags ?? [],
+      durationMinutes:
+        input.durationMinutes === undefined
+          ? (existing?.durationMinutes ?? null)
+          : input.durationMinutes,
+      ...(photoId === undefined ? {} : { photoId }),
+      ...(sourceUrl === undefined ? {} : { sourceUrl }),
+      createdAt: existing?.createdAt ?? at,
+      updatedAt: at,
+    }
+
+    await recipes.save(recipe)
+    return recipe
   }
 
   async function ingredientsOnActiveList(): Promise<readonly IngredientId[]> {

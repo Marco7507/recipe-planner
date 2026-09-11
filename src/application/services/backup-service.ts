@@ -3,6 +3,7 @@ import type { CookLog } from '../../domain/model/cook-log'
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import type { ShoppingList } from '../../domain/model/shopping-list'
+import type { TaskQueue } from '../task-queue'
 import type {
   CookLogRepository,
   DatabaseMaintenance,
@@ -56,6 +57,8 @@ export interface BackupServiceDeps {
   readonly photos: PhotoStore
   readonly maintenance: DatabaseMaintenance
   readonly clock: { now(): number }
+  /** Shared with every other writing service, cf. task-queue.ts. */
+  readonly queue: TaskQueue
 }
 
 async function blobToBase64(blob: Blob): Promise<string> {
@@ -89,7 +92,8 @@ function isBackup(value: unknown): value is Backup {
 }
 
 export function createBackupService(deps: BackupServiceDeps) {
-  const { recipes, ingredients, lists, cookLogs, settings, photos, maintenance, clock } = deps
+  const { recipes, ingredients, lists, cookLogs, settings, photos, maintenance, clock, queue } =
+    deps
 
   const read = async (json: string): Promise<Backup> => {
     let parsed: unknown
@@ -143,23 +147,27 @@ export function createBackupService(deps: BackupServiceDeps) {
     async importFromJson(json: string): Promise<BackupSummary> {
       const backup = await read(json)
 
-      await maintenance.clearAll()
-      await recipes.saveAll(backup.recipes)
-      await ingredients.saveAll(backup.ingredients)
-      await lists.saveAll(backup.shoppingLists)
-      await cookLogs.saveAll(backup.cookLogs)
-      if (backup.settings) await settings.save(backup.settings)
-      for (const photo of backup.photos ?? []) {
-        await photos.put(photo.id, base64ToBlob(photo.data, photo.type))
-      }
+      // Wiping and refilling has to be one critical section: a command landing
+      // halfway through would write into a database that no longer exists.
+      return queue.run(async () => {
+        await maintenance.clearAll()
+        await recipes.saveAll(backup.recipes)
+        await ingredients.saveAll(backup.ingredients)
+        await lists.saveAll(backup.shoppingLists)
+        await cookLogs.saveAll(backup.cookLogs)
+        if (backup.settings) await settings.save(backup.settings)
+        for (const photo of backup.photos ?? []) {
+          await photos.put(photo.id, base64ToBlob(photo.data, photo.type))
+        }
 
-      return {
-        recipes: backup.recipes.length,
-        ingredients: backup.ingredients.length,
-        shoppingLists: backup.shoppingLists.length,
-        cookLogs: backup.cookLogs.length,
-        photos: backup.photos?.length ?? 0,
-      }
+        return {
+          recipes: backup.recipes.length,
+          ingredients: backup.ingredients.length,
+          shoppingLists: backup.shoppingLists.length,
+          cookLogs: backup.cookLogs.length,
+          photos: backup.photos?.length ?? 0,
+        }
+      })
     },
   }
 }

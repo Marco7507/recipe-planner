@@ -6,6 +6,7 @@ import { createImportService } from '../application/services/import-service'
 import { createRecipeService } from '../application/services/recipe-service'
 import { createShoppingListService } from '../application/services/shopping-list-service'
 import { createStatisticsService } from '../application/services/statistics-service'
+import { createTaskQueue } from '../application/task-queue'
 import { createDexieCookLogRepository } from '../infrastructure/dexie/cook-log-repository'
 import { RecipePlannerDatabase } from '../infrastructure/dexie/database'
 import { createDexieIngredientRepository } from '../infrastructure/dexie/ingredient-repository'
@@ -51,6 +52,10 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const ids = overrides.ids ?? createCryptoIdGenerator()
   const random = overrides.random ?? createWebCryptoRandomSource()
 
+  // One queue for every write, so two commands never interleave a
+  // read-modify-write on the same aggregate.
+  const queue = createTaskQueue()
+
   const recipes = createDexieRecipeRepository(db)
   const ingredients = createDexieIngredientRepository(db)
   const lists = createDexieShoppingListRepository(db)
@@ -72,6 +77,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       settings,
       clock,
       ids,
+      queue,
     }),
     recipeBook: createRecipeService({
       recipes,
@@ -82,8 +88,9 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       clock,
       ids,
       random,
+      queue,
     }),
-    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids }),
+    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({
@@ -95,6 +102,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       photos,
       maintenance,
       clock,
+      queue,
     }),
     photos,
     compressImage,

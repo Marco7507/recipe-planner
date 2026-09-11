@@ -18,6 +18,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { mapSubscribable } from '../reactive'
+import type { TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients, type ResolvedLine } from './ingredient-resolution'
 
 /**
@@ -30,10 +31,12 @@ export interface CatalogServiceDeps {
   readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
+  /** Shared with every other writing service, cf. task-queue.ts. */
+  readonly queue: TaskQueue
 }
 
 export function createCatalogService(deps: CatalogServiceDeps) {
-  const { ingredients, recipes, settings, clock } = deps
+  const { ingredients, recipes, settings, clock, queue } = deps
 
   const currentSettings = async (): Promise<AppSettings> =>
     (await settings.get()) ?? defaultAppSettings(clock.now())
@@ -68,7 +71,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     async resolveOrCreateIngredients(
       parses: readonly QuickAddParse[],
     ): Promise<readonly ResolvedLine[]> {
-      return resolveOrCreateIngredients(parses, deps)
+      return queue.run(async () => resolveOrCreateIngredients(parses, deps))
     },
 
     async saveIngredient(ingredient: Ingredient): Promise<void> {
@@ -77,15 +80,19 @@ export function createCatalogService(deps: CatalogServiceDeps) {
 
     /** Confirming an aisle is what clears the "to tidy" flag (§8.6). */
     async confirmIngredientAisle(id: IngredientId, aisle: Aisle): Promise<void> {
-      const found = await ingredients.findById(id)
-      if (!found) return
-      await ingredients.save({ ...found, aisle, isAisleInferred: false, updatedAt: clock.now() })
+      await queue.run(async () => {
+        const found = await ingredients.findById(id)
+        if (!found) return
+        await ingredients.save({ ...found, aisle, isAisleInferred: false, updatedAt: clock.now() })
+      })
     },
 
     async setPantryStaple(id: IngredientId, isPantryStaple: boolean): Promise<void> {
-      const found = await ingredients.findById(id)
-      if (!found) return
-      await ingredients.save({ ...found, isPantryStaple, updatedAt: clock.now() })
+      await queue.run(async () => {
+        const found = await ingredients.findById(id)
+        if (!found) return
+        await ingredients.save({ ...found, isPantryStaple, updatedAt: clock.now() })
+      })
     },
 
     /** Blocked while a recipe still uses it, listing which ones (§14.1). */
@@ -103,15 +110,19 @@ export function createCatalogService(deps: CatalogServiceDeps) {
         ...aisleOrder,
         ...DEFAULT_AISLE_ORDER.filter((aisle) => !aisleOrder.includes(aisle)),
       ]
-      await settings.save({
-        ...(await currentSettings()),
-        aisleOrder: complete,
-        updatedAt: clock.now(),
-      })
+      await queue.run(async () =>
+        settings.save({
+          ...(await currentSettings()),
+          aisleOrder: complete,
+          updatedAt: clock.now(),
+        }),
+      )
     },
 
     async updateSettings(patch: Partial<Omit<AppSettings, 'updatedAt'>>): Promise<void> {
-      await settings.save({ ...(await currentSettings()), ...patch, updatedAt: clock.now() })
+      await queue.run(async () =>
+        settings.save({ ...(await currentSettings()), ...patch, updatedAt: clock.now() }),
+      )
     },
   }
 }

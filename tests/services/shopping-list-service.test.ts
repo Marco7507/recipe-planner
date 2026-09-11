@@ -283,3 +283,46 @@ describe('shopping-list-service', () => {
     })
   })
 })
+
+describe('shopping-list-service — concurrent commands', () => {
+  let harness: Harness
+
+  beforeEach(async () => {
+    harness = await createHarness()
+  })
+
+  it('keeps both items when two are typed without waiting', async () => {
+    // Typing fast is all it takes: two read-modify-writes overlapping used to
+    // lose one of the two items entirely.
+    await Promise.all([
+      harness.shoppingList.addFreeItem('2 kg pommes de terre'),
+      harness.shoppingList.addFreeItem('papier toilette'),
+    ])
+
+    const list = await harness.repositories.lists.getActive()
+    expect(list?.freeItems.map((item) => item.label).sort()).toEqual([
+      'papier toilette',
+      'pommes de terre',
+    ])
+  })
+
+  it('creates an unknown ingredient once even when named twice at once', async () => {
+    await Promise.all([
+      harness.shoppingList.addFreeItem('tomates'),
+      harness.shoppingList.addFreeItem('3 tomates'),
+    ])
+    expect(await harness.repositories.ingredients.findAll()).toHaveLength(1)
+  })
+
+  it('keeps every recipe added at once', async () => {
+    const first = await harness.recipeBook.save({ name: 'A' })
+    const second = await harness.recipeBook.save({ name: 'B' })
+
+    await Promise.all([
+      harness.shoppingList.addRecipe(first.id),
+      harness.shoppingList.addRecipe(second.id),
+    ])
+
+    expect((await harness.repositories.lists.getActive())?.recipeEntries).toHaveLength(2)
+  })
+})
