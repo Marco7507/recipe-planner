@@ -18,7 +18,7 @@ Never commit with `verify` red.
 
 ## Domain (pure, exhaustively tested — SPEC §5)
 
-- [ ] 1. `domain/model/`: `aisle.ts`, `identifiers.ts`, `tag.ts`, `ingredient.ts`,
+- [x] 1. `domain/model/`: `aisle.ts`, `identifiers.ts`, `tag.ts`, `ingredient.ts`,
       `recipe.ts`, `shopping-list.ts`, `cook-log.ts`, `app-settings.ts`.
 - [ ] 2. `domain/units/normalize.ts` — locale-free normalisation (§8 table, left column).
 - [ ] 3. `domain/services/infer-aisle.ts` — keyword table, §5.7.
