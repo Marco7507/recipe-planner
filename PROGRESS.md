@@ -75,7 +75,7 @@ read-model layer. Prefer the version with fewer files.
 - [x] 20. Liste (§8.1) + generation sheet (§8.2).
 - [x] 21. Recettes list, detail, edit / new (§8.3) — name is the only required field.
 - [x] 22. Cook mode (§8.4) — wake lock, timers, vibration.
-- [ ] 23. Stats (§8.5).
+- [x] 23. Stats (§8.5).
 - [ ] 24. Réglages (§8.6) — aisle order, pantry, catalogue, "Ranger mes ingrédients",
       cookable recipes, list history, JSON export/import, proxy URL.
 
