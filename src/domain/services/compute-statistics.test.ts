@@ -286,3 +286,39 @@ describe('computeStatistics — purchased ingredients', () => {
     expect(stats.topPurchasedIngredients).toEqual([])
   })
 })
+
+describe('computeStatistics — only completed shopping counts', () => {
+  const pastaOnly = (status: ShoppingListStatus) =>
+    compute({
+      lists: [{ ...list('l1', [['pasta', NOW - DAY]]), status }],
+      cookLogs: [],
+    })
+
+  it('ignores the list still being filled', () => {
+    // A dish you might still remove before going shopping has not been chosen.
+    expect(pastaOnly(ShoppingListStatus.Active).topSelected).toEqual([])
+    expect(pastaOnly(ShoppingListStatus.Active).monthlyDiversity).toEqual([])
+  })
+
+  it('counts it once the shopping is done', () => {
+    expect(pastaOnly(ShoppingListStatus.Archived).topSelected).toHaveLength(1)
+  })
+
+  it('ignores ingredients of a list still being filled', () => {
+    const withLines = [
+      {
+        ...recipe('pasta'),
+        lines: [{ ingredientId: 'tomato', quantity: null, unit: null, isOptional: false }],
+      },
+    ]
+    const active = computeStatistics({
+      period: StatisticsPeriod.AllTime,
+      now: NOW,
+      recipes: withLines,
+      ingredients: new Map([[ingredient('tomato').id, ingredient('tomato')]]),
+      lists: [{ ...list('l1', [['pasta', NOW - DAY]]), status: ShoppingListStatus.Active }],
+      cookLogs: [],
+    })
+    expect(active.topPurchasedIngredients).toEqual([])
+  })
+})

@@ -3,6 +3,7 @@ import { collect, waitFor } from '../repositories/support'
 import { createHarness, DAY, type Harness } from './harness'
 import { Tag } from '../../src/domain/model/tag'
 import { StatisticsPeriod } from '../../src/domain/services/compute-statistics'
+import { CookRating } from '../../src/domain/model/cook-log'
 
 describe('statistics-service', () => {
   let harness: Harness
@@ -11,7 +12,7 @@ describe('statistics-service', () => {
     harness = await createHarness()
   })
 
-  it('turns the lists and the cook logs into the six statistics', async () => {
+  it('turns the completed lists and the cook logs into the six statistics', async () => {
     const pasta = await harness.recipeBook.save({
       name: 'Pâtes',
       tags: [Tag.DietVegetarian],
@@ -23,12 +24,16 @@ describe('statistics-service', () => {
     await harness.shoppingList.addRecipe(beef.id)
     await harness.shoppingList.completeShopping()
 
+    // A second round of shopping, completed as well, so it counts too.
     harness.clock.advance(DAY)
     await harness.shoppingList.addRecipe(pasta.id)
-    await harness.recipeBook.logCooking(pasta.id, 3)
+    await harness.shoppingList.completeShopping()
+    await harness.recipeBook.logCooking(pasta.id, CookRating.Excellent)
 
     const stream = collect(harness.statistics.observeStatistics(StatisticsPeriod.AllTime))
-    await waitFor(() => (stream.values.at(-1)?.topSelected.length ?? 0) === 2)
+    // Wait for the emission that carries both completed lists, not merely the
+    // first one to mention two dishes.
+    await waitFor(() => stream.values.at(-1)?.topSelected[0]?.count === 2)
 
     const stats = stream.values.at(-1)
     expect(stats?.topSelected.map((entry) => [entry.recipe.name, entry.count])).toEqual([
@@ -50,6 +55,11 @@ describe('statistics-service', () => {
     const recipe = await harness.recipeBook.save({ name: 'Sauce' })
     await harness.shoppingList.addRecipe(recipe.id)
 
+    // Adding the dish moves nothing: the list has not been completed yet.
+    await waitFor(() => stream.values.length >= 2)
+    expect(stream.values.at(-1)?.topSelected).toEqual([])
+
+    await harness.shoppingList.completeShopping()
     await waitFor(() => (stream.values.at(-1)?.topSelected.length ?? 0) === 1)
     stream.unsubscribe()
   })

@@ -2,15 +2,18 @@ import type { CookLog } from '../model/cook-log'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe } from '../model/recipe'
-import type { ShoppingList } from '../model/shopping-list'
+import { ShoppingListStatus, type ShoppingList } from '../model/shopping-list'
 import { dietTagOf, Tag, type DietTag } from '../model/tag'
 import { matchKey } from '../text'
 
 /**
  * The six statistics of SPEC.md §5.10, computed from shopping lists and cook
- * logs. There is no event table: a list's `recipeEntries` are the source of
- * truth for selections, so removing a recipe from a list before closing it
- * means it was never selected. That is the intended semantics.
+ * logs. There is no event table: a list's `recipeEntries` are the selections.
+ *
+ * Only *archived* lists count. A dish sitting in the list you are still filling
+ * has not been chosen yet — you may well remove it before going shopping — so
+ * counting it would make the statistics move as you browse. Completing the
+ * shopping is what turns a plan into a fact.
  *
  * `now` is injected — the domain never reads the clock.
  */
@@ -122,8 +125,11 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
 
   const recipeById = new Map(recipes.map((recipe) => [recipe.id, recipe]))
 
+  const completedLists = lists.filter((list) => list.status === ShoppingListStatus.Archived)
+
   const selections: Selection[] = []
-  for (const list of lists) {
+
+  for (const list of completedLists) {
     for (const entry of list.recipeEntries) {
       if (inPeriod(entry.addedAt)) {
         selections.push({ recipeId: entry.recipeId, at: entry.addedAt })
@@ -200,10 +206,11 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
           distinctRecipes: distinctByMonth.get(month)?.size ?? 0,
         }))
 
-  // 6. Most purchased ingredients. An ingredient counts once per list it was
-  // on, however many recipes put it there.
+  // 6. Most purchased ingredients — bought, so again only from completed lists.
+  // An ingredient counts once per list, however many recipes put it there.
   const purchaseCounts = new Map<IngredientId, number>()
-  for (const list of lists) {
+
+  for (const list of completedLists) {
     const onThisList = new Set<IngredientId>()
     for (const entry of list.recipeEntries) {
       if (!inPeriod(entry.addedAt)) continue
