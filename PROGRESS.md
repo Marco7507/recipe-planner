@@ -35,7 +35,7 @@ Never commit with `verify` red.
 ## Application (SPEC §6)
 
 Read **SPEC §2.3 (Proportionality)** before starting this section. It lists what
-this layer deliberately does *not* build: no in-memory duplicate repositories,
+this layer deliberately does _not_ build: no in-memory duplicate repositories,
 no persistence record types, no mappers, no one-file-per-use-case, no separate
 read-model layer. Prefer the version with fewer files.
 
@@ -169,8 +169,7 @@ at the point it matters.
    importing infrastructure. The same applies to the recipe-document fixtures,
    which need `node:fs`.
 
-10. **Seed data is slightly larger than asked**: 269 ingredients (§9 says about
-    200) and 29 recipes (about 28), because the §9 coverage requirement — at
+10. **Seed data is slightly larger than asked**: 269 ingredients (§9 says about 200) and 29 recipes (about 28), because the §9 coverage requirement — at
     least two recipes per `family:*` tag across nine families — sets the floor.
     A test asserts the coverage, since that coverage is what makes the
     generator's diversity constraint genuinely testable.
@@ -192,3 +191,63 @@ at the point it matters.
 - Deploy the Worker if URL import is wanted, then paste its URL into
   **Réglages → Proxy d'import**.
 - Deploy the static build (`dist/`) anywhere; no server is required.
+
+---
+
+# Second pass — review feedback
+
+Everything in `feedback.md` was addressed. `npm run verify` (513 tests) and
+`npm run test:e2e` (5 flows) pass.
+
+## Interface
+
+Rebuilt on a warm OKLCH token palette — cream and ink in light, deep warm brown
+in dark, each mode chosen rather than derived — with Fraunces for headings and
+Inter for everything else, both self-hosted so the typography survives airplane
+mode. Every emoji was replaced by a real icon. One `Button` and one `IconButton`
+now decide what an action looks like, which is what put hover, focus rings, 44 px
+targets and press feedback everywhere at once.
+
+Motion carries the movement the first build had none of: the tab pill slides
+between tabs, sheets spring up over a fading backdrop, the dishes section
+expands and collapses, cook mode swipes between steps, statistics bars grow, and
+a ticked line travels to the bottom of its aisle instead of teleporting there.
+
+## Behaviour
+
+- **Autocomplete** in quick-add, ranked prefix-first, keyboard-navigable,
+  computed against the catalogue the screen already has.
+- **Generation was not broken — the screen was.** The sheet opened on its empty
+  state, which read as "no dish matches", with the real action buried in the
+  footer under the same label as the button that had just been pressed. It now
+  draws as soon as it opens, and the empty message only appears after a draw
+  that genuinely found nothing.
+- **Tapping a line ticks it.** The provenance sheet is gone; the recipes that
+  put an item on the list are written under it instead.
+- **A delete button on every line**, and on every dish.
+- **A back arrow** on every screen you reach from somewhere else.
+- **Add to the list in one tap** from a recipe card.
+- **Statistics count once the shopping is done**, not when a dish is added — a
+  dish you may still remove has not been chosen yet.
+
+## Code
+
+- Every string-literal union is an enum. Sub-types like `MassUnit` survive as
+  types over the enum's own members, so a function taking a mass still refuses
+  a teaspoon.
+- 194 single-statement `if`s gained a body and a blank line after them.
+- Eight empty directories removed.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) documents the structure and, at greater
+  length, where it is wrong.
+
+## Libraries added
+
+| Library                                | Why                                                        |
+| -------------------------------------- | ---------------------------------------------------------- |
+| [lucide-react](https://lucide.dev)     | Real SVG icons, tree-shaken                                |
+| [Motion](https://motion.dev)           | Layout and presence animations React cannot express in CSS |
+| [clsx](https://github.com/lukeed/clsx) | Conditional class names in the two button primitives       |
+| [Fontsource](https://fontsource.org)   | Inter and Fraunces as self-hosted variable fonts           |
+
+All four are UI-only. The architecture test still holds: `domain/` and
+`application/` import no package at all.
