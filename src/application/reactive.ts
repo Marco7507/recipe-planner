@@ -1,21 +1,13 @@
 import type { Observer, Subscribable, Subscription } from './ports'
 
 /**
- * The handful of helpers needed to build read models out of several
- * repositories. Pure, unit-tested, and deliberately not RxJS: three functions
- * are enough, and a reactive library in `application/` would be a dependency
- * the architecture forbids anyway (§2.1).
+ * The two helpers needed to build read models out of several repositories.
+ *
+ * Deliberately not RxJS, and deliberately small: there is no completion, no
+ * error recovery, no scheduler, because nothing here needs them. Hand-rolled
+ * reactive code is where subtle bugs live, so the surface stays at what the
+ * services actually call — and every emission rule below is tested.
  */
-
-/** A `Subscribable` that emits one value immediately and never changes. */
-export function subscribableOf<T>(value: T): Subscribable<T> {
-  return {
-    subscribe(observer: Observer<T>): Subscription {
-      observer.next(value)
-      return { unsubscribe: () => undefined }
-    },
-  }
-}
 
 export function mapSubscribable<T, R>(
   source: Subscribable<T>,

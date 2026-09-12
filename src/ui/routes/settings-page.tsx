@@ -13,15 +13,13 @@ import {
 import { useCatalogService } from '../container-context'
 import { Button } from '../components/button'
 import { Screen } from '../components/layout'
-import {
-  AisleOrderSheet,
-  BackupSheet,
-  CatalogSheet,
-  CookableSheet,
-  HistorySheet,
-  PantrySheet,
-  TidySheet,
-} from '../components/settings-sheets'
+import { AisleOrderSheet } from '../components/settings/aisle-order-sheet'
+import { BackupSheet } from '../components/settings/backup-sheet'
+import { CatalogSheet } from '../components/settings/catalog-sheet'
+import { CookableSheet } from '../components/settings/cookable-sheet'
+import { HistorySheet } from '../components/settings/history-sheet'
+import { PantrySheet } from '../components/settings/pantry-sheet'
+import { TidySheet } from '../components/settings/tidy-sheet'
 import { Stepper } from '../components/stepper'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'

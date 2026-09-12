@@ -4,19 +4,18 @@ import { useCatalogService, useContainer, useRecipeService } from '../container-
 import type { PhotoId } from '../../domain/model/identifiers'
 import type { RecipeLine } from '../../domain/model/recipe'
 import { ALL_TAGS, type Tag } from '../../domain/model/tag'
-import { COUNT_UNITS, Unit } from '../../domain/model/unit'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import type { ImportedDraftState } from '../components/import-sheet'
-import { Camera, Check, ChevronDown, Trash2 } from 'lucide-react'
-import { Button, IconButton } from '../components/button'
+import { Camera, Check, ChevronDown } from 'lucide-react'
+import { Button } from '../components/button'
 import { Chip } from '../components/chip'
+import { IngredientEditor } from '../components/ingredient-editor'
 import { Screen } from '../components/layout'
 import { Stepper } from '../components/stepper'
 import { formatAisle } from '../format/aisle-label'
 import { formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
-import { unitName } from '../format/unit-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
 
@@ -25,16 +24,6 @@ import { useSubscribable } from '../hooks/use-subscribable'
  * the name: `Enregistrer` lights up as soon as it is non-empty, and nothing
  * else ever blocks the save (§1.1).
  */
-
-const UNITS: readonly Unit[] = [
-  Unit.Gram,
-  Unit.Kilogram,
-  Unit.Millilitre,
-  Unit.Centilitre,
-  Unit.Decilitre,
-  Unit.Litre,
-  ...COUNT_UNITS,
-]
 
 export function RecipeEditPage() {
   const { id } = useParams()
@@ -230,88 +219,11 @@ export function RecipeEditPage() {
           </div>
 
           {detailed ? (
-            <ul className="mt-2 space-y-2">
-              {(lines ?? []).map((line, index) => (
-                <li
-                  key={`${line.ingredientId}-${index}`}
-                  className="rounded-2xl border border-line bg-surface-raised p-3"
-                >
-                  <p className="truncate font-medium">
-                    {(ingredients.data ?? []).find((item) => item.id === line.ingredientId)?.name ??
-                      '—'}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="any"
-                      value={line.quantity ?? ''}
-                      aria-label={fr.edit.quantity}
-                      placeholder={fr.edit.quantity}
-                      className="min-h-11 w-24 rounded-lg border border-line bg-surface px-2"
-                      onChange={(event) =>
-                        setLines((current) =>
-                          (current ?? []).map((item, at) =>
-                            at === index
-                              ? {
-                                  ...item,
-                                  quantity:
-                                    event.target.value === '' ? null : Number(event.target.value),
-                                }
-                              : item,
-                          ),
-                        )
-                      }
-                    />
-                    <select
-                      value={line.unit ?? ''}
-                      aria-label={fr.edit.unit}
-                      className="min-h-11 rounded-lg border border-line bg-surface px-2"
-                      onChange={(event) =>
-                        setLines((current) =>
-                          (current ?? []).map((item, at) =>
-                            at === index
-                              ? { ...item, unit: (event.target.value || null) as Unit | null }
-                              : item,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">—</option>
-                      {UNITS.map((unit) => (
-                        <option key={unit} value={unit}>
-                          {unitName(unit)}
-                        </option>
-                      ))}
-                    </select>
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={line.isOptional}
-                        className="size-5 accent-[var(--color-accent)]"
-                        onChange={(event) =>
-                          setLines((current) =>
-                            (current ?? []).map((item, at) =>
-                              at === index ? { ...item, isOptional: event.target.checked } : item,
-                            ),
-                          )
-                        }
-                      />
-                      {fr.edit.markOptional}
-                    </label>
-                    <IconButton
-                      label={fr.common.delete}
-                      className="ml-auto size-10 text-ink-faint hover:bg-danger-soft hover:text-danger"
-                      onClick={() =>
-                        setLines((current) => (current ?? []).filter((_, at) => at !== index))
-                      }
-                    >
-                      <Trash2 size={16} />
-                    </IconButton>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <IngredientEditor
+              lines={lines ?? []}
+              ingredients={ingredients.data ?? []}
+              onChange={setLines}
+            />
           ) : (
             <>
               <textarea

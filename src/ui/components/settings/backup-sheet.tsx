@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { useBackupService } from '../../container-context'
+import type { BackupSummary } from '../../../application/services/backup-service'
+import { Download, Upload } from 'lucide-react'
+import { Button } from '../button'
+import { fr } from '../../i18n/fr'
+import { Sheet } from '../sheet'
+import type { SettingsSheetProps } from './sheet-props'
+import { useToast } from '../toast'
+
+/** Export and restore — the only safety net while the app is local-only (§8.6). */
+
+/** Export and restore — the only safety net while the app is local-only. */
+export function BackupSheet(props: SettingsSheetProps) {
+  const backup = useBackupService()
+  const toast = useToast()
+  const [pending, setPending] = useState<{ json: string; summary: BackupSummary } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const download = async () => {
+    const json = await backup.exportToJson()
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `recipe-planner-${new Date().toISOString().slice(0, 10)}.json`
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const pick = async (file: File) => {
+    setError(null)
+    const json = await file.text()
+    try {
+      setPending({ json, summary: await backup.summarize(json) })
+    } catch {
+      setError(fr.common.error)
+    }
+  }
+
+  return (
+    <Sheet open={props.open} title={fr.settings.backup} onClose={props.onClose}>
+      <Button
+        variant="secondary"
+        size="lg"
+        fullWidth
+        icon={<Download size={17} />}
+        onClick={() => void download()}
+      >
+        {fr.settings.backupExport}
+      </Button>
+
+      <label className="mt-2 flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface-raised font-medium hover:border-line-strong hover:bg-surface-sunken">
+        <Upload size={17} />
+        {fr.settings.backupImport}
+        <input
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) {
+              void pick(file)
+            }
+          }}
+        />
+      </label>
+
+      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+
+      <Sheet
+        open={pending !== null}
+        title={fr.settings.backupImportConfirm}
+        onClose={() => setPending(null)}
+        footer={
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="bg-danger"
+            onClick={() => {
+              if (!pending) {
+                return
+              }
+
+              void backup.importFromJson(pending.json).then(() => {
+                setPending(null)
+                props.onClose()
+                toast({ message: fr.settings.backupDone })
+              })
+            }}
+          >
+            {fr.common.confirm}
+          </Button>
+        }
+      >
+        {pending ? (
+          <>
+            <p className="text-sm">
+              {fr.settings.backupImportExplain(
+                `${pending.summary.recipes} recettes, ${pending.summary.ingredients} ingrédients, ${pending.summary.shoppingLists} listes, ${pending.summary.photos} photos`,
+              )}
+            </p>
+            <p className="mt-3 text-sm text-danger">{fr.settings.backupImportWarning}</p>
+          </>
+        ) : null}
+      </Sheet>
+    </Sheet>
+  )
+}

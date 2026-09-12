@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Observer, Subscribable, Subscription } from './ports'
-import { combineLatest, mapSubscribable, subscribableOf } from './reactive'
+import { combineLatest, mapSubscribable } from './reactive'
 
 /** A hand-rolled source, so the tests drive emissions rather than a database. */
 function createSource<T>(initial?: T) {
@@ -41,14 +41,6 @@ function createSource<T>(initial?: T) {
     },
   }
 }
-
-describe('subscribableOf', () => {
-  it('emits its value on subscription', () => {
-    const next = vi.fn()
-    subscribableOf(42).subscribe({ next })
-    expect(next).toHaveBeenCalledWith(42)
-  })
-})
 
 describe('mapSubscribable', () => {
   it('projects every emission', () => {
