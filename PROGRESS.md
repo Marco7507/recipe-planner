@@ -251,3 +251,53 @@ a ticked line travels to the bottom of its aisle instead of teleporting there.
 
 All four are UI-only. The architecture test still holds: `domain/` and
 `application/` import no package at all.
+
+---
+
+# Third pass — architecture refactor
+
+The criticism list in [`ARCHITECTURE.md`](ARCHITECTURE.md) was turned into the
+work plan. `npm run verify` (582 tests) and `npm run test:e2e` (5 flows) pass.
+
+## Model and layering
+
+- `checkedKeys` and `checkedSnapshots` merged into one `checkedLines` array —
+  two parallel arrays could disagree — with a Dexie v2 upgrade tested against a
+  real v1 database.
+- Ticks whose line no longer exists are dropped when the change that removed it
+  is written.
+- `AggregatedLine` lost `isChecked` and `addedQuantities`: the domain
+  aggregates, `shopping-list-view.ts` presents, and the quantity delta became
+  `quantitiesAddedSince` in `units/convert`.
+- `assertMutable` makes archiving terminal instead of merely unreachable.
+
+## Ports
+
+- `DatabaseMaintenance` is gone. Backup and restore speak through
+  `SnapshotStore`, whose `replaceAll` is one transaction — a restore that fails
+  halfway no longer leaves neither the old data nor the new — and whose reads
+  keep tombstones, so a deletion is not resurrected on the next device.
+- Purging tombstones is an infrastructure function, not a port.
+- Two ports and three port methods removed.
+
+## Concurrency
+
+One global write lock became locks per group of data, taken atomically when a
+command needs several. Saving a recipe no longer waits behind a tick.
+
+## Tests
+
+- The repository suite factories were an indirection around a single call; each
+  adapter now has a plain test file, with fixtures and helpers in
+  `tests/support/`.
+- 53 component tests, the gap the last report called the biggest one. They
+  found a real defect: a sheet's backdrop and its close button were both
+  announced "Fermer".
+
+## Shape
+
+Seven settings screens left their shared 598-line file; the Liste screen and the
+edit screen gave up their sub-components; `subscribableOf`, which nothing but
+its own test called, was deleted.
+
+§4 of `ARCHITECTURE.md` lists what was deliberately left alone, and why.
