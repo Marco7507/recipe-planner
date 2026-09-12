@@ -100,28 +100,31 @@ generator and the statistics deterministic under test.
 ```
 src/
   domain/          model, units, services — pure, exhaustively tested
-  application/     ports.ts, reactive.ts, task-queue.ts, services/
+  application/     ports.ts, reactive.ts, task-queue.ts, services/, app-services.ts
   infrastructure/  dexie/, system.ts, proxy-document-fetcher.ts, seed/
   composition/     container.ts — one function, one object literal
   ui/              app.tsx, routes/, components/, hooks/, format/, i18n/fr.ts
 seed-data/         ingredients.json, recipes.json
 worker/            import proxy (not deployed)
-tests/             architecture/, repositories/, services/, fixtures/, e2e/
+tests/             architecture/, repositories/, services/, ui/, support/, fixtures/, e2e/
 ```
 
 ## Testing
 
-510 unit and integration tests, plus 5 Playwright specs on a phone viewport.
+582 unit, component and integration tests, plus 5 Playwright specs on a phone
+viewport.
 
 - **Domain** — covered exhaustively, including every row of the parsing and
   formatting tables, the generator's exact constraint-relaxation order, and the
   shopping-list aggregation edge cases.
-- **Repositories** — each suite in `tests/repositories/` is a _factory_ taking a
-  repository constructor, run today against the Dexie adapters on
-  `fake-indexeddb`. A future remote adapter inherits the acceptance criteria for
-  free.
+- **Repositories** — the Dexie adapters on `fake-indexeddb`, a fresh database
+  per test, including the schema upgrade and the atomicity of a restore.
 - **Services** — tested against those same adapters with a fixed clock,
-  sequential ids and a seeded random source. Fresh database per test.
+  sequential ids and a seeded random source.
+- **Components** — the UI logic worth asserting: the quick-add field's ranking
+  and preview, the bridge to React, the shopping lines, the sheet and the
+  stepper. Animations are switched off, since an assertion should not race a
+  spring.
 - **End to end** — the three flows of the spec, plus a boot/seed smoke test and
   one that cuts the network to prove the app works in airplane mode.
 
