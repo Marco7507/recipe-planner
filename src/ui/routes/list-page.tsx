@@ -7,7 +7,6 @@ import type {
   ShoppingListView,
 } from '../../application/services/shopping-list-service'
 import { useCatalogService, useShoppingListService } from '../container-context'
-import { Aisle } from '../../domain/model/aisle'
 import { Button, IconButton } from '../components/button'
 import { GenerationSheet } from '../components/generation-sheet'
 import { EmptyState, Screen } from '../components/layout'
@@ -16,6 +15,7 @@ import { Sheet } from '../components/sheet'
 import { Stepper } from '../components/stepper'
 import { useToast } from '../components/toast'
 import { formatAisle } from '../format/aisle-label'
+import { groupByAisle } from '../lines'
 import { formatQuantities } from '../format/quantity'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
@@ -375,30 +375,4 @@ function CompleteSheet(props: {
       ) : null}
     </Sheet>
   )
-}
-
-/**
- * The lines arrive sorted by aisle then alphabetically; ticked ones sink to the
- * bottom of their own aisle so the shop order still reads top to bottom (§8.1).
- */
-function groupByAisle(
-  lines: readonly ShoppingListLine[],
-): readonly (readonly [Aisle, ShoppingListLine[]])[] {
-  const groups = new Map<Aisle, ShoppingListLine[]>()
-
-  for (const line of lines) {
-    const bucket = groups.get(line.aisle)
-
-    if (bucket) {
-      bucket.push(line)
-    } else {
-      groups.set(line.aisle, [line])
-    }
-  }
-
-  for (const bucket of groups.values()) {
-    bucket.sort((a, b) => Number(a.isChecked) - Number(b.isChecked))
-  }
-
-  return [...groups]
 }

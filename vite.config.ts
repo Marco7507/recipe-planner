@@ -52,8 +52,14 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    setupFiles: ['tests/support/setup-indexeddb.ts'],
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
+    setupFiles: ['tests/support/setup-indexeddb.ts', 'tests/support/setup-dom.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'src/**/*.test.tsx',
+      'tests/**/*.test.ts',
+      // Component tests, which opt into a DOM with a per-file docblock.
+      'tests/**/*.test.tsx',
+    ],
     exclude: ['tests/e2e/**', 'node_modules/**'],
   },
 })

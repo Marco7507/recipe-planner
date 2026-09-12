@@ -42,9 +42,14 @@ export function Sheet(props: {
     <AnimatePresence>
       {open ? (
         <div className="fixed inset-0 z-40 flex flex-col justify-end">
-          <motion.button
-            type="button"
-            aria-label={fr.common.close}
+          {/*
+            A convenience for the thumb, not a control: it is hidden from
+            assistive technology so it does not compete with the close button
+            for the same name. Escape and that button are the accessible ways
+            out, and they are tested.
+          */}
+          <motion.div
+            aria-hidden
             className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
             onClick={onClose}
             initial={{ opacity: 0 }}
