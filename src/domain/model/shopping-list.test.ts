@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Unit } from './unit'
+import { ArchivedListError } from '../errors'
 import {
+  assertMutable,
   checkedLineOf,
   isChecked,
   ShoppingListStatus,
@@ -92,5 +94,16 @@ describe('withStaleChecksRemoved', () => {
 
   it('keeps a tick whose line is still there, and writes nothing', () => {
     expect(withStaleChecksRemoved(list, new Set(['ingredient:tomato']), 30)).toBe(list)
+  })
+})
+
+describe('assertMutable', () => {
+  it('accepts the list being filled', () => {
+    expect(() => assertMutable(list)).not.toThrow()
+  })
+
+  it('refuses an archived one, because the statistics read it as a fact', () => {
+    const archived = { ...list, status: ShoppingListStatus.Archived }
+    expect(() => assertMutable(archived)).toThrow(ArchivedListError)
   })
 })

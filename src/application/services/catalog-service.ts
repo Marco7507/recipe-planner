@@ -18,7 +18,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { mapSubscribable } from '../reactive'
-import type { TaskQueue } from '../task-queue'
+import { DataLock, type TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients, type ResolvedLine } from './ingredient-resolution'
 
 /**
@@ -71,7 +71,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     async resolveOrCreateIngredients(
       parses: readonly QuickAddParse[],
     ): Promise<readonly ResolvedLine[]> {
-      return queue.run(async () => resolveOrCreateIngredients(parses, deps))
+      return queue.run([DataLock.Ingredients], async () => resolveOrCreateIngredients(parses, deps))
     },
 
     async saveIngredient(ingredient: Ingredient): Promise<void> {
@@ -80,7 +80,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
 
     /** Confirming an aisle is what clears the "to tidy" flag (§8.6). */
     async confirmIngredientAisle(id: IngredientId, aisle: Aisle): Promise<void> {
-      await queue.run(async () => {
+      await queue.run([DataLock.Ingredients], async () => {
         const found = await ingredients.findById(id)
         if (!found) {
           return
@@ -91,7 +91,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     },
 
     async setPantryStaple(id: IngredientId, isPantryStaple: boolean): Promise<void> {
-      await queue.run(async () => {
+      await queue.run([DataLock.Ingredients], async () => {
         const found = await ingredients.findById(id)
         if (!found) {
           return
@@ -116,7 +116,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
         ...aisleOrder,
         ...DEFAULT_AISLE_ORDER.filter((aisle) => !aisleOrder.includes(aisle)),
       ]
-      await queue.run(async () =>
+      await queue.run([DataLock.Settings], async () =>
         settings.save({
           ...(await currentSettings()),
           aisleOrder: complete,
@@ -126,7 +126,7 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     },
 
     async updateSettings(patch: Partial<Omit<AppSettings, 'updatedAt'>>): Promise<void> {
-      await queue.run(async () =>
+      await queue.run([DataLock.Settings], async () =>
         settings.save({ ...(await currentSettings()), ...patch, updatedAt: clock.now() }),
       )
     },

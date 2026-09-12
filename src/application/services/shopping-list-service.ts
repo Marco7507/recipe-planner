@@ -4,6 +4,7 @@ import type { FreeItemId, RecipeId, ShoppingListId } from '../../domain/model/id
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import {
+  assertMutable,
   checkedLineOf,
   ShoppingListStatus,
   withLineChecked,
@@ -30,7 +31,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { combineLatest, mapSubscribable } from '../reactive'
-import type { TaskQueue } from '../task-queue'
+import { DataLock, type TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients } from './ingredient-resolution'
 
 /**
@@ -172,9 +173,11 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
    * and one of the two changes would simply vanish.
    */
   const update = (change: (list: ShoppingList, at: number) => ShoppingList): Promise<void> =>
-    queue.run(async () => {
+    queue.run([DataLock.ShoppingLists], async () => {
       const at = clock.now()
       const active = await ensureActive()
+      assertMutable(active)
+
       const next = change(active, at)
       if (next !== active) {
         await lists.save(next)
@@ -190,7 +193,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
   ): Promise<void> => {
     await update(change)
 
-    await queue.run(async () => {
+    await queue.run([DataLock.ShoppingLists], async () => {
       const active = await lists.getActive()
 
       if (!active) {
@@ -276,7 +279,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     async addFreeItem(text: string): Promise<void> {
       // Resolving is inside the lock too: typing the same unknown name twice in
       // a row must create the ingredient once, not twice.
-      const parsed = await queue.run(async () => {
+      const parsed = await queue.run([DataLock.Ingredients], async () => {
         const parse = parseQuickAdd(text, await ingredients.findAll())
         if (parse.name.trim() === '') {
           return null
@@ -368,7 +371,9 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
      * dishes as cooked. See §6.2.
      */
     async completeShopping(options: { logCooking?: boolean } = {}): Promise<void> {
-      await queue.run(async () => {
+      // Archiving one list, opening another and writing the cook logs is one
+      // step: a reader must never see two active lists, or none.
+      await queue.run([DataLock.ShoppingLists, DataLock.CookLogs], async () => {
         const at = clock.now()
         const active = await lists.getActive()
         if (!active) {

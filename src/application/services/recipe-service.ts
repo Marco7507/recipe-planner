@@ -27,7 +27,7 @@ import type {
   Subscribable,
 } from '../ports'
 import { combineLatest, mapSubscribable } from '../reactive'
-import type { TaskQueue } from '../task-queue'
+import { DataLock, type TaskQueue } from '../task-queue'
 import { resolveOrCreateIngredients } from './ingredient-resolution'
 
 /**
@@ -133,7 +133,8 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      * detailed view the user just edited.
      */
     async save(input: RecipeInput): Promise<Recipe> {
-      return queue.run(async () => saveRecipe(input))
+      // Saving may create ingredients the textarea named for the first time.
+      return queue.run([DataLock.Recipes, DataLock.Ingredients], async () => saveRecipe(input))
     },
 
     /**
@@ -141,7 +142,8 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      * and the UI says so (§14.2).
      */
     async delete(id: RecipeId): Promise<void> {
-      await queue.run(async () => {
+      // The recipe goes, and its entry on the active list goes with it (§14.2).
+      await queue.run([DataLock.Recipes, DataLock.ShoppingLists], async () => {
         const at = clock.now()
         await recipes.softDelete(id, at)
 
@@ -172,7 +174,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     async rateCooking(cookLogId: string, rating: CookRating): Promise<void> {
-      await queue.run(async () => {
+      await queue.run([DataLock.CookLogs], async () => {
         const log = (await cookLogs.findAll()).find((candidate) => candidate.id === cookLogId)
         if (!log) {
           return
@@ -214,7 +216,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     async commitGeneratedMeals(recipeIds: readonly RecipeId[], servings?: number): Promise<void> {
-      await queue.run(async () => commitMeals(recipeIds, servings))
+      await queue.run([DataLock.ShoppingLists], async () => commitMeals(recipeIds, servings))
     },
 
     /**

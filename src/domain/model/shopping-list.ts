@@ -1,3 +1,4 @@
+import { ArchivedListError } from '../errors'
 import type { FreeItemId, IngredientId, RecipeId, ShoppingListId } from './identifiers'
 import type { Quantity, Unit } from './unit'
 
@@ -60,6 +61,18 @@ export interface ShoppingList {
   readonly closedAt?: number
   readonly updatedAt: number
   readonly deletedAt?: number
+}
+
+/**
+ * Guards the one transition that must not run backwards. Everything that
+ * changes a list goes through the active one, so this should never fire — which
+ * is exactly why it is worth stating: the invariant stops depending on every
+ * future caller remembering it.
+ */
+export function assertMutable(list: ShoppingList): void {
+  if (list.status === ShoppingListStatus.Archived) {
+    throw new ArchivedListError()
+  }
 }
 
 export function isChecked(list: ShoppingList, lineKey: string): boolean {

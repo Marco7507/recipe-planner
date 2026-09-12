@@ -4,7 +4,7 @@ import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import type { ShoppingList } from '../../domain/model/shopping-list'
 import type { Clock, DataSnapshot, SnapshotStore } from '../ports'
-import type { TaskQueue } from '../task-queue'
+import { EVERY_LOCK, type TaskQueue } from '../task-queue'
 
 /**
  * Export and restore. See SPEC.md §8.6: while the app is local-only this is the
@@ -166,7 +166,8 @@ export function createBackupService(deps: BackupServiceDeps) {
     async importFromJson(json: string): Promise<BackupSummary> {
       const backup = await read(json)
 
-      await queue.run(async () => snapshots.replaceAll(toSnapshot(backup)))
+      // Restoring replaces the whole dataset, so it holds every lock.
+      await queue.run(EVERY_LOCK, async () => snapshots.replaceAll(toSnapshot(backup)))
 
       return summarize(backup)
     },
