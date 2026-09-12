@@ -1,5 +1,3 @@
-import 'fake-indexeddb/auto'
-import { afterEach } from 'vitest'
 import type { Clock, IdGenerator, RandomSource } from '../../src/application/ports'
 import { createBackupService } from '../../src/application/services/backup-service'
 import { createCatalogService } from '../../src/application/services/catalog-service'
@@ -10,10 +8,10 @@ import { createStatisticsService } from '../../src/application/services/statisti
 import { createTaskQueue } from '../../src/application/task-queue'
 import { mulberry32 } from '../../src/domain/services/random'
 import { createDexieCookLogRepository } from '../../src/infrastructure/dexie/cook-log-repository'
-import { RecipePlannerDatabase } from '../../src/infrastructure/dexie/database'
+import { createTestDatabase } from '../support/database'
 import { createDexieIngredientRepository } from '../../src/infrastructure/dexie/ingredient-repository'
-import { createDexieDatabaseMaintenance } from '../../src/infrastructure/dexie/maintenance'
 import { createDexiePhotoStore } from '../../src/infrastructure/dexie/photo-store'
+import { createDexieSnapshotStore } from '../../src/infrastructure/dexie/snapshot-store'
 import { createDexieRecipeRepository } from '../../src/infrastructure/dexie/recipe-repository'
 import { createDexieSettingsRepository } from '../../src/infrastructure/dexie/settings-repository'
 import { createDexieShoppingListRepository } from '../../src/infrastructure/dexie/shopping-list-repository'
@@ -50,12 +48,6 @@ export class SequentialIdGenerator implements IdGenerator {
   }
 }
 
-const openDatabases: RecipePlannerDatabase[] = []
-
-afterEach(async () => {
-  await Promise.all(openDatabases.splice(0).map((db) => db.delete()))
-})
-
 export interface HarnessOptions {
   readonly seed?: number
   readonly fetchHtml?: (
@@ -64,11 +56,7 @@ export interface HarnessOptions {
 }
 
 export async function createHarness(options: HarnessOptions = {}) {
-  const db = new RecipePlannerDatabase(
-    `svc-${openDatabases.length}-${Math.random().toString(36).slice(2)}`,
-  )
-  await db.open()
-  openDatabases.push(db)
+  const db = await createTestDatabase()
 
   const clock = new FixedClock()
   const ids = new SequentialIdGenerator()
@@ -81,7 +69,7 @@ export async function createHarness(options: HarnessOptions = {}) {
   const cookLogs = createDexieCookLogRepository(db)
   const settings = createDexieSettingsRepository(db)
   const photos = createDexiePhotoStore(db)
-  const maintenance = createDexieDatabaseMaintenance(db)
+  const snapshots = createDexieSnapshotStore(db)
 
   const fetcher = {
     fetchHtml:
@@ -93,7 +81,7 @@ export async function createHarness(options: HarnessOptions = {}) {
     clock,
     ids,
     random,
-    repositories: { recipes, ingredients, lists, cookLogs, settings, photos, maintenance },
+    repositories: { recipes, ingredients, lists, cookLogs, settings, photos, snapshots },
     shoppingList: createShoppingListService({
       lists,
       recipes,
@@ -118,17 +106,7 @@ export async function createHarness(options: HarnessOptions = {}) {
     catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
-    backup: createBackupService({
-      recipes,
-      ingredients,
-      lists,
-      cookLogs,
-      settings,
-      photos,
-      maintenance,
-      clock,
-      queue,
-    }),
+    backup: createBackupService({ snapshots, clock, queue }),
   }
 }
 

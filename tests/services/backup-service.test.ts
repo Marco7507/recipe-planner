@@ -73,7 +73,7 @@ describe('backup-service', () => {
 
     expect(await harness.repositories.recipes.findAll()).toEqual([])
     expect(await harness.repositories.ingredients.findAll()).toEqual([])
-    expect(await harness.repositories.photos.listAll()).toEqual([])
+    expect((await harness.repositories.snapshots.read()).photos).toEqual([])
   })
 
   it('refuses a file that is not JSON', async () => {

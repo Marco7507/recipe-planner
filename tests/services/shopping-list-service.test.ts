@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AggregatedLine } from '../../src/domain/services/aggregate-shopping-list'
-import { collect, waitFor, waitForCount } from '../repositories/support'
+import { collect, waitFor, waitForCount } from '../support/streams'
 import { createHarness, DAY, T0, type Harness } from './harness'
 
 describe('shopping-list-service', () => {

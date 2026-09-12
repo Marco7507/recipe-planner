@@ -10,8 +10,9 @@ import { createTaskQueue } from '../application/task-queue'
 import { createDexieCookLogRepository } from '../infrastructure/dexie/cook-log-repository'
 import { RecipePlannerDatabase } from '../infrastructure/dexie/database'
 import { createDexieIngredientRepository } from '../infrastructure/dexie/ingredient-repository'
-import { createDexieDatabaseMaintenance } from '../infrastructure/dexie/maintenance'
+import { purgeTombstones } from '../infrastructure/dexie/purge-tombstones'
 import { createDexiePhotoStore } from '../infrastructure/dexie/photo-store'
+import { createDexieSnapshotStore } from '../infrastructure/dexie/snapshot-store'
 import { createDexieRecipeRepository } from '../infrastructure/dexie/recipe-repository'
 import { createDexieSettingsRepository } from '../infrastructure/dexie/settings-repository'
 import { createDexieShoppingListRepository } from '../infrastructure/dexie/shopping-list-repository'
@@ -62,7 +63,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const cookLogs = createDexieCookLogRepository(db)
   const settings = createDexieSettingsRepository(db)
   const photos = createDexiePhotoStore(db)
-  const maintenance = createDexieDatabaseMaintenance(db)
+  const snapshots = createDexieSnapshotStore(db)
 
   const fetcher = createProxyDocumentFetcher(
     async () => (await settings.get())?.importProxyUrl ?? null,
@@ -93,17 +94,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
-    backup: createBackupService({
-      recipes,
-      ingredients,
-      lists,
-      cookLogs,
-      settings,
-      photos,
-      maintenance,
-      clock,
-      queue,
-    }),
+    backup: createBackupService({ snapshots, clock, queue }),
     photos,
     compressImage,
     clock,
@@ -112,9 +103,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       // Ask the browser to keep the data: IndexedDB is the only copy there is.
       await navigator.storage?.persist?.().catch(() => false)
       await seedDatabaseIfNeeded({ ingredients, recipes, settings, clock })
-      await maintenance.purgeTombstones(
-        clock.now() - TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
-      )
+      await purgeTombstones(db, clock.now() - TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000)
     },
   }
 }

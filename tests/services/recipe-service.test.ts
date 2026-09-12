@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Tag } from '../../src/domain/model/tag'
-import { collect, waitFor, waitForCount } from '../repositories/support'
+import { collect, waitFor, waitForCount } from '../support/streams'
 import { createHarness, DAY, T0, type Harness } from './harness'
 import { Unit } from '../../src/domain/model/unit'
 

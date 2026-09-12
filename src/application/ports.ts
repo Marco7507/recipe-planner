@@ -74,7 +74,6 @@ export interface ShoppingListRepository {
   findAll(): Promise<readonly ShoppingList[]>
   /** The whole aggregate, atomically. There are no partial writes (§5.2). */
   save(list: ShoppingList): Promise<void>
-  saveAll(lists: readonly ShoppingList[]): Promise<void>
   observeActive(): Subscribable<ShoppingList | null>
   observeAll(): Subscribable<readonly ShoppingList[]>
 }
@@ -103,8 +102,6 @@ export interface PhotoStore {
   put(id: PhotoId, blob: Blob): Promise<void>
   get(id: PhotoId): Promise<Blob | null>
   delete(id: PhotoId): Promise<void>
-  /** Backups carry the photos too (§8.6). */
-  listAll(): Promise<readonly StoredPhoto[]>
 }
 
 export interface DocumentFetcher {
@@ -112,11 +109,25 @@ export interface DocumentFetcher {
 }
 
 /**
- * Whole-database operations that belong to no single aggregate: purging
- * tombstones on start-up (§14.8) and wiping everything before restoring a
- * backup. One port rather than the same two methods on five repositories.
+ * Everything the app owns, in one value. Tombstones are included on purpose: a
+ * backup that forgets a deletion resurrects it on the next device.
  */
-export interface DatabaseMaintenance {
-  purgeTombstones(deletedBefore: number): Promise<void>
-  clearAll(): Promise<void>
+export interface DataSnapshot {
+  readonly recipes: readonly Recipe[]
+  readonly ingredients: readonly Ingredient[]
+  readonly shoppingLists: readonly ShoppingList[]
+  readonly cookLogs: readonly CookLog[]
+  readonly settings: AppSettings | null
+  readonly photos: readonly StoredPhoto[]
+}
+
+/**
+ * Reading and replacing the whole dataset — what backup and restore are, said
+ * as an intention rather than as "wipe the database, then write these rows".
+ * `replaceAll` is one atomic step: a restore that fails halfway would otherwise
+ * leave you with neither the old data nor the new.
+ */
+export interface SnapshotStore {
+  read(): Promise<DataSnapshot>
+  replaceAll(snapshot: DataSnapshot): Promise<void>
 }

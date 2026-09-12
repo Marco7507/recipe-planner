@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { IngredientInUseError } from '../../src/domain/errors'
 import { Aisle, DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
-import { collect, waitFor, waitForCount } from '../repositories/support'
+import { collect, waitFor, waitForCount } from '../support/streams'
 import { createHarness, T0, type Harness } from './harness'
 import { Unit } from '../../src/domain/model/unit'
 

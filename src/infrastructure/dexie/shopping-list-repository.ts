@@ -41,10 +41,6 @@ export function createDexieShoppingListRepository(
       await db.shoppingLists.put(list)
     },
 
-    async saveAll(lists: readonly ShoppingList[]): Promise<void> {
-      await db.shoppingLists.bulkPut([...lists])
-    },
-
     observeActive() {
       return observeQuery(getActive)
     },

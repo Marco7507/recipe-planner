@@ -1,4 +1,4 @@
-import type { PhotoStore, StoredPhoto } from '../../application/ports'
+import type { PhotoStore } from '../../application/ports'
 import type { PhotoId } from '../../domain/model/identifiers'
 import type { RecipePlannerDatabase } from './database'
 
@@ -18,10 +18,6 @@ export function createDexiePhotoStore(db: RecipePlannerDatabase): PhotoStore {
 
     async delete(id: PhotoId): Promise<void> {
       await db.photos.delete(id)
-    },
-
-    async listAll(): Promise<readonly StoredPhoto[]> {
-      return db.photos.toArray()
     },
   }
 }
