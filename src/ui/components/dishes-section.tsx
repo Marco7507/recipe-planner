@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, ListPlus, Sparkles, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
-import type { ShoppingListView } from '../../application/services/shopping-list-service'
+import type { ShoppingListView } from '../../application/services/shopping-list-view'
 import { useShoppingListService } from '../container-context'
 import { Button, IconButton } from './button'
 import { Stepper } from './stepper'

@@ -1,7 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Plus, ShoppingBasket } from 'lucide-react'
-import type { ShoppingListView } from '../../application/services/shopping-list-service'
+import type { ShoppingListView } from '../../application/services/shopping-list-view'
 import { useCatalogService, useShoppingListService } from '../container-context'
 import { Button } from '../components/button'
 import { GenerationSheet } from '../components/generation-sheet'

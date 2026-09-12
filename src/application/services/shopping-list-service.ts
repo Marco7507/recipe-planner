@@ -1,25 +1,20 @@
 import { defaultAppSettings, type AppSettings } from '../../domain/model/app-settings'
 import type { CookLog } from '../../domain/model/cook-log'
 import type { FreeItemId, RecipeId, ShoppingListId } from '../../domain/model/identifiers'
-import type { Ingredient } from '../../domain/model/ingredient'
-import type { Recipe } from '../../domain/model/recipe'
 import {
   assertMutable,
-  checkedLineOf,
   ShoppingListStatus,
   withLineChecked,
   withQuantityBadgeDismissed,
   withStaleChecksRemoved,
-  type RecipeEntry,
   type ShoppingList,
 } from '../../domain/model/shopping-list'
-import type { Quantity } from '../../domain/model/unit'
-import { quantitiesAddedSince } from '../../domain/units/convert'
 import {
   aggregateShoppingList,
   type AggregatedLine,
 } from '../../domain/services/aggregate-shopping-list'
 import { parseQuickAdd } from '../../domain/services/parse-quick-add'
+import { buildShoppingListView, type ShoppingListView } from './shopping-list-view'
 import type {
   Clock,
   CookLogRepository,
@@ -40,31 +35,6 @@ import { resolveOrCreateIngredients } from './ingredient-resolution'
  * read-model layer, the service that owns the data exposes it.
  */
 
-/**
- * An aggregated line plus what the screen needs to draw it: whether it is
- * ticked, and what has been added since it was. The domain aggregates; deciding
- * what the shop-floor view looks like is this layer's job.
- */
-export interface ShoppingListLine extends AggregatedLine {
-  readonly isChecked: boolean
-  /** The "+200 g" badge of §5.5. Empty when nothing was added since ticking. */
-  readonly addedQuantities: readonly Quantity[]
-}
-
-export interface ShoppingListEntryView {
-  readonly entry: RecipeEntry
-  /** null when the recipe was deleted after being added (§14.2). */
-  readonly recipe: Recipe | null
-}
-
-export interface ShoppingListView {
-  readonly list: ShoppingList | null
-  readonly lines: readonly ShoppingListLine[]
-  readonly entries: readonly ShoppingListEntryView[]
-  readonly checkedCount: number
-  readonly totalCount: number
-}
-
 export interface ShoppingListServiceDeps {
   readonly lists: ShoppingListRepository
   readonly recipes: RecipeRepository
@@ -75,47 +45,6 @@ export interface ShoppingListServiceDeps {
   readonly ids: IdGenerator
   /** Shared with every other writing service, cf. task-queue.ts. */
   readonly queue: TaskQueue
-}
-
-function buildView(
-  list: ShoppingList | null,
-  recipes: readonly Recipe[],
-  ingredients: readonly Ingredient[],
-  settings: AppSettings,
-): ShoppingListView {
-  if (!list) {
-    return { list: null, lines: [], entries: [], checkedCount: 0, totalCount: 0 }
-  }
-
-  const recipeMap = new Map(recipes.map((recipe) => [recipe.id, recipe]))
-
-  const aggregated = aggregateShoppingList({
-    list,
-    recipes: recipeMap,
-    ingredients: new Map(ingredients.map((ingredient) => [ingredient.id, ingredient])),
-    settings,
-  })
-
-  const lines = aggregated.map((line): ShoppingListLine => {
-    const checked = checkedLineOf(list, line.key)
-
-    return {
-      ...line,
-      isChecked: checked !== null,
-      addedQuantities: checked ? quantitiesAddedSince(checked.quantities, line.quantities) : [],
-    }
-  })
-
-  return {
-    list,
-    lines,
-    entries: list.recipeEntries.map((entry) => ({
-      entry,
-      recipe: recipeMap.get(entry.recipeId) ?? null,
-    })),
-    checkedCount: lines.filter((line) => line.isChecked).length,
-    totalCount: lines.length,
-  }
 }
 
 export function createShoppingListService(deps: ShoppingListServiceDeps) {
@@ -218,7 +147,12 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
           settings.observe(),
         ]),
         ([list, allRecipes, allIngredients, appSettings]) =>
-          buildView(list, allRecipes, allIngredients, appSettings ?? defaultAppSettings(0)),
+          buildShoppingListView(
+            list,
+            allRecipes,
+            allIngredients,
+            appSettings ?? defaultAppSettings(0),
+          ),
       )
     },
 

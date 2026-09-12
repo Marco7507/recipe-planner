@@ -1,4 +1,4 @@
-import type { ShoppingListLine } from '../application/services/shopping-list-service'
+import type { ShoppingListLine } from '../application/services/shopping-list-view'
 import type { Aisle } from '../domain/model/aisle'
 
 /**

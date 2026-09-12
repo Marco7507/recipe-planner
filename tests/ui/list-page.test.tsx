@@ -7,7 +7,7 @@ import type { Subscribable } from '../../src/application/ports'
 import type {
   ShoppingListLine,
   ShoppingListView,
-} from '../../src/application/services/shopping-list-service'
+} from '../../src/application/services/shopping-list-view'
 import { Aisle } from '../../src/domain/model/aisle'
 import { defaultAppSettings } from '../../src/domain/model/app-settings'
 import { ShoppingListStatus } from '../../src/domain/model/shopping-list'

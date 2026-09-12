@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ShoppingListLine } from '../application/services/shopping-list-service'
+import type { ShoppingListLine } from '../application/services/shopping-list-view'
 import { Aisle } from '../domain/model/aisle'
 import { groupByAisle } from './lines'
 

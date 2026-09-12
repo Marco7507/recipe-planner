@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Trash2 } from 'lucide-react'
-import type { ShoppingListLine } from '../../application/services/shopping-list-service'
+import type { ShoppingListLine } from '../../application/services/shopping-list-view'
 import { IconButton } from './button'
 import { formatQuantities } from '../format/quantity'
 import { fr } from '../i18n/fr'
