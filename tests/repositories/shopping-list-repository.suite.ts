@@ -10,8 +10,7 @@ export const aList = (id: string, over: Partial<ShoppingList> = {}): ShoppingLis
   status: ShoppingListStatus.Active,
   recipeEntries: [{ recipeId: 'r1', servings: 4, addedAt: 100 }],
   freeItems: [{ id: 'f1', label: 'papier toilette', quantity: null, unit: null, addedAt: 100 }],
-  checkedKeys: ['ingredient:i1'],
-  checkedSnapshots: [{ key: 'ingredient:i1', quantities: [{ value: 400, unit: Unit.Gram }] }],
+  checkedLines: [{ key: 'ingredient:i1', quantities: [{ value: 400, unit: Unit.Gram }] }],
   createdAt: 100,
   updatedAt: 100,
   ...over,
@@ -36,10 +35,10 @@ export function describeShoppingListRepository(
 
     it('persists the aggregate whole, so removing an entry really removes it', async () => {
       await repository.save(aList('l1'))
-      await repository.save(aList('l1', { recipeEntries: [], checkedKeys: [] }))
+      await repository.save(aList('l1', { recipeEntries: [], checkedLines: [] }))
       const found = await repository.findById('l1')
       expect(found?.recipeEntries).toEqual([])
-      expect(found?.checkedKeys).toEqual([])
+      expect(found?.checkedLines).toEqual([])
       expect(found?.freeItems).toHaveLength(1)
     })
 

@@ -1,6 +1,13 @@
 import type { FreeItemId, IngredientId, RecipeId, ShoppingListId } from './identifiers'
 import type { Quantity, Unit } from './unit'
 
+export enum ShoppingListStatus {
+  /** The list being filled right now. There is at most one. */
+  Active = 'active',
+  /** Closed by "Terminer les courses"; it is what the statistics count. */
+  Archived = 'archived',
+}
+
 /** A recipe added to the list, with the servings actually wanted. */
 export interface RecipeEntry {
   readonly recipeId: RecipeId
@@ -22,21 +29,18 @@ export interface FreeItem {
   readonly addedAt: number
 }
 
-export enum ShoppingListStatus {
-  /** The list being filled right now. There is at most one. */
-  Active = 'active',
-  /** Closed by "Terminer les courses"; it is what statistics count. */
-  Archived = 'archived',
-}
-
 /**
- * What a line held, in base units, when it was ticked. See SPEC.md §5.5: adding
- * a recipe that needs 200 g more of something already ticked must not silently
- * untick it — it shows a discreet "+200 g" badge instead, and dismissing the
- * badge re-takes the snapshot. Comparing against a snapshot rather than against
- * a tick timestamp also catches a servings change, not only an added recipe.
+ * A ticked line, and what it held when it was ticked.
+ *
+ * The quantities are the baseline for the "+200 g" badge of SPEC.md §5.5:
+ * adding a recipe that needs more of something already ticked must not silently
+ * untick it. Comparing against a snapshot rather than against a tick timestamp
+ * also catches a servings change, not only an added recipe.
+ *
+ * Tick state and baseline are one record on purpose: two parallel arrays can
+ * disagree, and there is no meaning to a key without a baseline.
  */
-export interface LineSnapshot {
+export interface CheckedLine {
   readonly key: string
   readonly quantities: readonly Quantity[]
 }
@@ -51,8 +55,7 @@ export interface ShoppingList {
   readonly status: ShoppingListStatus
   readonly recipeEntries: readonly RecipeEntry[]
   readonly freeItems: readonly FreeItem[]
-  readonly checkedKeys: readonly string[]
-  readonly checkedSnapshots: readonly LineSnapshot[]
+  readonly checkedLines: readonly CheckedLine[]
   readonly createdAt: number
   readonly closedAt?: number
   readonly updatedAt: number
@@ -60,13 +63,16 @@ export interface ShoppingList {
 }
 
 export function isChecked(list: ShoppingList, lineKey: string): boolean {
-  return list.checkedKeys.includes(lineKey)
+  return list.checkedLines.some((line) => line.key === lineKey)
+}
+
+export function checkedLineOf(list: ShoppingList, lineKey: string): CheckedLine | null {
+  return list.checkedLines.find((line) => line.key === lineKey) ?? null
 }
 
 /**
  * Returns a new list with the line ticked or unticked. Entities are immutable.
- * Ticking records what the line held, so a later increase can be shown as a
- * badge; unticking drops the snapshot with it.
+ * Ticking records what the line held; unticking drops the record with it.
  */
 export function withLineChecked(
   list: ShoppingList,
@@ -79,13 +85,11 @@ export function withLineChecked(
     return list
   }
 
-  const others = list.checkedSnapshots.filter((snapshot) => snapshot.key !== lineKey)
+  const others = list.checkedLines.filter((line) => line.key !== lineKey)
+
   return {
     ...list,
-    checkedKeys: checked
-      ? [...list.checkedKeys, lineKey]
-      : list.checkedKeys.filter((key) => key !== lineKey),
-    checkedSnapshots: checked ? [...others, { key: lineKey, quantities }] : others,
+    checkedLines: checked ? [...others, { key: lineKey, quantities }] : others,
     updatedAt: at,
   }
 }
@@ -103,14 +107,30 @@ export function withQuantityBadgeDismissed(
 
   return {
     ...list,
-    checkedSnapshots: [
-      ...list.checkedSnapshots.filter((snapshot) => snapshot.key !== lineKey),
+    checkedLines: [
+      ...list.checkedLines.filter((line) => line.key !== lineKey),
       { key: lineKey, quantities },
     ],
     updatedAt: at,
   }
 }
 
-export function snapshotOf(list: ShoppingList, lineKey: string): LineSnapshot | null {
-  return list.checkedSnapshots.find((snapshot) => snapshot.key === lineKey) ?? null
+/**
+ * Drops ticks whose line no longer exists — the recipe that put it there was
+ * removed, or the item was deleted. Without this, a list accumulates records
+ * for lines nobody can see, and reviving the same line would revive a tick the
+ * user never made.
+ */
+export function withStaleChecksRemoved(
+  list: ShoppingList,
+  liveKeys: ReadonlySet<string>,
+  at: number,
+): ShoppingList {
+  const kept = list.checkedLines.filter((line) => liveKeys.has(line.key))
+
+  if (kept.length === list.checkedLines.length) {
+    return list
+  }
+
+  return { ...list, checkedLines: kept, updatedAt: at }
 }

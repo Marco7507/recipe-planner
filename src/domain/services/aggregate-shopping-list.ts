@@ -3,14 +3,18 @@ import type { AppSettings } from '../model/app-settings'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
 import { scaleFactor, type Recipe } from '../model/recipe'
-import { snapshotOf, type ShoppingList } from '../model/shopping-list'
+import type { ShoppingList } from '../model/shopping-list'
 import type { Quantity, Unit } from '../model/unit'
 import { matchKey } from '../text'
-import { addQuantities, familyOf, toBaseValue } from '../units/convert'
+import { addQuantities } from '../units/convert'
 
 /**
  * Turns a shopping list into the lines you actually read in the shop.
  * See SPEC.md §5.5. Pure: every input arrives as an argument.
+ *
+ * Aggregation only. Whether a line is ticked, and what has been added since it
+ * was, are read-model concerns and live in the application layer — they are
+ * about presenting the list, not about computing it.
  *
  * Quantities come out in their family's base unit (grams, millilitres, or the
  * count unit itself). Choosing a readable unit is `units/normalize.ts`, and
@@ -38,9 +42,6 @@ export interface AggregatedLine {
   /** Empty for a pure free item. */
   readonly sources: readonly LineSource[]
   readonly fromFreeItem: boolean
-  readonly isChecked: boolean
-  /** What has been added since the line was ticked — the §5.5 "+200 g" badge. */
-  readonly addedQuantities: readonly Quantity[]
 }
 
 export interface AggregateShoppingListInput {
@@ -68,26 +69,6 @@ interface Group {
   hasUnspecifiedQuantity: boolean
   readonly sources: LineSource[]
   fromFreeItem: boolean
-}
-
-/** Positive part of `current` minus `baseline`, family by family. */
-function quantitiesAdded(
-  current: readonly Quantity[],
-  baseline: readonly Quantity[],
-): readonly Quantity[] {
-  const before = new Map<string, number>()
-  for (const quantity of baseline) {
-    before.set(familyOf(quantity.unit), toBaseValue(quantity))
-  }
-
-  const added: Quantity[] = []
-  for (const quantity of current) {
-    const delta = toBaseValue(quantity) - (before.get(familyOf(quantity.unit)) ?? 0)
-    if (delta > 0) {
-      added.push({ value: delta, unit: quantity.unit })
-    }
-  }
-  return added
 }
 
 export function aggregateShoppingList(
@@ -194,23 +175,17 @@ export function aggregateShoppingList(
 
       return !group.isPantryStaple || group.fromFreeItem
     })
-    .map((group): AggregatedLine => {
-      const quantities = addQuantities(group.quantities)
-      const snapshot = snapshotOf(list, group.key)
-      return {
-        key: group.key,
-        ingredientId: group.ingredientId,
-        label: group.label,
-        aisle: group.aisle,
-        isPantryStaple: group.isPantryStaple,
-        quantities,
-        hasUnspecifiedQuantity: group.hasUnspecifiedQuantity,
-        sources: group.sources,
-        fromFreeItem: group.fromFreeItem,
-        isChecked: list.checkedKeys.includes(group.key),
-        addedQuantities: snapshot ? quantitiesAdded(quantities, snapshot.quantities) : [],
-      }
-    })
+    .map((group): AggregatedLine => ({
+      key: group.key,
+      ingredientId: group.ingredientId,
+      label: group.label,
+      aisle: group.aisle,
+      isPantryStaple: group.isPantryStaple,
+      quantities: addQuantities(group.quantities),
+      hasUnspecifiedQuantity: group.hasUnspecifiedQuantity,
+      sources: group.sources,
+      fromFreeItem: group.fromFreeItem,
+    }))
     .sort((a, b) => {
       // 5. Aisle order first, then alphabetically. Comparison runs on folded
       // labels so accents do not push "Épinards" to the end of the aisle.

@@ -246,8 +246,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
       status: ShoppingListStatus.Active as const,
       recipeEntries: [],
       freeItems: [],
-      checkedKeys: [],
-      checkedSnapshots: [],
+      checkedLines: [],
       createdAt: at,
       updatedAt: at,
     }

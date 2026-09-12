@@ -89,3 +89,31 @@ export function assertKnownUnit(unit: Unit): void {
     throw new Error(`Unknown unit: ${String(unit)}`)
   }
 }
+
+/**
+ * The positive part of `current` minus `baseline`, family by family — what has
+ * been added to a line since it was ticked. A family that shrank contributes
+ * nothing: you are not asked to put something back.
+ */
+export function quantitiesAddedSince(
+  baseline: readonly Quantity[],
+  current: readonly Quantity[],
+): readonly Quantity[] {
+  const before = new Map<UnitFamily, number>()
+
+  for (const quantity of baseline) {
+    before.set(familyOf(quantity.unit), toBaseValue(quantity))
+  }
+
+  const added: Quantity[] = []
+
+  for (const quantity of current) {
+    const delta = toBaseValue(quantity) - (before.get(familyOf(quantity.unit)) ?? 0)
+
+    if (delta > 0) {
+      added.push({ value: delta, unit: quantity.unit })
+    }
+  }
+
+  return added
+}

@@ -6,6 +6,7 @@ import {
   baseUnitOf,
   familyOf,
   fromBaseValue,
+  quantitiesAddedSince,
   toBaseValue,
 } from './convert'
 
@@ -126,5 +127,43 @@ describe('addQuantities', () => {
       { value: 2, unit: Unit.Tablespoon },
       { value: 200, unit: Unit.Gram },
     ])
+  })
+})
+
+describe('quantitiesAddedSince', () => {
+  it('reports what grew since the baseline was taken', () => {
+    expect(
+      quantitiesAddedSince([{ value: 400, unit: Unit.Gram }], [{ value: 600, unit: Unit.Gram }]),
+    ).toEqual([{ value: 200, unit: Unit.Gram }])
+  })
+
+  it('reports nothing when nothing grew', () => {
+    expect(
+      quantitiesAddedSince([{ value: 400, unit: Unit.Gram }], [{ value: 400, unit: Unit.Gram }]),
+    ).toEqual([])
+  })
+
+  it('never asks you to put something back', () => {
+    expect(
+      quantitiesAddedSince([{ value: 400, unit: Unit.Gram }], [{ value: 100, unit: Unit.Gram }]),
+    ).toEqual([])
+  })
+
+  it('treats a family that was not there before as entirely new', () => {
+    expect(
+      quantitiesAddedSince(
+        [{ value: 400, unit: Unit.Gram }],
+        [
+          { value: 400, unit: Unit.Gram },
+          { value: 2, unit: Unit.Tablespoon },
+        ],
+      ),
+    ).toEqual([{ value: 2, unit: Unit.Tablespoon }])
+  })
+
+  it('compares family by family, in base units', () => {
+    expect(
+      quantitiesAddedSince([{ value: 1, unit: Unit.Kilogram }], [{ value: 1200, unit: Unit.Gram }]),
+    ).toEqual([{ value: 200, unit: Unit.Gram }])
   })
 })

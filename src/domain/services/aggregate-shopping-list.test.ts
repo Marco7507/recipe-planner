@@ -3,12 +3,7 @@ import { DEFAULT_AISLE_ORDER } from '../model/aisle'
 import type { AppSettings } from '../model/app-settings'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe, RecipeLine } from '../model/recipe'
-import {
-  ShoppingListStatus,
-  type FreeItem,
-  type ShoppingList,
-  withLineChecked,
-} from '../model/shopping-list'
+import { ShoppingListStatus, type FreeItem, type ShoppingList } from '../model/shopping-list'
 import { aggregateShoppingList, type AggregatedLine } from './aggregate-shopping-list'
 import { Aisle } from '../model/aisle'
 import { Unit } from '../model/unit'
@@ -91,8 +86,7 @@ const list = (over: Partial<ShoppingList> = {}): ShoppingList => ({
   status: ShoppingListStatus.Active,
   recipeEntries: [],
   freeItems: [],
-  checkedKeys: [],
-  checkedSnapshots: [],
+  checkedLines: [],
   createdAt: 0,
   updatedAt: 0,
   ...over,
@@ -359,41 +353,6 @@ describe('aggregateShoppingList — line keys and ticks', () => {
     expect(lineFor(aggregate(withOne), 'ingredient:i-tomato')?.key).toBe(
       lineFor(aggregate(withTwo), 'ingredient:i-tomato')?.key,
     )
-  })
-
-  it('keeps a ticked line ticked and shows what was added since', () => {
-    const ticked = withLineChecked(
-      list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }] }),
-      'ingredient:i-tomato',
-      true,
-      [{ value: 400, unit: Unit.Gram }],
-      5,
-    )
-    const grown = {
-      ...ticked,
-      recipeEntries: [...ticked.recipeEntries, { recipeId: 'r-gratin', servings: 2, addedAt: 6 }],
-    }
-    const tomato = lineFor(aggregate(grown), 'ingredient:i-tomato')
-    expect(tomato?.isChecked).toBe(true)
-    expect(tomato?.addedQuantities).toEqual([{ value: 200, unit: Unit.Gram }])
-  })
-
-  it('shows no badge while nothing was added', () => {
-    const ticked = withLineChecked(
-      list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }] }),
-      'ingredient:i-tomato',
-      true,
-      [{ value: 400, unit: Unit.Gram }],
-      5,
-    )
-    expect(lineFor(aggregate(ticked), 'ingredient:i-tomato')?.addedQuantities).toEqual([])
-  })
-
-  it('shows no badge on a line that was never ticked', () => {
-    const lines = aggregate(
-      list({ recipeEntries: [{ recipeId: 'r-sauce', servings: 4, addedAt: 0 }] }),
-    )
-    expect(lineFor(lines, 'ingredient:i-tomato')?.addedQuantities).toEqual([])
   })
 })
 

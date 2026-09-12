@@ -160,8 +160,7 @@ describe('shopping-list-service', () => {
       await harness.shoppingList.toggleLineChecked(key, false)
 
       const updated = await harness.repositories.lists.getActive()
-      expect(updated?.checkedKeys).toEqual([])
-      expect(updated?.checkedSnapshots).toEqual([])
+      expect(updated?.checkedLines).toEqual([])
     })
 
     it('removes a whole line, recipe contribution included', async () => {

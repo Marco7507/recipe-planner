@@ -4,12 +4,16 @@ import type { FreeItemId, RecipeId, ShoppingListId } from '../../domain/model/id
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import {
+  checkedLineOf,
   ShoppingListStatus,
-  type RecipeEntry,
-  type ShoppingList,
   withLineChecked,
   withQuantityBadgeDismissed,
+  withStaleChecksRemoved,
+  type RecipeEntry,
+  type ShoppingList,
 } from '../../domain/model/shopping-list'
+import type { Quantity } from '../../domain/model/unit'
+import { quantitiesAddedSince } from '../../domain/units/convert'
 import {
   aggregateShoppingList,
   type AggregatedLine,
@@ -35,6 +39,17 @@ import { resolveOrCreateIngredients } from './ingredient-resolution'
  * read-model layer, the service that owns the data exposes it.
  */
 
+/**
+ * An aggregated line plus what the screen needs to draw it: whether it is
+ * ticked, and what has been added since it was. The domain aggregates; deciding
+ * what the shop-floor view looks like is this layer's job.
+ */
+export interface ShoppingListLine extends AggregatedLine {
+  readonly isChecked: boolean
+  /** The "+200 g" badge of §5.5. Empty when nothing was added since ticking. */
+  readonly addedQuantities: readonly Quantity[]
+}
+
 export interface ShoppingListEntryView {
   readonly entry: RecipeEntry
   /** null when the recipe was deleted after being added (§14.2). */
@@ -43,7 +58,7 @@ export interface ShoppingListEntryView {
 
 export interface ShoppingListView {
   readonly list: ShoppingList | null
-  readonly lines: readonly AggregatedLine[]
+  readonly lines: readonly ShoppingListLine[]
   readonly entries: readonly ShoppingListEntryView[]
   readonly checkedCount: number
   readonly totalCount: number
@@ -72,11 +87,22 @@ function buildView(
   }
 
   const recipeMap = new Map(recipes.map((recipe) => [recipe.id, recipe]))
-  const lines = aggregateShoppingList({
+
+  const aggregated = aggregateShoppingList({
     list,
     recipes: recipeMap,
     ingredients: new Map(ingredients.map((ingredient) => [ingredient.id, ingredient])),
     settings,
+  })
+
+  const lines = aggregated.map((line): ShoppingListLine => {
+    const checked = checkedLineOf(list, line.key)
+
+    return {
+      ...line,
+      isChecked: checked !== null,
+      addedQuantities: checked ? quantitiesAddedSince(checked.quantities, line.quantities) : [],
+    }
   })
 
   return {
@@ -99,8 +125,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     status: ShoppingListStatus.Active,
     recipeEntries: [],
     freeItems: [],
-    checkedKeys: [],
-    checkedSnapshots: [],
+    checkedLines: [],
     createdAt: at,
     updatedAt: at,
   })
@@ -121,13 +146,25 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     (await settings.get()) ?? defaultAppSettings(clock.now())
 
   /** Aggregates once, off the repositories, for the commands that need a line. */
-  const currentLines = async (list: ShoppingList): Promise<readonly AggregatedLine[]> =>
+  const currentLines = async (
+    list: ShoppingList,
+    overrides: Partial<AppSettings> = {},
+  ): Promise<readonly AggregatedLine[]> =>
     aggregateShoppingList({
       list,
       recipes: new Map((await recipes.findAll()).map((recipe) => [recipe.id, recipe])),
       ingredients: new Map((await ingredients.findAll()).map((item) => [item.id, item])),
-      settings: await currentSettings(),
+      settings: { ...(await currentSettings()), ...overrides },
     })
+
+  /**
+   * Every line the list holds, including the pantry staples the settings hide:
+   * a hidden line is still a line, and its tick must survive.
+   */
+  const everyLineKey = async (list: ShoppingList): Promise<ReadonlySet<string>> => {
+    const lines = await currentLines(list, { hidePantryStaples: false })
+    return new Set(lines.map((line) => line.key))
+  }
 
   /**
    * Read, change, write — as one critical section. Without the queue, two
@@ -143,6 +180,30 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         await lists.save(next)
       }
     })
+
+  /**
+   * Applies a change, then drops the ticks whose line it removed. Only the
+   * commands that can make a line disappear pay for the extra aggregation.
+   */
+  const updateAndPrune = async (
+    change: (list: ShoppingList, at: number) => ShoppingList,
+  ): Promise<void> => {
+    await update(change)
+
+    await queue.run(async () => {
+      const active = await lists.getActive()
+
+      if (!active) {
+        return
+      }
+
+      const pruned = withStaleChecksRemoved(active, await everyLineKey(active), clock.now())
+
+      if (pruned !== active) {
+        await lists.save(pruned)
+      }
+    })
+  }
 
   return {
     observeActiveList(): Subscribable<ShoppingListView> {
@@ -188,7 +249,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     },
 
     async removeRecipe(recipeId: RecipeId): Promise<void> {
-      await update((list, at) => ({
+      await updateAndPrune((list, at) => ({
         ...list,
         recipeEntries: list.recipeEntries.filter((entry) => entry.recipeId !== recipeId),
         updatedAt: at,
@@ -247,7 +308,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     },
 
     async removeFreeItem(freeItemId: FreeItemId): Promise<void> {
-      await update((list, at) => ({
+      await updateAndPrune((list, at) => ({
         ...list,
         freeItems: list.freeItems.filter((item) => item.id !== freeItemId),
         updatedAt: at,
@@ -269,7 +330,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         return
       }
 
-      await update((list, at) => ({
+      await updateAndPrune((list, at) => ({
         ...list,
         freeItems: list.freeItems.filter(
           (item) =>
@@ -279,8 +340,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         recipeEntries: list.recipeEntries.filter(
           (entry) => !line.sources.some((source) => source.recipeId === entry.recipeId),
         ),
-        checkedKeys: list.checkedKeys.filter((key) => key !== lineKey),
-        checkedSnapshots: list.checkedSnapshots.filter((snapshot) => snapshot.key !== lineKey),
+        checkedLines: list.checkedLines.filter((line) => line.key !== lineKey),
         updatedAt: at,
       }))
     },

@@ -2,10 +2,12 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ListPlus, Plus, ShoppingBasket, Sparkles, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
-import type { ShoppingListView } from '../../application/services/shopping-list-service'
+import type {
+  ShoppingListLine,
+  ShoppingListView,
+} from '../../application/services/shopping-list-service'
 import { useCatalogService, useShoppingListService } from '../container-context'
 import { Aisle } from '../../domain/model/aisle'
-import type { AggregatedLine } from '../../domain/services/aggregate-shopping-list'
 import { Button, IconButton } from '../components/button'
 import { GenerationSheet } from '../components/generation-sheet'
 import { EmptyState, Screen } from '../components/layout'
@@ -113,7 +115,7 @@ export function ListPage() {
  * to the bottom of its aisle, which is what `layout` animates.
  */
 function LineRow(props: {
-  line: AggregatedLine
+  line: ShoppingListLine
   onToggle: () => void
   onRemove: () => void
   onDismissBadge: () => void
@@ -380,9 +382,9 @@ function CompleteSheet(props: {
  * bottom of their own aisle so the shop order still reads top to bottom (§8.1).
  */
 function groupByAisle(
-  lines: readonly AggregatedLine[],
-): readonly (readonly [Aisle, AggregatedLine[]])[] {
-  const groups = new Map<Aisle, AggregatedLine[]>()
+  lines: readonly ShoppingListLine[],
+): readonly (readonly [Aisle, ShoppingListLine[]])[] {
+  const groups = new Map<Aisle, ShoppingListLine[]>()
 
   for (const line of lines) {
     const bucket = groups.get(line.aisle)
