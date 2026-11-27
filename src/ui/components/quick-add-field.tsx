@@ -71,8 +71,14 @@ export function QuickAddField(props: {
       .slice(0, MAX_SUGGESTIONS)
   }, [parsed, props.ingredients])
 
-  /** The text minus the ingredient name — "2 kg " in "2 kg pommes de terre". */
-  const prefix = parsed ? draft.slice(0, draft.length - parsed.name.length) : ''
+  /**
+   * The text minus the ingredient name — "2 kg " in "2 kg pommes de terre".
+   *
+   * Measured against the trimmed draft: phone keyboards add a space after a
+   * predicted word, the parsed name has none, and slicing the raw draft left a
+   * stray letter behind ("tom " + "tomates cerises" → "ttomates cerises").
+   */
+  const prefix = parsed ? quantityPrefix(draft, parsed.name) : ''
 
   const submit = (text: string) => {
     if (text.trim() === '') {
@@ -222,4 +228,14 @@ export function QuickAddField(props: {
       </AnimatePresence>
     </form>
   )
+}
+
+function quantityPrefix(draft: string, name: string): string {
+  const trimmed = draft.trimEnd()
+
+  if (!trimmed.toLowerCase().endsWith(name.toLowerCase())) {
+    return ''
+  }
+
+  return trimmed.slice(0, trimmed.length - name.length)
 }

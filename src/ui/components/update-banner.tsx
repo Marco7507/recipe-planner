@@ -2,14 +2,42 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { fr } from '../i18n/fr'
 
 /**
- * "Nouvelle version disponible — Recharger" (SPEC.md §10). The worker updates
- * itself; this only tells you, so a reload never happens mid-shop.
+ * "Nouvelle version disponible — Recharger" (SPEC.md §10). A new version waits
+ * for the tap, so a reload never happens mid-shop.
+ *
+ * An installed PWA is rarely navigated to: it is resumed from the background.
+ * The browser only looks for a new service worker on a navigation, so without
+ * asking it explicitly a phone could keep running an old build for days. The
+ * check runs when the app comes back to the foreground, and every hour.
  */
+
+const CHECK_EVERY_MS = 60 * 60 * 1000
+
 export function UpdateBanner() {
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
-  } = useRegisterSW()
+  } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) {
+        return
+      }
+
+      const check = () => {
+        if (navigator.onLine) {
+          void registration.update().catch(() => undefined)
+        }
+      }
+
+      setInterval(check, CHECK_EVERY_MS)
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          check()
+        }
+      })
+    },
+  })
 
   if (!needRefresh) {
     return null

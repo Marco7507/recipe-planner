@@ -149,6 +149,15 @@ describe('submitting', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('2 kg pommes de terre')
   })
 
+  it('ignores the space a phone keyboard adds after a predicted word', async () => {
+    const { field, onSubmit, user } = setup()
+
+    await user.type(field, '2 kg pomme ')
+    await user.click(screen.getByRole('option', { name: /pommes de terre/ }))
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('2 kg pommes de terre')
+  })
+
   it('takes the suggestion the arrow keys moved to', async () => {
     const { field, onSubmit, user } = setup()
 

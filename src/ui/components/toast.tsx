@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { fr } from '../i18n/fr'
 
 /**
  * One toast at a time, optionally carrying an undo action — which is what makes
@@ -29,6 +30,19 @@ export function ToastProvider(props: { children: ReactNode }) {
   }, [toast])
 
   const show = useCallback((next: Toast) => setToast({ ...next, id: Date.now() }), [])
+
+  // Commands are fired with `void service.command()` all over the UI. When one
+  // fails — storage full, a locked database — the rejection used to go nowhere
+  // and the tap simply seemed to do nothing. One listener says so instead.
+  useEffect(() => {
+    const onFailure = (event: PromiseRejectionEvent) => {
+      console.error(event.reason)
+      show({ message: fr.common.error })
+    }
+
+    window.addEventListener('unhandledrejection', onFailure)
+    return () => window.removeEventListener('unhandledrejection', onFailure)
+  }, [show])
 
   return (
     <ToastContext.Provider value={show}>

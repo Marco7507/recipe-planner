@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { fr } from '../i18n/fr'
 import { IconButton } from './button'
@@ -9,6 +9,16 @@ import { IconButton } from './button'
  * losing the one underneath. It slides in, the backdrop fades, and both respect
  * `prefers-reduced-motion` through Motion's own handling.
  */
+/**
+ * The sheets open right now, innermost last. Only the innermost one answers
+ * Escape and the back gesture, and the page scroll is unlocked only once the
+ * last one closes — a sheet opened from a sheet used to unlock it on its way
+ * out, and one Escape closed both.
+ */
+const openSheets: symbol[] = []
+
+const isInnermost = (id: symbol) => openSheets.at(-1) === id
+
 export function Sheet(props: {
   open: boolean
   title: ReactNode
@@ -16,27 +26,66 @@ export function Sheet(props: {
   children: ReactNode
   footer?: ReactNode
 }) {
-  const { open, onClose } = props
+  const { open } = props
+
+  // The latest onClose, without re-running the effect below on every render
+  // (callers pass an inline arrow): re-running it would push a history entry
+  // each time.
+  const onCloseRef = useRef(props.onClose)
+  useEffect(() => {
+    onCloseRef.current = props.onClose
+  })
 
   useEffect(() => {
     if (!open) {
       return
     }
 
+    const id = Symbol('sheet')
+    openSheets.push(id)
+    document.body.style.overflow = 'hidden'
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose()
+      if (event.key === 'Escape' && isInnermost(id)) {
+        onCloseRef.current()
+      }
+    }
+
+    // On Android the back gesture is how you close what is on top. Without an
+    // entry of its own, it navigated the screen underneath away — and on the
+    // Liste tab, out of the app. The entry keeps the router's own state so the
+    // router sees the same location.
+    const marker = `sheet-${Math.random().toString(36).slice(2)}`
+    window.history.pushState({ ...window.history.state, sheet: marker }, '')
+    let closedByBack = false
+
+    const onPop = () => {
+      if (isInnermost(id)) {
+        closedByBack = true
+        onCloseRef.current()
       }
     }
 
     window.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
+    window.addEventListener('popstate', onPop)
 
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      window.removeEventListener('popstate', onPop)
+
+      openSheets.splice(openSheets.indexOf(id), 1)
+
+      if (openSheets.length === 0) {
+        document.body.style.overflow = ''
+      }
+
+      // Closed by its button, Escape or the backdrop: take back the entry it
+      // pushed — unless the app has navigated elsewhere since.
+      if (!closedByBack && window.history.state?.sheet === marker) {
+        window.history.back()
+      }
     }
-  }, [open, onClose])
+  }, [open])
 
   return (
     <AnimatePresence>
@@ -51,7 +100,7 @@ export function Sheet(props: {
           <motion.div
             aria-hidden
             className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -70,7 +119,7 @@ export function Sheet(props: {
           >
             <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
               <h2 className="text-lg font-semibold">{props.title}</h2>
-              <IconButton label={fr.common.close} onClick={onClose}>
+              <IconButton label={fr.common.close} onClick={() => onCloseRef.current()}>
                 <X size={20} strokeWidth={2.2} />
               </IconButton>
             </div>

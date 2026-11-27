@@ -68,6 +68,59 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('closes on the back gesture', () => {
+    const { onClose } = setup()
+
+    window.dispatchEvent(new PopStateEvent('popstate'))
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('lets only the innermost of two sheets answer Escape and the back gesture', async () => {
+    const outer = vi.fn()
+    const inner = vi.fn()
+    const user = userEvent.setup()
+
+    // As in the app: the outer sheet is open first, the inner one on top of it.
+    const nested = (innerOpen: boolean) => (
+      <Sheet open title="Catalogue" onClose={outer}>
+        <Sheet open={innerOpen} title="tomates" onClose={inner}>
+          <p>contenu</p>
+        </Sheet>
+      </Sheet>
+    )
+    const view = render(nested(false))
+    view.rerender(nested(true))
+
+    await user.keyboard('{Escape}')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+
+    expect(inner).toHaveBeenCalledTimes(2)
+    expect(outer).not.toHaveBeenCalled()
+  })
+
+  it('keeps the page locked while an outer sheet is still open', () => {
+    const view = render(
+      <Sheet open title="Catalogue" onClose={() => undefined}>
+        <Sheet open title="tomates" onClose={() => undefined}>
+          <p>contenu</p>
+        </Sheet>
+      </Sheet>,
+    )
+
+    view.rerender(
+      <Sheet open title="Catalogue" onClose={() => undefined}>
+        <Sheet open={false} title="tomates" onClose={() => undefined}>
+          <p>contenu</p>
+        </Sheet>
+      </Sheet>,
+    )
+
+    expect(document.body.style.overflow).toBe('hidden')
+    view.unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('locks the page behind it, and lets go when it closes', () => {
     const view = render(
       <Sheet open title="Titre" onClose={() => undefined}>

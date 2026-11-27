@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { fr } from '../i18n/fr'
@@ -17,10 +17,33 @@ export function Screen(props: {
   children: ReactNode
 }) {
   const navigate = useNavigate()
+  const headerRef = useRef<HTMLElement>(null)
+  const [headerHeight, setHeaderHeight] = useState(0)
+
+  // Content that sticks below the header (the aisle titles) needs its real
+  // height: it changes with the safe area, the quick-add preview and the
+  // suggestions, and a fixed guess left the titles half hidden under it.
+  useEffect(() => {
+    const header = headerRef.current
+
+    if (!header || typeof ResizeObserver === 'undefined') {
+      return
+    }
+
+    const observer = new ResizeObserver(() => setHeaderHeight(header.offsetHeight))
+    observer.observe(header)
+    setHeaderHeight(header.offsetHeight)
+
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl pb-[calc(84px+env(safe-area-inset-bottom))]">
+    <div
+      className="mx-auto min-h-dvh max-w-xl pb-[calc(84px+env(safe-area-inset-bottom))]"
+      style={{ '--header-height': `${headerHeight}px` } as CSSProperties}
+    >
       <header
+        ref={headerRef}
         className="sticky top-0 z-20 border-b border-line/70 bg-surface/85 backdrop-blur-xl"
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >

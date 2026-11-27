@@ -8,7 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt', not 'autoUpdate': auto-update reloaded the page under the
+      // user's thumb (losing a half-typed item) and never raised the banner.
+      // A new version now waits until "Recharger" is tapped (§10).
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Recipe Planner',
@@ -38,6 +41,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // The first install still takes control at once, so the app works in
+        // airplane mode from the first visit. Only updates wait.
+        clientsClaim: true,
         runtimeCaching: [
           {
             // The import proxy is the only network call the app makes, and it

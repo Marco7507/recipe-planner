@@ -28,6 +28,14 @@ describe('inferAisle', () => {
     ['poivre noir', Aisle.CondimentsSpices],
     ['papier toilette', Aisle.Household],
     ['éponges', Aisle.Household],
+    ['PQ', Aisle.Household],
+    ['sopalin', Aisle.Household],
+    ['litière', Aisle.Household],
+    ['croquettes chat', Aisle.Household],
+    ['rasoirs', Aisle.Household],
+    ['coton', Aisle.Household],
+    ['coca', Aisle.Drinks],
+    ['mozza', Aisle.Dairy],
     ['lessive liquide', Aisle.Household],
   ] satisfies readonly (readonly [string, Aisle])[])('files "%s" under %s', (name, aisle) => {
     expect(inferAisle(name)).toBe(aisle)
