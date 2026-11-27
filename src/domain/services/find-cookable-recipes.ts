@@ -34,7 +34,12 @@ export function findCookableRecipes(input: FindCookableRecipesInput): readonly C
   const maxMissing = input.maxMissing ?? DEFAULT_MAX_MISSING
   const available = new Set(availableIngredientIds)
 
-  return recipes
+  // A recipe with no required ingredient (only its name so far, §1.1) says
+  // nothing about what you can cook with what you have: it would top the
+  // "ready" list for anyone.
+  const judged = recipes.filter((recipe) => recipe.lines.some((line) => !line.isOptional))
+
+  return judged
     .map((recipe): CookableRecipe => {
       const required = recipe.lines
         .filter((line) => !line.isOptional)

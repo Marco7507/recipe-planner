@@ -43,10 +43,20 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
   const [shortfall, setShortfall] = useState(0)
   const [busy, setBusy] = useState(false)
   const [hasDrawn, setHasDrawn] = useState(false)
+  const [failed, setFailed] = useState(false)
   const drawnForThisOpening = useRef(false)
 
-  const draw = async (keep: readonly Slot[]) => {
+  /**
+   * Draws dishes for every slot not in `keep`. A reroll passes the dish it
+   * replaces as `exclude`, so the dice never bring the same dish back, and
+   * `replaceAt` so the new one lands where the old one was.
+   */
+  const draw = async (
+    keep: readonly Slot[],
+    reroll?: { readonly exclude: Recipe; readonly replaceAt: number },
+  ) => {
     setBusy(true)
+    setFailed(false)
 
     try {
       const keepIds = keep.map((slot) => slot.recipe.id)
@@ -56,14 +66,29 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
         ...(maxDuration === null ? {} : { maxDurationMinutes: maxDuration }),
         weighting,
         lockedRecipeIds: keepIds,
+        ...(reroll ? { excludedRecipeIds: [reroll.exclude.id] } : {}),
       })
 
-      const fresh = result.picked.filter((recipe) => !keepIds.includes(recipe.id))
+      const fresh = result.picked
+        .filter((recipe) => !keepIds.includes(recipe.id))
+        .map((recipe) => ({ recipe, locked: false }))
 
-      setSlots([...keep, ...fresh.map((recipe) => ({ recipe, locked: false }))])
+      if (reroll) {
+        // Nothing else to offer: keep the dish rather than lose the slot.
+        const replacement = fresh[0] ?? { recipe: reroll.exclude, locked: false }
+        const next = [...keep]
+        next.splice(reroll.replaceAt, 0, replacement)
+        setSlots(next)
+      } else {
+        setSlots([...keep, ...fresh])
+      }
+
       setRelaxed(result.relaxedConstraints)
-      setShortfall(result.shortfall)
+      setShortfall(reroll ? 0 : result.shortfall)
       setHasDrawn(true)
+    } catch (cause) {
+      console.error(cause)
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -82,6 +107,9 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
       drawnForThisOpening.current = false
       setHasDrawn(false)
       setSlots([])
+      setRelaxed([])
+      setShortfall(0)
+      setFailed(false)
       return
     }
 
@@ -89,9 +117,26 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
       drawnForThisOpening.current = true
       void draw([])
     }
-    // `draw` closes over the filters, which is the point: reopening redraws
-    // with whatever they are now, and changing one does not redraw by itself.
+    // `draw` closes over the filters; reopening redraws with whatever they are now.
   }, [isOpen])
+
+  /**
+   * Changing a filter or the number of dishes redraws, keeping the locked
+   * dishes. The menu on screen used to stay as it was, so picking
+   * "Végétarien" and then "Ajouter" added the meat dishes anyway.
+   */
+  const filtersKey = JSON.stringify([count, tags, maxDuration, weighting])
+  const drawnFilters = useRef(filtersKey)
+
+  useEffect(() => {
+    if (!isOpen || !hasDrawn || drawnFilters.current === filtersKey) {
+      drawnFilters.current = filtersKey
+      return
+    }
+
+    drawnFilters.current = filtersKey
+    void draw(slots.filter((slot) => slot.locked))
+  }, [filtersKey, isOpen, hasDrawn])
 
   const toggleTag = (tag: Tag) => {
     setTags((current) =>
@@ -106,8 +151,17 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
   }
 
   const commit = async () => {
-    await recipeBook.commitGeneratedMeals(slots.map((slot) => slot.recipe.id))
-    props.onClose()
+    setBusy(true)
+
+    try {
+      await recipeBook.commitGeneratedMeals(slots.map((slot) => slot.recipe.id))
+      props.onClose()
+    } catch (cause) {
+      console.error(cause)
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const lockedSlots = slots.filter((slot) => slot.locked)
@@ -183,7 +237,12 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
                 <IconButton
                   label={fr.generate.reroll}
                   disabled={busy}
-                  onClick={() => void draw(slots.filter((_, at) => at !== index))}
+                  onClick={() =>
+                    void draw(
+                      slots.filter((_, at) => at !== index),
+                      { exclude: slot.recipe, replaceAt: index },
+                    )
+                  }
                   className="text-ink-faint"
                 >
                   <Dices size={18} />
@@ -216,6 +275,8 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
             </ul>
           </motion.div>
         ) : null}
+
+        {failed ? <p className="text-sm text-danger">{fr.common.error}</p> : null}
 
         {shortfall > 0 ? (
           <p className="text-sm text-danger">{fr.generate.shortfall(shortfall)}</p>

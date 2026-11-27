@@ -114,6 +114,10 @@ export const fr = {
     duplicateName: 'Une recette porte déjà ce nom.',
     rating: 'Comment c’était ?',
     ratings: { 1: 'Bof', 2: 'Bien', 3: 'Excellent' },
+    servingsUpdated: 'Déjà dans la liste — portions mises à jour',
+    alreadyOnList: 'Déjà dans la liste',
+    deleted: (name: string) => `« ${name} » supprimée`,
+    noResults: 'Aucune recette ne correspond à cette recherche.',
   },
 
   edit: {
@@ -139,6 +143,7 @@ export const fr = {
     unit: 'Unité',
     note: 'Note',
     markOptional: 'Facultatif',
+    photoError: 'Impossible d’utiliser cette photo',
   },
 
   cook: {
@@ -193,6 +198,8 @@ export const fr = {
     history: 'Historique des listes',
     historyEmpty: 'Aucune liste archivée.',
     historyRestore: 'Refaire cette liste',
+    historyRestored: 'Ajoutée à la liste de courses',
+    historyNothingToAdd: 'Tout est déjà dans la liste',
     historyEntry: (date: string, count: number) => `${date} — ${count} articles`,
     backup: 'Sauvegarde',
     backupExport: 'Exporter en JSON',
@@ -201,6 +208,7 @@ export const fr = {
     backupImportExplain: (summary: string) => `Le fichier contient ${summary}.`,
     backupImportWarning: 'Vos données actuelles seront définitivement remplacées.',
     backupDone: 'Sauvegarde importée.',
+    backupInvalid: 'Ce fichier n’est pas une sauvegarde valide. Rien n’a été modifié.',
     proxy: 'Proxy d’import',
     proxyPlaceholder: 'https://mon-worker.workers.dev',
     proxyHint: 'Nécessaire pour importer une recette depuis une URL.',

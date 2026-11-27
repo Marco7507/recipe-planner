@@ -76,6 +76,32 @@ describe('backup-service', () => {
     expect((await harness.repositories.snapshots.read()).photos).toEqual([])
   })
 
+  it('upgrades the tick state of a list exported before it was one array', async () => {
+    await fillDatabase()
+    const backup = JSON.parse(await harness.backup.exportToJson())
+    const [list] = backup.shoppingLists
+    delete list.checkedLines
+    list.checkedKeys = ['ingredient:x']
+    list.checkedSnapshots = [{ key: 'ingredient:x', quantities: [{ value: 2, unit: 'kg' }] }]
+
+    await harness.backup.importFromJson(JSON.stringify(backup))
+
+    const restored = await harness.repositories.lists.getActive()
+    expect(restored?.checkedLines).toEqual([
+      { key: 'ingredient:x', quantities: [{ value: 2, unit: 'kg' }] },
+    ])
+    expect(restored).not.toHaveProperty('checkedKeys')
+  })
+
+  it('announces only the records you would see, not deleted ones', async () => {
+    const recipe = await fillDatabase()
+    await harness.recipeBook.delete(recipe.id)
+
+    const summary = await harness.backup.summarize(await harness.backup.exportToJson())
+
+    expect(summary.recipes).toBe(0)
+  })
+
   it('refuses a file that is not JSON', async () => {
     await expect(harness.backup.importFromJson('{ nope')).rejects.toThrow('not valid JSON')
   })

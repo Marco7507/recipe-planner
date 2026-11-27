@@ -48,6 +48,7 @@ export function RecipesPage() {
   const cards = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+  const activeList = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
 
   const [search, setSearch] = useState('')
   const [tags, setTags] = useState<readonly Tag[]>([])
@@ -99,10 +100,29 @@ export function RecipesPage() {
 
   const now = Date.now()
 
+  const onList = useMemo(
+    () => new Set((activeList.data?.entries ?? []).map((item) => item.entry.recipeId)),
+    [activeList.data],
+  )
+
+  // A dish already on the list stays as it is: the card has no servings to
+  // change it to, so saying "added" would be a lie.
   const addToList = async (recipeId: string, name: string) => {
-    await shoppingList.addRecipe(recipeId)
-    toast({ message: `${name} · ${fr.recipes.addedToList}` })
+    if (onList.has(recipeId)) {
+      toast({ message: `${name} · ${fr.recipes.alreadyOnList}` })
+      return
+    }
+
+    try {
+      await shoppingList.addRecipe(recipeId)
+      toast({ message: `${name} · ${fr.recipes.addedToList}` })
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
+    }
   }
+
+  const hasRecipes = (cards.data ?? []).length > 0
 
   return (
     <Screen
@@ -150,12 +170,16 @@ export function RecipesPage() {
         </div>
       }
     >
-      {visible.length === 0 ? (
+      {cards.data !== undefined && !hasRecipes ? (
         <EmptyState
           icon={<BookOpen size={26} />}
           title={fr.recipes.empty}
           hint={fr.recipes.emptyHint}
         />
+      ) : null}
+
+      {hasRecipes && visible.length === 0 ? (
+        <EmptyState icon={<Search size={26} />} title={fr.recipes.noResults} />
       ) : null}
 
       <ul className="space-y-2.5 py-3">

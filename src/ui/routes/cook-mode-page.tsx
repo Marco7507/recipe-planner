@@ -6,7 +6,7 @@ import { useCatalogService, useRecipeService } from '../container-context'
 import { containsWord, matchKey } from '../../domain/text'
 import { Button, IconButton } from '../components/button'
 import { EmptyState, Screen } from '../components/layout'
-import { formatQuantity } from '../format/quantity'
+import { formatNumber, formatQuantity } from '../format/quantity'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { formatCountdown, readStepDuration, useTimer } from '../hooks/use-timer'
@@ -54,6 +54,11 @@ export function CookModePage() {
 
   const minutes = readStepDuration(step)
 
+  // Nothing until the recipe is in: "no steps" would flash on every opening.
+  if (recipe.isLoading) {
+    return null
+  }
+
   if (!found || steps.length === 0) {
     return (
       <Screen title={fr.recipes.cookMode} back>
@@ -67,8 +72,8 @@ export function CookModePage() {
       return
     }
 
+    // The timer keeps running: the oven does not care which step is on screen.
     setDirection(next > index ? 1 : -1)
-    timer.stop()
     setIndex(next)
   }
 
@@ -133,9 +138,9 @@ export function CookModePage() {
           </motion.p>
         </AnimatePresence>
 
-        {minutes !== null ? (
+        {minutes !== null || timer.remainingSeconds !== null ? (
           <div className="mt-8">
-            {timer.remainingSeconds === null ? (
+            {timer.remainingSeconds === null && minutes !== null ? (
               <Button
                 variant="soft"
                 size="lg"
@@ -145,7 +150,7 @@ export function CookModePage() {
               >
                 {fr.cook.startTimer(minutes)}
               </Button>
-            ) : (
+            ) : timer.remainingSeconds !== null ? (
               <div className="flex items-center gap-3 rounded-2xl bg-surface-sunken p-3">
                 <motion.span
                   key={timer.isDone ? 'done' : 'running'}
@@ -162,7 +167,7 @@ export function CookModePage() {
                   {fr.cook.stopTimer}
                 </Button>
               </div>
-            )}
+            ) : null}
           </div>
         ) : null}
 
@@ -177,9 +182,11 @@ export function CookModePage() {
                 <li key={ingredient.id} className="flex justify-between gap-3">
                   <span>{ingredient.name}</span>
                   <span className="text-ink-muted tabular-nums">
-                    {line.quantity === null || line.unit === null
+                    {line.quantity === null
                       ? ''
-                      : formatQuantity({ value: line.quantity, unit: line.unit })}
+                      : line.unit === null
+                        ? formatNumber(line.quantity)
+                        : formatQuantity({ value: line.quantity, unit: line.unit })}
                   </span>
                 </li>
               ))}

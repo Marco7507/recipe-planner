@@ -1,33 +1,45 @@
+import { useMemo } from 'react'
+import type { RecipeLineInput } from '../../application/services/recipe-service'
 import type { Ingredient } from '../../domain/model/ingredient'
-import type { RecipeLine } from '../../domain/model/recipe'
 import { ALL_UNITS, type Unit } from '../../domain/model/unit'
 import { Trash2 } from 'lucide-react'
 import { IconButton } from './button'
+import { lineLabel } from '../format/ingredient-text'
 import { unitName } from '../format/unit-label'
 import { fr } from '../i18n/fr'
 
 /**
  * The structured half of the ingredient field (§8.3): quantity, unit, optional
  * flag. It is a toggle away from the textarea, never a step on the way to
- * saving — the textarea alone is a complete way to enter a recipe.
+ * saving — the textarea alone is a complete way to enter a recipe. A line may
+ * name an ingredient that does not exist yet: it is shown by name and created
+ * on save (§1.1).
  */
 export function IngredientEditor(props: {
-  lines: readonly RecipeLine[]
+  lines: readonly RecipeLineInput[]
   ingredients: readonly Ingredient[]
-  onChange: (lines: readonly RecipeLine[]) => void
+  onChange: (lines: readonly RecipeLineInput[]) => void
 }) {
-  const update = (index: number, change: (line: RecipeLine) => RecipeLine) =>
+  const byId = useMemo(
+    () => new Map(props.ingredients.map((item) => [item.id, item])),
+    [props.ingredients],
+  )
+
+  const update = (index: number, change: (line: RecipeLineInput) => RecipeLineInput) =>
     props.onChange(props.lines.map((line, at) => (at === index ? change(line) : line)))
 
   return (
     <ul className="mt-2 space-y-2">
       {props.lines.map((line, index) => (
         <li
-          key={`${line.ingredientId}-${index}`}
+          key={`${line.ingredientId ?? line.name ?? ''}-${index}`}
           className="rounded-2xl border border-line bg-surface-raised p-3"
         >
           <p className="truncate font-medium">
-            {props.ingredients.find((item) => item.id === line.ingredientId)?.name ?? '—'}
+            {lineLabel(line, byId) || '—'}
+            {line.ingredientId === undefined ? (
+              <span className="text-sm font-normal text-ink-faint"> · {fr.edit.newIngredient}</span>
+            ) : null}
           </p>
 
           <div className="mt-2 flex flex-wrap items-center gap-2">

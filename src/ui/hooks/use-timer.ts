@@ -80,19 +80,30 @@ export function useTimer(): Timer {
   return { remainingSeconds, isDone, start, stop }
 }
 
-/** "laisser cuire 20 minutes" → 20. The first duration in the step wins. */
+/**
+ * Hours, with the minutes that may follow them ("1 h 15", "1h30", "1 heure et
+ * 15 minutes"), or minutes alone ("20 min", "20 mn"). A letter right after the
+ * unit means it was the start of a word — "2 haricots" is no duration.
+ */
+const STEP_DURATION =
+  /(\d+)\s*(?:heures?|h)(?![a-zà-ÿ])(?:\s*(?:et\s+)?(\d{1,2})(?!\d)(?:\s*(?:minutes?|min|mn)(?![a-zà-ÿ]))?)?|(\d+)\s*(?:minutes?|min|mn)(?![a-zà-ÿ])/i
+
+/** "laisser cuire 20 minutes" → 20, "1 h 15" → 75. The first duration in the step wins. */
 export function readStepDuration(step: string): number | null {
-  const match = /(\d+)\s*(h(?:eures?)?|min(?:utes?)?)\b/i.exec(step)
-  if (!match?.[1]) {
+  const match = STEP_DURATION.exec(step)
+  if (!match) {
     return null
   }
 
-  const value = Number(match[1])
-  if (!Number.isFinite(value) || value <= 0) {
+  const [, hours, minutesAfterHours, minutesAlone] = match
+  const total =
+    hours === undefined ? Number(minutesAlone) : Number(hours) * 60 + Number(minutesAfterHours ?? 0)
+
+  if (!Number.isFinite(total) || total <= 0) {
     return null
   }
 
-  return match[2]?.toLowerCase().startsWith('h') ? value * 60 : value
+  return total
 }
 
 export function formatCountdown(seconds: number): string {

@@ -6,7 +6,7 @@ import { createImportService } from '../application/services/import-service'
 import { createRecipeService } from '../application/services/recipe-service'
 import { createShoppingListService } from '../application/services/shopping-list-service'
 import { createStatisticsService } from '../application/services/statistics-service'
-import { createTaskQueue } from '../application/task-queue'
+import { createTaskQueue, EVERY_LOCK } from '../application/task-queue'
 import { createDexieCookLogRepository } from '../infrastructure/dexie/cook-log-repository'
 import { RecipePlannerDatabase } from '../infrastructure/dexie/database'
 import { createDexieIngredientRepository } from '../infrastructure/dexie/ingredient-repository'
@@ -53,8 +53,8 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const ids = overrides.ids ?? createCryptoIdGenerator()
   const random = overrides.random ?? createWebCryptoRandomSource()
 
-  // One queue for every write, so two commands never interleave a
-  // read-modify-write on the same aggregate.
+  // One queue shared by every service, with a lock per group of data, so two
+  // commands never interleave a read-modify-write on the same aggregate.
   const queue = createTaskQueue()
 
   const recipes = createDexieRecipeRepository(db)
@@ -88,6 +88,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       settings,
       clock,
       ids,
+      photos,
       random,
       queue,
     }),
@@ -102,7 +103,11 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     async startup(): Promise<void> {
       // Ask the browser to keep the data: IndexedDB is the only copy there is.
       await navigator.storage?.persist?.().catch(() => false)
-      await seedDatabaseIfNeeded({ ingredients, recipes, settings, clock })
+      // Under every lock: an item typed during the very first launch must not
+      // create an ingredient the seed is about to add as well.
+      await queue.run(EVERY_LOCK, () =>
+        seedDatabaseIfNeeded({ ingredients, recipes, settings, clock }),
+      )
       await purgeTombstones(db, clock.now() - TOMBSTONE_RETENTION_DAYS * 24 * 60 * 60 * 1000)
     },
   }

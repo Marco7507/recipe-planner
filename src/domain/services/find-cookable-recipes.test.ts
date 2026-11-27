@@ -117,9 +117,8 @@ describe('findCookableRecipes', () => {
     ])
   })
 
-  it('treats a recipe with no required ingredient as cookable', () => {
-    expect(find([recipe('a', []), recipe('b', [line('cream', true)])], [])).toHaveLength(2)
-    expect(find([recipe('a', [])], [])[0]?.ratio).toBe(1)
+  it('leaves out a recipe with no required ingredient: it says nothing about what you have', () => {
+    expect(find([recipe('a', []), recipe('b', [line('cream', true)])], [])).toEqual([])
   })
 
   it('ignores a line whose ingredient no longer exists', () => {

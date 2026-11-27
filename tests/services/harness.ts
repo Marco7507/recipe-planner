@@ -100,6 +100,7 @@ export async function createHarness(options: HarnessOptions = {}) {
       settings,
       clock,
       ids,
+      photos,
       random,
       queue,
     }),

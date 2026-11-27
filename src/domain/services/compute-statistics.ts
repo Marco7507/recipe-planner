@@ -133,10 +133,16 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
 
   const selections: Selection[] = []
 
+  // A dish counts on the day the shopping was done, not the day it was added:
+  // a list started late in February and completed in March is March's.
+  const countedAt = (list: ShoppingList, addedAt: number) => list.closedAt ?? addedAt
+
   for (const list of completedLists) {
     for (const entry of list.recipeEntries) {
-      if (inPeriod(entry.addedAt)) {
-        selections.push({ recipeId: entry.recipeId, at: entry.addedAt })
+      const at = countedAt(list, entry.addedAt)
+
+      if (inPeriod(at)) {
+        selections.push({ recipeId: entry.recipeId, at })
       }
     }
   }
@@ -229,19 +235,23 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
   for (const list of completedLists) {
     const onThisList = new Set<IngredientId>()
     for (const entry of list.recipeEntries) {
-      if (!inPeriod(entry.addedAt)) {
+      if (!inPeriod(countedAt(list, entry.addedAt))) {
         continue
       }
 
       for (const line of recipeById.get(entry.recipeId)?.lines ?? []) {
-        // Struck off the list: it was not bought.
-        if (contributesIngredient(entry, line.ingredientId)) {
+        // Struck off the list, or a pantry staple a recipe merely mentions
+        // (salt, oil): neither was bought. Typed in by hand, a staple counts.
+        const isStaple = ingredients.get(line.ingredientId)?.isPantryStaple ?? false
+
+        if (contributesIngredient(entry, line.ingredientId) && !isStaple) {
           onThisList.add(line.ingredientId)
         }
       }
     }
+
     for (const item of list.freeItems) {
-      if (item.ingredientId && inPeriod(item.addedAt)) {
+      if (item.ingredientId && inPeriod(countedAt(list, item.addedAt))) {
         onThisList.add(item.ingredientId)
       }
     }

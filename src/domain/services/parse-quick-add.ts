@@ -196,6 +196,75 @@ function readNumber(token: Token): number | null {
   return null
 }
 
+/** "1 ½" or "1½": a whole number and a fraction glyph make one quantity. */
+const MIXED_FRACTION = /^(\d+)([½¼¾⅓⅔])$/
+
+/** "1 500 g": the leading group of a number written with thousands separators… */
+const LEADING_GROUP = /^\d{1,3}$/
+
+/** …and each following group, the last one possibly carrying decimals or a unit. */
+const THOUSANDS_GROUP = /^\d{3}(?:[.,]\d+)?[a-z]*$/i
+
+interface QuantityRead {
+  readonly value: number
+  /** A unit glued to the digits, as in "200g". */
+  readonly unit: Unit | null
+  /** How many tokens the quantity spans. */
+  readonly length: number
+}
+
+/**
+ * The quantity at the head of a line, which may span several tokens: French
+ * groups thousands with a (narrow, no-break) space — "1 500" — and writes a
+ * mixed number as "1 ½". Both are what `ui/format/quantity.ts` produces, so
+ * reading them back is what makes a rendered line round-trip.
+ */
+function readQuantity(tokens: readonly Token[], at: number): QuantityRead | null {
+  const first = tokens[at]
+  if (!first) {
+    return null
+  }
+
+  const mixed = MIXED_FRACTION.exec(first.raw)
+  if (mixed?.[1] && mixed[2]) {
+    return { value: Number(mixed[1]) + (VULGAR_FRACTIONS[mixed[2]] ?? 0), unit: null, length: 1 }
+  }
+
+  let raw = first.raw
+  let length = 1
+
+  if (LEADING_GROUP.test(raw)) {
+    let next = tokens[at + length]
+    while (next && THOUSANDS_GROUP.test(next.raw)) {
+      raw += next.raw
+      length += 1
+
+      // Decimals or a glued unit can only close the number.
+      if (!/^\d{3}$/.test(next.raw)) {
+        break
+      }
+
+      next = tokens[at + length]
+    }
+  }
+
+  const token = length === 1 ? first : { raw, fold: foldText(raw), start: first.start }
+  const value = readNumber(token)
+  if (value === null) {
+    return null
+  }
+
+  const unit = readGluedUnit(token)
+  const following = tokens[at + length]
+  const fraction = following ? VULGAR_FRACTIONS[following.raw] : undefined
+
+  if (unit === null && /^\d+$/.test(raw) && fraction !== undefined) {
+    return { value: value + fraction, unit: null, length: length + 1 }
+  }
+
+  return { value, unit, length }
+}
+
 /** The unit glued to the digits, as in "200g" or "1,5L". */
 function readGluedUnit(token: Token): Unit | null {
   const glued = /^\d+(?:[.,]\d+)?([a-z]+)$/.exec(token.raw.toLowerCase())
@@ -274,13 +343,12 @@ export function parseQuickAdd(
     consumedQuantityOrUnit = true
     cursor += vagueLength
   } else {
-    const first = tokens[cursor]
-    const value = first ? readNumber(first) : null
-    if (first && value !== null) {
-      quantity = value
-      cursor += 1
+    const read = readQuantity(tokens, cursor)
+    if (read) {
+      quantity = read.value
+      cursor += read.length
       consumedQuantityOrUnit = true
-      unit = readGluedUnit(first)
+      unit = read.unit
     }
   }
 

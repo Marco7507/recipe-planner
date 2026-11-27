@@ -11,7 +11,7 @@ import { Sheet } from '../components/sheet'
 import { Stepper } from '../components/stepper'
 import { useToast } from '../components/toast'
 import { formatDuration } from '../format/date'
-import { formatQuantity } from '../format/quantity'
+import { formatNumber, formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
@@ -29,10 +29,12 @@ export function RecipeDetailPage() {
   const recipe = useSubscribable(() => recipeBook.observeRecipe(id), [recipeBook, id])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+  const activeList = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
 
   const [servings, setServings] = useState<number | null>(null)
   const [rating, setRating] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const byId = useMemo(
     () => new Map((ingredients.data ?? []).map((item) => [item.id, item])),
@@ -59,6 +61,50 @@ export function RecipeDetailPage() {
   }
 
   const scale = found.servings > 0 ? wanted / found.servings : 1
+
+  const isOnList = (activeList.data?.entries ?? []).some((item) => item.entry.recipeId === found.id)
+
+  /** Runs a command, and only then says how it went. */
+  const run = async (command: () => Promise<unknown>, success: string) => {
+    setBusy(true)
+
+    try {
+      await command()
+      toast({ message: success })
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Adding a dish already on the list would be a silent no-op: the stepper's
+  // servings are what the user is asking for, so they replace the entry's.
+  const addToList = () =>
+    isOnList
+      ? run(() => shoppingList.changeEntryServings(found.id, wanted), fr.recipes.servingsUpdated)
+      : run(() => shoppingList.addRecipe(found.id, wanted), fr.recipes.addedToList)
+
+  const logCooking = (value?: CookRating) => {
+    setRating(false)
+    void run(() => recipeBook.logCooking(found.id, value), fr.recipes.cookingLogged)
+  }
+
+  const remove = async () => {
+    setBusy(true)
+
+    try {
+      await recipeBook.delete(found.id)
+      toast({ message: fr.recipes.deleted(found.name) })
+      // Replaced, so going back does not land on the page of a deleted recipe.
+      void navigate('/recipes', { replace: true })
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
+      setBusy(false)
+    }
+  }
 
   return (
     <Screen
@@ -98,10 +144,8 @@ export function RecipeDetailPage() {
           size="lg"
           fullWidth
           icon={<Plus size={18} />}
-          onClick={() => {
-            void shoppingList.addRecipe(found.id, wanted)
-            toast({ message: fr.recipes.addedToList })
-          }}
+          disabled={busy}
+          onClick={() => void addToList()}
         >
           {fr.recipes.addToList}
         </Button>
@@ -127,9 +171,11 @@ export function RecipeDetailPage() {
                   </span>
 
                   <span className="shrink-0 font-medium text-ink-muted tabular-nums">
-                    {line.quantity === null || line.unit === null
+                    {line.quantity === null
                       ? ''
-                      : formatQuantity({ value: line.quantity * scale, unit: line.unit })}
+                      : line.unit === null
+                        ? formatNumber(line.quantity * scale)
+                        : formatQuantity({ value: line.quantity * scale, unit: line.unit })}
                   </span>
                 </li>
               )
@@ -193,11 +239,8 @@ export function RecipeDetailPage() {
               key={value}
               variant="secondary"
               size="lg"
-              onClick={() => {
-                void recipeBook.logCooking(found.id, value)
-                setRating(false)
-                toast({ message: fr.recipes.cookingLogged })
-              }}
+              disabled={busy}
+              onClick={() => logCooking(value)}
             >
               {fr.recipes.ratings[value]}
             </Button>
@@ -209,11 +252,8 @@ export function RecipeDetailPage() {
           size="lg"
           fullWidth
           className="mt-3"
-          onClick={() => {
-            void recipeBook.logCooking(found.id)
-            setRating(false)
-            toast({ message: fr.recipes.cookingLogged })
-          }}
+          disabled={busy}
+          onClick={() => logCooking()}
         >
           {fr.recipes.logCooking}
         </Button>
@@ -229,7 +269,8 @@ export function RecipeDetailPage() {
             size="lg"
             fullWidth
             className="bg-danger"
-            onClick={() => void recipeBook.delete(found.id).then(() => navigate('/recipes'))}
+            disabled={busy}
+            onClick={() => void remove()}
           >
             {fr.common.delete}
           </Button>

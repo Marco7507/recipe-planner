@@ -33,6 +33,9 @@ export function ListPage() {
   const data = view.data
   const byAisle = useMemo(() => groupByAisle(data?.lines ?? []), [data?.lines])
   const hasLines = (data?.lines.length ?? 0) > 0
+  // A dish with no ingredient yet (only its name, §1.1) still makes a list
+  // worth completing — otherwise it could never count in the statistics.
+  const hasContent = hasLines || (data?.entries.length ?? 0) > 0
 
   const removeLine = async (key: string, label: string) => {
     const removed = await shoppingList.removeLine(key)
@@ -72,7 +75,7 @@ export function ListPage() {
         onGenerate={() => setGenerating(true)}
       />
 
-      {data && !hasLines ? (
+      {data && !hasContent ? (
         <EmptyState
           icon={<ShoppingBasket size={26} />}
           title={fr.list.empty}
@@ -82,7 +85,7 @@ export function ListPage() {
 
       {byAisle.map(([aisle, lines]) => (
         <section key={aisle} className="pb-5">
-          <h2 className="sticky top-[124px] z-10 -mx-4 bg-surface/90 px-4 py-2 text-xs font-semibold tracking-[0.08em] text-ink-faint uppercase backdrop-blur">
+          <h2 className="sticky top-(--header-height) z-10 -mx-4 bg-surface/90 px-4 py-2 text-xs font-semibold tracking-[0.08em] text-ink-faint uppercase backdrop-blur">
             {formatAisle(aisle)}
           </h2>
 
@@ -102,7 +105,7 @@ export function ListPage() {
         </section>
       ))}
 
-      {hasLines ? (
+      {hasContent ? (
         <Button
           variant="secondary"
           size="lg"

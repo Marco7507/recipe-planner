@@ -9,31 +9,59 @@ import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
 
 /** Export and restore — the only safety net while the app is local-only (§8.6). */
-
-/** Export and restore — the only safety net while the app is local-only. */
 export function BackupSheet(props: SettingsSheetProps) {
   const backup = useBackupService()
   const toast = useToast()
   const [pending, setPending] = useState<{ json: string; summary: BackupSummary } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [restoring, setRestoring] = useState(false)
 
   const download = async () => {
-    const json = await backup.exportToJson()
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `recipe-planner-${new Date().toISOString().slice(0, 10)}.json`
-    anchor.click()
-    URL.revokeObjectURL(url)
+    try {
+      const json = await backup.exportToJson()
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `recipe-planner-${new Date().toISOString().slice(0, 10)}.json`
+      anchor.click()
+
+      // Revoking at once cancels the download in Safari, and so on an iPhone.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (cause) {
+      console.error(cause)
+      setError(fr.common.error)
+    }
   }
 
   const pick = async (file: File) => {
     setError(null)
-    const json = await file.text()
+
     try {
+      const json = await file.text()
       setPending({ json, summary: await backup.summarize(json) })
     } catch {
-      setError(fr.common.error)
+      setError(fr.settings.backupInvalid)
+    }
+  }
+
+  const restore = async () => {
+    if (!pending || restoring) {
+      return
+    }
+
+    setRestoring(true)
+
+    try {
+      await backup.importFromJson(pending.json)
+      setPending(null)
+      props.onClose()
+      toast({ message: fr.settings.backupDone })
+    } catch (cause) {
+      console.error(cause)
+      setPending(null)
+      setError(fr.settings.backupInvalid)
+    } finally {
+      setRestoring(false)
     }
   }
 
@@ -58,6 +86,11 @@ export function BackupSheet(props: SettingsSheetProps) {
           className="sr-only"
           onChange={(event) => {
             const file = event.target.files?.[0]
+
+            // Cleared, so picking the same file again — after cancelling the
+            // confirmation, say — still triggers a change.
+            event.target.value = ''
+
             if (file) {
               void pick(file)
             }
@@ -77,17 +110,8 @@ export function BackupSheet(props: SettingsSheetProps) {
             size="lg"
             fullWidth
             className="bg-danger"
-            onClick={() => {
-              if (!pending) {
-                return
-              }
-
-              void backup.importFromJson(pending.json).then(() => {
-                setPending(null)
-                props.onClose()
-                toast({ message: fr.settings.backupDone })
-              })
-            }}
+            disabled={restoring}
+            onClick={() => void restore()}
           >
             {fr.common.confirm}
           </Button>
@@ -97,7 +121,7 @@ export function BackupSheet(props: SettingsSheetProps) {
           <>
             <p className="text-sm">
               {fr.settings.backupImportExplain(
-                `${pending.summary.recipes} recettes, ${pending.summary.ingredients} ingrédients, ${pending.summary.shoppingLists} listes, ${pending.summary.photos} photos`,
+                `${pending.summary.recipes} recettes, ${pending.summary.ingredients} ingrédients, ${pending.summary.shoppingLists} listes, ${pending.summary.cookLogs} repas cuisinés, ${pending.summary.photos} photos`,
               )}
             </p>
             <p className="mt-3 text-sm text-danger">{fr.settings.backupImportWarning}</p>

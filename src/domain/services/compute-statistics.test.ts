@@ -275,6 +275,30 @@ describe('computeStatistics — purchased ingredients', () => {
     expect(stats.topPurchasedIngredients).toEqual([])
   })
 
+  it('counts a dish on the day the shopping was done', () => {
+    // Started long ago, completed yesterday: it belongs to the last 3 months.
+    const stats = compute({
+      period: StatisticsPeriod.ThreeMonths,
+      lists: [list('l1', [['pasta', NOW - 200 * DAY]], { closedAt: NOW - DAY })],
+    })
+    expect(stats.topSelected.map((entry) => entry.recipe.id)).toEqual(['pasta'])
+  })
+
+  it('leaves out the pantry staples a recipe merely mentions', () => {
+    const salted = [
+      {
+        ...recipe('pasta'),
+        lines: [{ ingredientId: 'salt', quantity: null, unit: null, isOptional: false }],
+      },
+    ]
+    const stats = compute({
+      recipes: salted,
+      ingredients: new Map([['salt', { ...ingredient('salt'), isPantryStaple: true }]]),
+      lists: [list('l1', [['pasta', NOW - DAY]])],
+    })
+    expect(stats.topPurchasedIngredients).toEqual([])
+  })
+
   it('counts resolved free items too', () => {
     const stats = compute({
       lists: [

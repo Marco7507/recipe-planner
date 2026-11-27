@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useRecipeService } from '../../container-context'
 import type { CookableRecipe } from '../../../domain/services/find-cookable-recipes'
@@ -8,17 +8,29 @@ import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 
 /** "Qu'est-ce que je peux cuisiner ?" — the three sections of §5.9. */
-
-/** "Qu'est-ce que je peux cuisiner ?" (§5.9) */
 export function CookableSheet(props: SettingsSheetProps) {
   const recipeBook = useRecipeService()
   const [results, setResults] = useState<readonly CookableRecipe[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  // Each opening starts afresh: the list may have changed since the last one.
+  useEffect(() => {
+    if (!props.open) {
+      setResults(null)
+      setFailed(false)
+    }
+  }, [props.open])
 
   const run = async () => {
     setBusy(true)
+    setFailed(false)
+
     try {
       setResults(await recipeBook.findCookableRecipes())
+    } catch (cause) {
+      console.error(cause)
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -45,6 +57,8 @@ export function CookableSheet(props: SettingsSheetProps) {
       <Button variant="secondary" size="lg" fullWidth onClick={() => void run()} disabled={busy}>
         {fr.settings.cookableFromList}
       </Button>
+
+      {failed ? <p className="mt-3 text-sm text-danger">{fr.common.error}</p> : null}
 
       {results !== null && results.length === 0 ? (
         <p className="py-8 text-center text-sm text-ink-muted">{fr.settings.cookableEmpty}</p>

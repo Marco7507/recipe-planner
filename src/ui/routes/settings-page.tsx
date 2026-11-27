@@ -138,11 +138,14 @@ export function SettingsPage() {
           <input
             value={proxyValue}
             onChange={(event) => setProxy(event.target.value)}
-            onBlur={() =>
+            onBlur={() => {
               void catalog.updateSettings({
                 importProxyUrl: proxyValue.trim() === '' ? null : proxyValue.trim(),
               })
-            }
+
+              // Back to the stored value, so a later restore shows through.
+              setProxy(null)
+            }}
             placeholder={fr.settings.proxyPlaceholder}
             inputMode="url"
             className="mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"

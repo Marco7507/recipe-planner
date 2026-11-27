@@ -63,6 +63,36 @@ describe('parseQuickAdd — quantities', () => {
     expect(parseQuickAdd('¾ l de lait').quantity).toBe(0.75)
   })
 
+  it('reads a whole number followed by a fraction glyph as one quantity', () => {
+    expect(parseQuickAdd('1 ½ c. à s. huile')).toMatchObject({
+      quantity: 1.5,
+      unit: Unit.Tablespoon,
+      name: 'huile',
+    })
+    expect(parseQuickAdd('2½ citrons')).toMatchObject({ quantity: 2.5, name: 'citrons' })
+    expect(parseQuickAdd('1\u00a0¼ l de lait')).toMatchObject({ quantity: 1.25, unit: Unit.Litre })
+  })
+
+  it('reads thousands grouped with a space, a no-break space or a narrow one', () => {
+    expect(parseQuickAdd('1 500 g farine')).toMatchObject({
+      quantity: 1500,
+      unit: Unit.Gram,
+      name: 'farine',
+    })
+    expect(parseQuickAdd('1\u202f500 g farine')).toMatchObject({ quantity: 1500, unit: Unit.Gram })
+    expect(parseQuickAdd('1\u00a0000\u00a0000 grains de riz')).toMatchObject({
+      quantity: 1_000_000,
+      name: 'grains de riz',
+    })
+    expect(parseQuickAdd('2 500,5 g farine')).toMatchObject({ quantity: 2500.5, unit: Unit.Gram })
+    expect(parseQuickAdd('1 500g farine')).toMatchObject({ quantity: 1500, unit: Unit.Gram })
+  })
+
+  it('does not merge numbers that are not thousands groups', () => {
+    expect(parseQuickAdd('2 50 g beurre')).toMatchObject({ quantity: 2, name: '50 g beurre' })
+    expect(parseQuickAdd('1500 3 tomates').quantity).toBe(1500)
+  })
+
   it('reads a unit glued to the digits', () => {
     expect(parseQuickAdd('200g farine')).toMatchObject({ quantity: 200, unit: Unit.Gram })
     expect(parseQuickAdd('1,5l lait')).toMatchObject({ quantity: 1.5, unit: Unit.Litre })

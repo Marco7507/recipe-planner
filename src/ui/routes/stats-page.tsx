@@ -29,9 +29,12 @@ export function StatsPage() {
 
   const data = stats.data
   const now = Date.now()
+  // Every recipe has a "last cooked" entry, the never-cooked ones with no
+  // date: only the dated ones are something to show.
+  const cooked = (data?.lastCooked ?? []).filter((entry) => entry.at !== null)
   const hasAnything =
     (data?.topSelected.length ?? 0) > 0 ||
-    (data?.lastCooked.length ?? 0) > 0 ||
+    cooked.length > 0 ||
     (data?.topPurchasedIngredients.length ?? 0) > 0
 
   const topCount = data?.topSelected[0]?.count ?? 1
@@ -56,7 +59,9 @@ export function StatsPage() {
         </div>
       }
     >
-      {!hasAnything ? <EmptyState icon={<BarChart3 size={26} />} title={fr.stats.empty} /> : null}
+      {data && !hasAnything ? (
+        <EmptyState icon={<BarChart3 size={26} />} title={fr.stats.empty} />
+      ) : null}
 
       {(data?.topSelected.length ?? 0) > 0 ? (
         <StatCard title={fr.stats.topSelected}>
@@ -91,22 +96,19 @@ export function StatsPage() {
         </StatCard>
       ) : null}
 
-      {(data?.lastCooked.length ?? 0) > 0 ? (
+      {cooked.length > 0 ? (
         <StatCard title={fr.stats.lastCooked}>
           <ul className="space-y-1">
-            {data?.lastCooked
-              .filter((entry) => entry.at !== null)
-              .slice(0, 10)
-              .map((entry) => (
-                <li key={entry.recipe.id} className="flex justify-between gap-3 py-1 text-sm">
-                  <Link to={`/recipes/${entry.recipe.id}`} className="truncate">
-                    {entry.recipe.name}
-                  </Link>
-                  <span className="shrink-0 text-ink-muted">
-                    {entry.at === null ? '' : formatRelativeDate(entry.at, now)}
-                  </span>
-                </li>
-              ))}
+            {cooked.slice(0, 10).map((entry) => (
+              <li key={entry.recipe.id} className="flex justify-between gap-3 py-1 text-sm">
+                <Link to={`/recipes/${entry.recipe.id}`} className="truncate">
+                  {entry.recipe.name}
+                </Link>
+                <span className="shrink-0 text-ink-muted">
+                  {entry.at === null ? '' : formatRelativeDate(entry.at, now)}
+                </span>
+              </li>
+            ))}
           </ul>
         </StatCard>
       ) : null}

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useCatalogService, useContainer, useRecipeService } from '../container-context'
+import type { RecipeLineInput } from '../../application/services/recipe-service'
 import type { PhotoId } from '../../domain/model/identifiers'
-import type { RecipeLine } from '../../domain/model/recipe'
 import { ALL_TAGS, type Tag } from '../../domain/model/tag'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
 import { inferAisle } from '../../domain/services/infer-aisle'
@@ -13,7 +13,9 @@ import { Chip } from '../components/chip'
 import { IngredientEditor } from '../components/ingredient-editor'
 import { Screen } from '../components/layout'
 import { Stepper } from '../components/stepper'
+import { useToast } from '../components/toast'
 import { formatAisle } from '../format/aisle-label'
+import { parseIngredientText, renderIngredientText } from '../format/ingredient-text'
 import { formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
@@ -23,6 +25,12 @@ import { useSubscribable } from '../hooks/use-subscribable'
  * New and edit are the same screen (SPEC.md §8.3). The only required field is
  * the name: `Enregistrer` lights up as soon as it is non-empty, and nothing
  * else ever blocks the save (§1.1).
+ *
+ * Ingredients have two faces, the textarea and the detailed view, and only one
+ * is live at a time: `draft` holds the detailed view's lines while it is open,
+ * `ingredientText` the text otherwise. `baseLines` are the lines the text was
+ * last rendered from, so converting the text back keeps what text cannot show
+ * (see `format/ingredient-text.ts`).
  */
 
 export function RecipeEditPage() {
@@ -32,6 +40,7 @@ export function RecipeEditPage() {
   const recipeBook = useRecipeService()
   const catalog = useCatalogService()
   const container = useContainer()
+  const toast = useToast()
 
   const existing = useSubscribable(() => recipeBook.observeRecipe(id ?? ''), [recipeBook, id])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
@@ -43,40 +52,43 @@ export function RecipeEditPage() {
   const [name, setName] = useState('')
   const [servings, setServings] = useState(2)
   const [ingredientText, setIngredientText] = useState('')
+  const [baseLines, setBaseLines] = useState<readonly RecipeLineInput[]>([])
+  const [draft, setDraft] = useState<readonly RecipeLineInput[] | null>(null)
   const [stepText, setStepText] = useState('')
   const [duration, setDuration] = useState('')
   const [tags, setTags] = useState<readonly Tag[]>([])
   const [photoId, setPhotoId] = useState<PhotoId | null>(null)
-  const [detailed, setDetailed] = useState(false)
-  const [lines, setLines] = useState<readonly RecipeLine[] | null>(null)
   const [showMore, setShowMore] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
+  // State updates land on the next render; a second tap can come before that.
+  const savingRef = useRef(false)
+
+  const detailed = draft !== null
+  const byId = useMemo(
+    () => new Map((ingredients.data ?? []).map((item) => [item.id, item])),
+    [ingredients.data],
+  )
 
   // Fill the form once: from the recipe being edited, or from an import draft.
+  // Not before the catalogue is in, though: rendering lines without their
+  // ingredient names would turn them into nameless lines, and saving would then
+  // wipe them.
   useEffect(() => {
-    if (loaded) {
+    if (loaded || !ingredients.data || !settings.data) {
       return
     }
 
-    const byId = new Map((ingredients.data ?? []).map((item) => [item.id, item]))
+    if (id) {
+      if (!existing.data) {
+        return
+      }
 
-    if (id && existing.data) {
       const recipe = existing.data
       setName(recipe.name)
       setServings(recipe.servings)
-      setIngredientText(
-        recipe.lines
-          .map((line) => {
-            const label = byId.get(line.ingredientId)?.name ?? ''
-            if (line.quantity === null || line.unit === null) {
-              return label
-            }
-
-            return `${formatQuantity({ value: line.quantity, unit: line.unit })} ${label}`
-          })
-          .join('\n'),
-      )
+      setBaseLines(recipe.lines)
+      setIngredientText(renderIngredientText(recipe.lines, byId))
       setStepText(recipe.steps.join('\n'))
       setDuration(recipe.durationMinutes === null ? '' : String(recipe.durationMinutes))
       setTags(recipe.tags)
@@ -85,24 +97,18 @@ export function RecipeEditPage() {
       return
     }
 
-    if (!id) {
-      if (imported) {
-        setName(imported.name)
-        if (imported.servings !== null) {
-          setServings(imported.servings)
-        }
-
-        setIngredientText(imported.lines.map((line) => line.source).join('\n'))
-        setStepText(imported.steps.join('\n'))
-        setDuration(imported.durationMinutes === null ? '' : String(imported.durationMinutes))
-      } else if (settings.data) {
-        setServings(settings.data.defaultServings)
-      }
-      if (imported || settings.data) {
-        setLoaded(true)
-      }
+    if (imported) {
+      setName(imported.name)
+      setServings(imported.servings ?? settings.data.defaultServings)
+      setIngredientText(imported.lines.map((line) => line.source).join('\n'))
+      setStepText(imported.steps.join('\n'))
+      setDuration(imported.durationMinutes === null ? '' : String(imported.durationMinutes))
+    } else {
+      setServings(settings.data.defaultServings)
     }
-  }, [existing.data, id, imported, ingredients.data, loaded, settings.data])
+
+    setLoaded(true)
+  }, [byId, existing.data, id, imported, ingredients.data, loaded, settings.data])
 
   // Live chips under the textarea, parsed against the catalogue (§8.3).
   const preview = useMemo(
@@ -110,20 +116,20 @@ export function RecipeEditPage() {
     [ingredientText, ingredients.data],
   )
 
-  const structured: readonly RecipeLine[] =
-    lines ??
-    preview.flatMap((line) =>
-      line.ingredient
-        ? [
-            {
-              ingredientId: line.ingredient.id,
-              quantity: line.quantity,
-              unit: line.unit,
-              isOptional: false,
-            },
-          ]
-        : [],
-    )
+  /** The lines as they stand, whichever face is live. */
+  const currentLines = (): readonly RecipeLineInput[] =>
+    draft ?? parseIngredientText(ingredientText, ingredients.data ?? [], baseLines)
+
+  const toggleDetailed = () => {
+    if (draft === null) {
+      setDraft(currentLines())
+      return
+    }
+
+    setBaseLines(draft)
+    setIngredientText(renderIngredientText(draft, byId))
+    setDraft(null)
+  }
 
   // Allowed, but worth mentioning — you may be about to duplicate a recipe by
   // accident (§14.5). It never blocks the save.
@@ -136,14 +142,19 @@ export function RecipeEditPage() {
     )
 
   const save = async () => {
+    if (savingRef.current) {
+      return
+    }
+
+    savingRef.current = true
     setSaving(true)
+
     try {
       const saved = await recipeBook.save({
         ...(id ? { id } : {}),
         name,
         servings,
-        // The structured view wins when it was actually opened and edited.
-        ...(detailed && lines ? { lines } : { ingredientText }),
+        lines: currentLines(),
         steps: stepText
           .split('\n')
           .map((step) => step.trim())
@@ -153,17 +164,35 @@ export function RecipeEditPage() {
         photoId,
         ...(imported?.sourceUrl ? { sourceUrl: imported.sourceUrl } : {}),
       })
-      void navigate(`/recipes/${saved.id}`, { replace: true })
+
+      // Editing came from the recipe's page: going back returns to it, rather
+      // than stacking a second copy of it on the history. A new recipe has no
+      // page behind it yet — nor has a form opened straight from a link — so
+      // the form gives way to it.
+      if (id && location.key !== 'default') {
+        void navigate(-1)
+      } else {
+        void navigate(`/recipes/${saved.id}`, { replace: true })
+      }
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
     } finally {
+      savingRef.current = false
       setSaving(false)
     }
   }
 
   const pickPhoto = async (file: File) => {
-    const compressed = await container.compressImage(file)
-    const nextId = crypto.randomUUID()
-    await container.photos.put(nextId, compressed)
-    setPhotoId(nextId)
+    try {
+      const compressed = await container.compressImage(file)
+      const nextId = crypto.randomUUID()
+      await container.photos.put(nextId, compressed)
+      setPhotoId(nextId)
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.edit.photoError })
+    }
   }
 
   return (
@@ -174,7 +203,7 @@ export function RecipeEditPage() {
         <Button
           variant="primary"
           icon={<Check size={17} />}
-          disabled={name.trim() === '' || saving}
+          disabled={!loaded || name.trim() === '' || saving}
           onClick={() => void save()}
         >
           {fr.common.save}
@@ -206,23 +235,17 @@ export function RecipeEditPage() {
             <button
               type="button"
               className="min-h-11 rounded-lg px-2 text-sm font-medium text-accent hover:bg-accent-soft"
-              onClick={() => {
-                if (!detailed) {
-                  setLines(structured)
-                }
-
-                setDetailed(!detailed)
-              }}
+              onClick={toggleDetailed}
             >
               {detailed ? fr.edit.simpleView : fr.edit.detailedView}
             </button>
           </div>
 
-          {detailed ? (
+          {draft !== null ? (
             <IngredientEditor
-              lines={lines ?? []}
+              lines={draft}
               ingredients={ingredients.data ?? []}
-              onChange={setLines}
+              onChange={setDraft}
             />
           ) : (
             <>
@@ -327,6 +350,9 @@ export function RecipeEditPage() {
                     className="sr-only"
                     onChange={(event) => {
                       const file = event.target.files?.[0]
+                      // Cleared so picking the same file again still fires a change.
+                      event.target.value = ''
+
                       if (file) {
                         void pickPhoto(file)
                       }

@@ -3,6 +3,7 @@ import type { CookLog, CookRating } from '../../domain/model/cook-log'
 import type { IngredientId, PhotoId, RecipeId } from '../../domain/model/identifiers'
 import type { Recipe, RecipeLine } from '../../domain/model/recipe'
 import type { Tag } from '../../domain/model/tag'
+import type { Unit } from '../../domain/model/unit'
 import {
   findCookableRecipes,
   type CookableRecipe,
@@ -15,11 +16,13 @@ import {
   type GenerateMealSelectionResult,
 } from '../../domain/services/generate-meal-selection'
 import { parseIngredientLines } from '../../domain/services/parse-ingredient-lines'
+import type { QuickAddParse } from '../../domain/services/parse-quick-add'
 import type {
   Clock,
   CookLogRepository,
   IdGenerator,
   IngredientRepository,
+  PhotoStore,
   RandomSource,
   RecipeRepository,
   SettingsRepository,
@@ -43,16 +46,32 @@ export interface RecipeCard {
 }
 
 /**
+ * One ingredient line as the edit screen sends it. A line naming an ingredient
+ * the catalogue does not have yet carries its `name` instead of an id, and the
+ * ingredient is created on save (§1.1) — the structured view must never drop it.
+ * A stored `RecipeLine` is a valid `RecipeLineInput` as it is.
+ */
+export interface RecipeLineInput {
+  readonly ingredientId?: IngredientId
+  /** Resolved, or created, when there is no `ingredientId`. */
+  readonly name?: string
+  readonly quantity: number | null
+  readonly unit: Unit | null
+  readonly note?: string
+  readonly isOptional: boolean
+}
+
+/**
  * What the edit screen sends back. Only `name` is required (§1.1): ingredients
- * arrive as the raw textarea text and are parsed here, unknown ones created
- * with inferred defaults, never through a form.
+ * arrive either as structured lines or as raw textarea text parsed here, unknown
+ * ones created with inferred defaults, never through a form.
  */
 export interface RecipeInput {
   readonly id?: RecipeId
   readonly name: string
   readonly servings?: number
   readonly ingredientText?: string
-  readonly lines?: readonly RecipeLine[]
+  readonly lines?: readonly RecipeLineInput[]
   readonly steps?: readonly string[]
   readonly tags?: readonly Tag[]
   readonly durationMinutes?: number | null
@@ -66,6 +85,8 @@ export interface GenerateMealsOptions {
   readonly maxDurationMinutes?: number
   readonly weighting?: Weighting
   readonly lockedRecipeIds?: readonly RecipeId[]
+  /** Never drawn — the dish being rerolled, typically. */
+  readonly excludedRecipeIds?: readonly RecipeId[]
   readonly excludeSelectedWithinDays?: number
   readonly maxPerFamily?: number
 }
@@ -76,6 +97,11 @@ export interface RecipeServiceDeps {
   readonly cookLogs: CookLogRepository
   readonly lists: ShoppingListRepository
   readonly settings: SettingsRepository
+  /**
+   * A recipe owns its photo: replacing it or deleting the recipe deletes the
+   * blob. Optional only until every composition root passes it.
+   */
+  readonly photos: PhotoStore
   readonly clock: Clock
   readonly ids: IdGenerator
   readonly random: RandomSource
@@ -84,7 +110,8 @@ export interface RecipeServiceDeps {
 }
 
 export function createRecipeService(deps: RecipeServiceDeps) {
-  const { recipes, ingredients, cookLogs, lists, settings, clock, ids, random, queue } = deps
+  const { recipes, ingredients, cookLogs, lists, settings, photos, clock, ids, random, queue } =
+    deps
 
   const cookStats = (logs: readonly CookLog[]) => {
     const stats = new Map<RecipeId, { lastCookedAt: number; cookCount: number }>()
@@ -145,7 +172,12 @@ export function createRecipeService(deps: RecipeServiceDeps) {
       // The recipe goes, and its entry on the active list goes with it (§14.2).
       await queue.run([DataLock.Recipes, DataLock.ShoppingLists], async () => {
         const at = clock.now()
+        const recipe = await recipes.findById(id)
         await recipes.softDelete(id, at)
+
+        if (recipe?.photoId) {
+          await deletePhoto(recipe.photoId)
+        }
 
         const active = await lists.getActive()
         if (!active?.recipeEntries.some((entry) => entry.recipeId === id)) {
@@ -161,16 +193,19 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     async logCooking(recipeId: RecipeId, rating?: CookRating): Promise<CookLog> {
-      const at = clock.now()
-      const log: CookLog = {
-        id: ids.generate(),
-        recipeId,
-        at,
-        ...(rating === undefined ? {} : { rating }),
-        updatedAt: at,
-      }
-      await cookLogs.save(log)
-      return log
+      return queue.run([DataLock.CookLogs], async () => {
+        const at = clock.now()
+        const log: CookLog = {
+          id: ids.generate(),
+          recipeId,
+          at,
+          ...(rating === undefined ? {} : { rating }),
+          updatedAt: at,
+        }
+
+        await cookLogs.save(log)
+        return log
+      })
     },
 
     async rateCooking(cookLogId: string, rating: CookRating): Promise<void> {
@@ -194,6 +229,12 @@ export function createRecipeService(deps: RecipeServiceDeps) {
         list.recipeEntries.map((entry) => ({ recipeId: entry.recipeId, at: entry.addedAt })),
       )
 
+      // Dishes already on the list are never offered: adding them again does
+      // nothing, so "Ajouter les 5 plats" used to add three.
+      const onTheList = ((await lists.getActive())?.recipeEntries ?? []).map(
+        (entry) => entry.recipeId,
+      )
+
       return generateMealSelection({
         count: options.count,
         candidates: await recipes.findAll(),
@@ -210,6 +251,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
         maxPerFamily: options.maxPerFamily ?? DEFAULT_MAX_PER_FAMILY,
         weighting: options.weighting ?? Weighting.FairRotation,
         lockedRecipeIds: options.lockedRecipeIds ?? [],
+        excludedRecipeIds: [...onTheList, ...(options.excludedRecipeIds ?? [])],
         now: clock.now(),
         random,
       })
@@ -270,16 +312,21 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     const at = clock.now()
     const existing = input.id ? await recipes.findById(input.id) : null
 
-    let lines: readonly RecipeLine[] = input.lines ?? existing?.lines ?? []
-    if (input.lines === undefined && input.ingredientText !== undefined) {
+    let lines: readonly RecipeLine[] = existing?.lines ?? []
+
+    if (input.lines !== undefined) {
+      lines = await resolveLines(input.lines)
+    } else if (input.ingredientText !== undefined) {
       const parses = parseIngredientLines(input.ingredientText, await ingredients.findAll())
       const resolved = await resolveOrCreateIngredients(parses, deps)
-      lines = resolved.map(({ parse, ingredient }) => ({
+      const parsed = resolved.map(({ parse, ingredient }) => ({
         ingredientId: ingredient.id,
         quantity: parse.quantity,
         unit: parse.unit,
         isOptional: false,
       }))
+
+      lines = carryOverLineDetails(parsed, existing?.lines ?? [])
     }
 
     const defaults = (await settings.get()) ?? defaultAppSettings(at)
@@ -305,7 +352,72 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     }
 
     await recipes.save(recipe)
+
+    if (existing?.photoId && existing.photoId !== recipe.photoId) {
+      await deletePhoto(existing.photoId)
+    }
+
     return recipe
+  }
+
+  /**
+   * Structured lines as sent by the edit screen. Lines without an id name an
+   * ingredient that may not exist yet: they are resolved, or created, exactly
+   * like textarea lines, and keep their place in the recipe.
+   */
+  async function resolveLines(inputs: readonly RecipeLineInput[]): Promise<readonly RecipeLine[]> {
+    const unnamed = inputs.filter(
+      (line) => line.ingredientId === undefined && (line.name ?? '').trim() !== '',
+    )
+    const parses: QuickAddParse[] = unnamed.map((line) => ({
+      quantity: line.quantity,
+      unit: line.unit,
+      name: (line.name ?? '').trim(),
+      ingredient: null,
+      isVague: false,
+    }))
+    const resolved = await resolveOrCreateIngredients(parses, deps)
+
+    let next = 0
+    return inputs.flatMap((line): RecipeLine[] => {
+      let ingredientId = line.ingredientId
+
+      if (ingredientId === undefined) {
+        if ((line.name ?? '').trim() === '') {
+          return []
+        }
+
+        ingredientId = resolved[next]?.ingredient.id
+        next += 1
+      }
+
+      if (ingredientId === undefined) {
+        return []
+      }
+
+      return [
+        {
+          ingredientId,
+          quantity: line.quantity,
+          unit: line.unit,
+          isOptional: line.isOptional,
+          ...(line.note === undefined ? {} : { note: line.note }),
+        },
+      ]
+    })
+  }
+
+  /**
+   * A photo is only ever referenced by the recipe that took it, so once that
+   * recipe lets go of it the blob is garbage. Best effort: the recipe is
+   * already saved, and an orphan blob only costs space.
+   */
+  async function deletePhoto(photoId: PhotoId): Promise<void> {
+    try {
+      await photos.delete(photoId)
+    } catch {
+      // Nothing to tell the user: their change went through.
+    }
   }
 
   async function ingredientsOnActiveList(): Promise<readonly IngredientId[]> {
@@ -330,6 +442,36 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     }
     return [...found]
   }
+}
+
+/**
+ * Re-parsed text knows nothing of what the textarea cannot show — the optional
+ * flag and the note. Each re-parsed line takes them back from the first unused
+ * original line naming the same ingredient.
+ */
+function carryOverLineDetails(
+  parsed: readonly RecipeLine[],
+  original: readonly RecipeLine[],
+): readonly RecipeLine[] {
+  const unused = [...original]
+
+  return parsed.map((line) => {
+    const at = unused.findIndex((candidate) => candidate.ingredientId === line.ingredientId)
+    if (at === -1) {
+      return line
+    }
+
+    const [match] = unused.splice(at, 1)
+    if (!match) {
+      return line
+    }
+
+    return {
+      ...line,
+      isOptional: match.isOptional,
+      ...(match.note === undefined ? {} : { note: match.note }),
+    }
+  })
 }
 
 export type RecipeService = ReturnType<typeof createRecipeService>

@@ -26,6 +26,7 @@ import {
   type AggregatedLine,
 } from '../../domain/services/aggregate-shopping-list'
 import { parseQuickAdd } from '../../domain/services/parse-quick-add'
+import { matchKey } from '../../domain/text'
 import { buildShoppingListView, type ShoppingListView } from './shopping-list-view'
 import type {
   Clock,
@@ -445,32 +446,58 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
       })
     },
 
-    /** "Refaire cette liste": pours an archived list back into the active one. */
-    async restoreArchivedList(listId: ShoppingListId): Promise<void> {
+    /**
+     * "Refaire cette liste": pours an archived list back into the active one.
+     *
+     * Only what is not there yet: restoring twice, or a list sharing items with
+     * the current one, used to double the free items ("2 l lait" became 4 l).
+     * Dishes deleted since are left out — they would show as a nameless row.
+     * Returns how many dishes and items were added.
+     */
+    async restoreArchivedList(listId: ShoppingListId): Promise<number> {
       const archived = await lists.findById(listId)
+
       if (!archived) {
-        return
+        return 0
       }
 
+      const existing = new Set((await recipes.findAll()).map((recipe) => recipe.id))
+      let added = 0
+
       await update((list, at) => {
-        const alreadyThere = new Set(list.recipeEntries.map((entry) => entry.recipeId))
+        const entriesThere = new Set(list.recipeEntries.map((entry) => entry.recipeId))
+        const itemsThere = new Set(list.freeItems.map(freeItemIdentity))
+
+        const entries = archived.recipeEntries
+          .filter((entry) => existing.has(entry.recipeId) && !entriesThere.has(entry.recipeId))
+          .map((entry) => ({ ...entry, addedAt: at }))
+
+        const items = archived.freeItems
+          .filter((item) => !itemsThere.has(freeItemIdentity(item)))
+          .map((item) => ({ ...item, id: ids.generate(), addedAt: at }))
+
+        added = entries.length + items.length
+
+        if (added === 0) {
+          return list
+        }
+
         return {
           ...list,
-          recipeEntries: [
-            ...list.recipeEntries,
-            ...archived.recipeEntries
-              .filter((entry) => !alreadyThere.has(entry.recipeId))
-              .map((entry) => ({ ...entry, addedAt: at })),
-          ],
-          freeItems: [
-            ...list.freeItems,
-            ...archived.freeItems.map((item) => ({ ...item, id: ids.generate(), addedAt: at })),
-          ],
+          recipeEntries: [...list.recipeEntries, ...entries],
+          freeItems: [...list.freeItems, ...items],
           updatedAt: at,
         }
       })
+
+      return added
     },
   }
+}
+
+/** Two free items are the same thing when they name the same ingredient. */
+function freeItemIdentity(item: FreeItem): string {
+  return item.ingredientId ?? `label:${matchKey(item.label)}`
 }
 
 export type ShoppingListService = ReturnType<typeof createShoppingListService>

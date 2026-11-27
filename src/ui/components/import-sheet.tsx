@@ -42,6 +42,9 @@ export function ImportSheet(props: { mode: 'url' | 'paste' | null; onClose: () =
       setUrl('')
       setHtml('')
       void navigate('/recipes/new', { state: { draft: result.draft } satisfies ImportedDraftState })
+    } catch (cause) {
+      console.error(cause)
+      setError(fr.common.error)
     } finally {
       setBusy(false)
     }

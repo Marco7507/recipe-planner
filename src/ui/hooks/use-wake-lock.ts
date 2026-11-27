@@ -16,7 +16,15 @@ export function useWakeLock(active: boolean): void {
 
     const acquire = async () => {
       try {
-        sentinel = await navigator.wakeLock.request('screen')
+        const lock = await navigator.wakeLock.request('screen')
+
+        // Unmounted while the request was in flight: nobody is left to release it.
+        if (released) {
+          void lock.release().catch(() => undefined)
+          return
+        }
+
+        sentinel = lock
       } catch {
         // Denied, or the device refuses while on battery saver. Not an error
         // worth showing: the screen simply dims as it normally would.

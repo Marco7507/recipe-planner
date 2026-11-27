@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createRecipeService } from '../../src/application/services/recipe-service'
+import { createTaskQueue, DataLock } from '../../src/application/task-queue'
 import { Tag } from '../../src/domain/model/tag'
 import { collect, waitFor, waitForCount } from '../support/streams'
 import { createHarness, DAY, T0, type Harness } from './harness'
@@ -99,6 +101,67 @@ describe('recipe-service', () => {
       expect(updated.lines[0]).toMatchObject({ quantity: 1, unit: Unit.Kilogram, isOptional: true })
     })
 
+    it('creates the unknown ingredients structured lines name, in place', async () => {
+      const created = await harness.recipeBook.save({ name: 'Sauce', ingredientText: 'tomates' })
+      const tomatoes = created.lines[0]?.ingredientId ?? ''
+
+      const updated = await harness.recipeBook.save({
+        id: created.id,
+        name: 'Sauce',
+        lines: [
+          { name: 'yuzu', quantity: 2, unit: Unit.Piece, isOptional: true, note: 'zeste' },
+          { ingredientId: tomatoes, quantity: 1, unit: Unit.Kilogram, isOptional: false },
+          { name: '  ', quantity: null, unit: null, isOptional: false },
+        ],
+      })
+
+      const yuzu = (await harness.repositories.ingredients.findAll()).find(
+        (item) => item.name === 'yuzu',
+      )
+      expect(yuzu).toBeDefined()
+      expect(updated.lines).toEqual([
+        {
+          ingredientId: yuzu?.id,
+          quantity: 2,
+          unit: Unit.Piece,
+          isOptional: true,
+          note: 'zeste',
+        },
+        { ingredientId: tomatoes, quantity: 1, unit: Unit.Kilogram, isOptional: false },
+      ])
+      // Only what the recipe holds is stored: no stray `name` on a line.
+      expect(await harness.repositories.recipes.findById(created.id)).toEqual(updated)
+    })
+
+    it('carries the optional flag and the note over when the textarea is re-parsed', async () => {
+      const created = await harness.recipeBook.save({
+        name: 'Taboulé',
+        ingredientText: 'semoule\npersil',
+      })
+      const [semolina, parsley] = created.lines
+      await harness.recipeBook.save({
+        id: created.id,
+        name: 'Taboulé',
+        lines: [
+          { ...semolina!, isOptional: false },
+          { ...parsley!, isOptional: true, note: 'plat' },
+        ],
+      })
+
+      const updated = await harness.recipeBook.save({
+        id: created.id,
+        name: 'Taboulé',
+        ingredientText: '200 g semoule\n1 botte persil\ncitron',
+      })
+
+      expect(updated.lines.map((line) => [line.isOptional, line.note])).toEqual([
+        [false, undefined],
+        [true, 'plat'],
+        [false, undefined],
+      ])
+      expect(updated.lines[1]).toMatchObject({ quantity: 1, unit: Unit.Bunch })
+    })
+
     it('clears the photo when asked explicitly', async () => {
       const created = await harness.recipeBook.save({ name: 'Sauce', photoId: 'photo-1' })
       expect(created.photoId).toBe('photo-1')
@@ -120,6 +183,84 @@ describe('recipe-service', () => {
 
       expect(await harness.repositories.recipes.findById(recipe.id)).toBeNull()
       expect((await harness.repositories.lists.getActive())?.recipeEntries).toEqual([])
+    })
+  })
+
+  describe('photos', () => {
+    const blob = () => new Blob(['jpeg'], { type: 'image/jpeg' })
+
+    const withPhotos = () => {
+      const { recipes, ingredients, cookLogs, lists, settings, photos } = harness.repositories
+      const queue = createTaskQueue()
+      const recipeBook = createRecipeService({
+        recipes,
+        ingredients,
+        cookLogs,
+        lists,
+        settings,
+        photos,
+        clock: harness.clock,
+        ids: harness.ids,
+        random: harness.random,
+        queue,
+      })
+
+      return { recipeBook, photos, queue }
+    }
+
+    it('deletes the old photo when it is replaced', async () => {
+      const { recipeBook, photos } = withPhotos()
+      await photos.put('p1', blob())
+      await photos.put('p2', blob())
+      const created = await recipeBook.save({ name: 'Sauce', photoId: 'p1' })
+
+      await recipeBook.save({ id: created.id, name: 'Sauce', photoId: 'p2' })
+
+      expect(await photos.get('p1')).toBeNull()
+      expect(await photos.get('p2')).not.toBeNull()
+    })
+
+    it('deletes the photo when it is removed, and keeps it when it is not touched', async () => {
+      const { recipeBook, photos } = withPhotos()
+      await photos.put('p1', blob())
+      const created = await recipeBook.save({ name: 'Sauce', photoId: 'p1' })
+
+      await recipeBook.save({ id: created.id, name: 'Sauce tomate' })
+      await recipeBook.save({ id: created.id, name: 'Sauce tomate', photoId: 'p1' })
+      expect(await photos.get('p1')).not.toBeNull()
+
+      await recipeBook.save({ id: created.id, name: 'Sauce tomate', photoId: null })
+      expect(await photos.get('p1')).toBeNull()
+    })
+
+    it('deletes the photo with the recipe', async () => {
+      const { recipeBook, photos } = withPhotos()
+      await photos.put('p1', blob())
+      const created = await recipeBook.save({ name: 'Sauce', photoId: 'p1' })
+
+      await recipeBook.delete(created.id)
+
+      expect(await photos.get('p1')).toBeNull()
+    })
+
+    it('logs a cooking through the queue, after any write already holding the logs', async () => {
+      const { recipeBook, queue } = withPhotos()
+      const recipe = await recipeBook.save({ name: 'Sauce' })
+
+      let release = () => {}
+      const held = queue.run(
+        [DataLock.CookLogs],
+        () => new Promise<void>((resolve) => (release = resolve)),
+      )
+      const logged = recipeBook.logCooking(recipe.id)
+
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(await harness.repositories.cookLogs.findAll()).toHaveLength(0)
+
+      release()
+      await held
+      await logged
+      expect(await harness.repositories.cookLogs.findAll()).toHaveLength(1)
     })
   })
 
@@ -210,6 +351,33 @@ describe('recipe-service', () => {
 
       const result = await harness.recipeBook.generateMeals({ count: 5, maxPerFamily: 99 })
       expect(result.picked.map((recipe) => recipe.id)).not.toContain(all[0]?.id)
+    })
+
+    it('never offers a dish already on the list, even once recency is relaxed', async () => {
+      await catalogue(6)
+      const all = await harness.repositories.recipes.findAll()
+
+      for (const recipe of all.slice(0, 3)) {
+        await harness.shoppingList.addRecipe(recipe.id)
+      }
+
+      const result = await harness.recipeBook.generateMeals({ count: 5, maxPerFamily: 99 })
+      const listed = new Set(all.slice(0, 3).map((recipe) => recipe.id))
+
+      expect(result.picked.some((recipe) => listed.has(recipe.id))).toBe(false)
+      expect(result.shortfall).toBe(2)
+    })
+
+    it('draws another dish when one is rerolled', async () => {
+      await catalogue(2)
+      const all = await harness.repositories.recipes.findAll()
+
+      const result = await harness.recipeBook.generateMeals({
+        count: 1,
+        excludedRecipeIds: [all[0]?.id ?? ''],
+      })
+
+      expect(result.picked.map((recipe) => recipe.id)).toEqual([all[1]?.id])
     })
 
     it('keeps locked dishes and reports what had to be relaxed', async () => {

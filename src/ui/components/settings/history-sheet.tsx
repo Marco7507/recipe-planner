@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useShoppingListService } from '../../container-context'
 import { Button } from '../button'
 import { formatDate } from '../../format/date'
@@ -8,11 +9,24 @@ import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
 
 /** Archived lists, with "Refaire cette liste" (§8.6). */
-
-/** Archived lists, with "Refaire cette liste". */
 export function HistorySheet(props: SettingsSheetProps) {
   const shoppingList = useShoppingListService()
   const toast = useToast()
+  const [restoring, setRestoring] = useState<string | null>(null)
+
+  const restore = async (listId: string) => {
+    setRestoring(listId)
+
+    try {
+      const added = await shoppingList.restoreArchivedList(listId)
+      toast({ message: added > 0 ? fr.settings.historyRestored : fr.settings.historyNothingToAdd })
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
+    } finally {
+      setRestoring(null)
+    }
+  }
   const archived = useSubscribable(() => shoppingList.observeArchivedLists(30), [shoppingList])
   const lists = archived.data ?? []
 
@@ -35,10 +49,8 @@ export function HistorySheet(props: SettingsSheetProps) {
             </span>
             <Button
               variant="secondary"
-              onClick={() => {
-                void shoppingList.restoreArchivedList(list.id)
-                toast({ message: fr.settings.historyRestore })
-              }}
+              disabled={restoring !== null}
+              onClick={() => void restore(list.id)}
             >
               {fr.settings.historyRestore}
             </Button>

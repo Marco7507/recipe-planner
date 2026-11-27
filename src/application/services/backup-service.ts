@@ -88,13 +88,46 @@ function looksLikeBackup(value: unknown): value is Backup {
   )
 }
 
+/** What the confirmation screen announces: the records you would see, not tombstones. */
 function summarize(backup: Backup): BackupSummary {
+  const live = (records: readonly { deletedAt?: number }[]) =>
+    records.filter((record) => record.deletedAt === undefined).length
+
   return {
-    recipes: backup.recipes.length,
-    ingredients: backup.ingredients.length,
-    shoppingLists: backup.shoppingLists.length,
-    cookLogs: backup.cookLogs.length,
+    recipes: live(backup.recipes),
+    ingredients: live(backup.ingredients),
+    shoppingLists: live(backup.shoppingLists),
+    cookLogs: live(backup.cookLogs),
     photos: backup.photos?.length ?? 0,
+  }
+}
+
+/**
+ * A list as an older export wrote it. Before the tick state became one
+ * `checkedLines` array, it was two parallel ones; the database upgrade
+ * converts stored lists, and a restore must convert the file's the same way —
+ * restored raw, the list screen crashed on the missing array.
+ */
+interface LegacyList extends Omit<ShoppingList, 'checkedLines'> {
+  readonly checkedLines?: ShoppingList['checkedLines']
+  readonly checkedKeys?: readonly string[]
+  readonly checkedSnapshots?: ShoppingList['checkedLines']
+}
+
+function upgradeList(list: LegacyList): ShoppingList {
+  const { checkedKeys, checkedSnapshots, checkedLines, ...rest } = list
+
+  if (checkedLines) {
+    return { ...rest, checkedLines }
+  }
+
+  const baselines = new Map((checkedSnapshots ?? []).map((line) => [line.key, line.quantities]))
+
+  return {
+    ...rest,
+    recipeEntries: rest.recipeEntries ?? [],
+    freeItems: rest.freeItems ?? [],
+    checkedLines: (checkedKeys ?? []).map((key) => ({ key, quantities: baselines.get(key) ?? [] })),
   }
 }
 
@@ -124,7 +157,7 @@ export function createBackupService(deps: BackupServiceDeps) {
   const toSnapshot = (backup: Backup): DataSnapshot => ({
     recipes: backup.recipes,
     ingredients: backup.ingredients,
-    shoppingLists: backup.shoppingLists,
+    shoppingLists: (backup.shoppingLists as readonly LegacyList[]).map(upgradeList),
     cookLogs: backup.cookLogs,
     settings: backup.settings,
     photos: (backup.photos ?? []).map((photo) => ({

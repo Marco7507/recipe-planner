@@ -300,3 +300,20 @@ describe('generateMealSelection — weighting', () => {
     expect(counts.size).toBe(CATALOGUE.length)
   })
 })
+
+describe('generateMealSelection — excluded dishes', () => {
+  it('never draws an excluded dish, even once every constraint is relaxed', () => {
+    const excluded = ['pasta-1', 'pasta-2', 'rice-1', 'rice-2', 'soup-1', 'soup-2']
+    const result = generate({ count: 4, excludedRecipeIds: excluded })
+
+    expect(ids(result.picked).sort()).toEqual(['oven-1', 'oven-2'])
+    expect(result.shortfall).toBe(2)
+  })
+
+  it('draws another dish when one is rerolled', () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const result = generate({ count: 1, random: mulberry32(seed), excludedRecipeIds: ['soup-1'] })
+      expect(ids(result.picked)).not.toContain('soup-1')
+    }
+  })
+})

@@ -40,6 +40,12 @@ export interface GenerateMealSelectionInput {
   readonly maxPerFamily: number
   readonly weighting: Weighting
   readonly lockedRecipeIds: readonly RecipeId[]
+  /**
+   * Never drawn, whatever gets relaxed: dishes already on the list (adding
+   * them again would do nothing, so the menu would come up short) and the dish
+   * being rerolled (drawing it again is no reroll at all).
+   */
+  readonly excludedRecipeIds?: readonly RecipeId[]
   readonly now: number
   readonly random: RandomSource
 }
@@ -176,9 +182,12 @@ export function generateMealSelection(
     maxPerFamily,
     weighting,
     lockedRecipeIds,
+    excludedRecipeIds = [],
     now,
     random,
   } = input
+
+  const excluded = new Set(excludedRecipeIds)
 
   const byId = new Map(candidates.map((recipe) => [recipe.id, recipe]))
   const locked = lockedRecipeIds
@@ -213,9 +222,10 @@ export function generateMealSelection(
     const ignoreTags = level > 3
 
     const eligible = candidates.filter((recipe) => {
-      if (pickedIds.has(recipe.id)) {
+      if (pickedIds.has(recipe.id) || excluded.has(recipe.id)) {
         return false
       }
+
       if (!ignoreTags && filters.tags && !matchesTagFilter(recipe.tags, filters.tags)) {
         return false
       }

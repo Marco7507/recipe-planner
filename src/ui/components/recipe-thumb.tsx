@@ -17,26 +17,44 @@ function hueOf(name: string): number {
 
 export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: string }) {
   const container = useContainer()
-  const [url, setUrl] = useState<string | null>(null)
   const photoId = props.recipe.photoId
+
+  // Tagged with the photo it shows, so a stale picture never outlives a change
+  // of photo — including to one whose blob is missing.
+  const [loaded, setLoaded] = useState<{ photoId: string; url: string } | null>(null)
+  const url = photoId !== undefined && loaded?.photoId === photoId ? loaded.url : null
 
   useEffect(() => {
     if (!photoId) {
-      setUrl(null)
       return
     }
-    let objectUrl: string | null = null
-    void container.photos.get(photoId).then((blob) => {
-      if (!blob) {
-        return
-      }
 
-      objectUrl = URL.createObjectURL(blob)
-      setUrl(objectUrl)
-    })
+    let cancelled = false
+    let objectUrl: string | null = null
+
+    container.photos
+      .get(photoId)
+      .then((blob) => {
+        // Cleaned up while reading: creating the URL now would leak it.
+        if (cancelled || !blob) {
+          return
+        }
+
+        objectUrl = URL.createObjectURL(blob)
+        setLoaded({ photoId, url: objectUrl })
+      })
+      .catch(() => {
+        // An unreadable photo falls back to the gradient.
+      })
+
     return () => {
+      cancelled = true
+
       if (objectUrl) {
-        URL.revokeObjectURL(objectUrl)
+        const revoked = objectUrl
+        URL.revokeObjectURL(revoked)
+        // Never left pointing at a revoked URL, should this photo come back.
+        setLoaded((current) => (current?.url === revoked ? null : current))
       }
     }
   }, [container, photoId])

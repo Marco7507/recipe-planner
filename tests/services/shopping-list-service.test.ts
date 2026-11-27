@@ -288,6 +288,24 @@ describe('shopping-list-service', () => {
       stream.unsubscribe()
     })
 
+    it('restores only what is not on the list yet, and skips deleted dishes', async () => {
+      const kept = await aRecipe('Sauce', '400 g tomates')
+      const gone = await aRecipe('Gratin', '1 kg pommes de terre')
+      await harness.shoppingList.addRecipe(kept.id)
+      await harness.shoppingList.addRecipe(gone.id)
+      await harness.shoppingList.addFreeItem('2 l lait')
+      await harness.shoppingList.completeShopping()
+      await harness.recipeBook.delete(gone.id)
+
+      const [archived] = await harness.repositories.lists.findArchived(1)
+      expect(await harness.shoppingList.restoreArchivedList(archived?.id ?? '')).toBe(2)
+      expect(await harness.shoppingList.restoreArchivedList(archived?.id ?? '')).toBe(0)
+
+      const active = await harness.repositories.lists.getActive()
+      expect(active?.recipeEntries.map((entry) => entry.recipeId)).toEqual([kept.id])
+      expect(active?.freeItems).toHaveLength(1)
+    })
+
     it('pours an archived list back into the active one', async () => {
       const recipe = await aRecipe('Sauce', '400 g tomates')
       await harness.shoppingList.addRecipe(recipe.id)
