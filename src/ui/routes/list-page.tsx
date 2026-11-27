@@ -10,6 +10,7 @@ import { EmptyState, Screen } from '../components/layout'
 import { ShoppingLineRow } from '../components/shopping-line-row'
 import { QuickAddField } from '../components/quick-add-field'
 import { Sheet } from '../components/sheet'
+import { useToast } from '../components/toast'
 import { formatAisle } from '../format/aisle-label'
 import { groupByAisle } from '../lines'
 import { fr } from '../i18n/fr'
@@ -20,6 +21,7 @@ import { useSubscribable } from '../hooks/use-subscribable'
 export function ListPage() {
   const shoppingList = useShoppingListService()
   const catalog = useCatalogService()
+  const toast = useToast()
 
   const view = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
@@ -31,6 +33,20 @@ export function ListPage() {
   const data = view.data
   const byAisle = useMemo(() => groupByAisle(data?.lines ?? []), [data?.lines])
   const hasLines = (data?.lines.length ?? 0) > 0
+
+  const removeLine = async (key: string, label: string) => {
+    const removed = await shoppingList.removeLine(key)
+
+    if (!removed) {
+      return
+    }
+
+    toast({
+      message: fr.list.removed(label),
+      actionLabel: fr.common.undo,
+      onAction: () => void shoppingList.restoreLine(removed),
+    })
+  }
 
   return (
     <Screen
@@ -77,7 +93,7 @@ export function ListPage() {
                   key={line.key}
                   line={line}
                   onToggle={() => void shoppingList.toggleLineChecked(line.key, !line.isChecked)}
-                  onRemove={() => void shoppingList.removeLine(line.key)}
+                  onRemove={() => void removeLine(line.key, line.label)}
                   onDismissBadge={() => void shoppingList.dismissQuantityBadge(line.key)}
                 />
               ))}

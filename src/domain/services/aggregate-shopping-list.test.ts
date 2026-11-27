@@ -113,6 +113,23 @@ const lineFor = (lines: readonly AggregatedLine[], key: string) =>
   lines.find((item) => item.key === key)
 
 describe('aggregateShoppingList — quantities', () => {
+  it('leaves out an ingredient struck off a dish, and keeps the rest of the dish', () => {
+    const lines = aggregate(
+      list({
+        recipeEntries: [
+          { recipeId: 'r-sauce', servings: 4, addedAt: 0, excludedIngredientIds: ['i-tomato'] },
+          { recipeId: 'r-gratin', servings: 2, addedAt: 0 },
+        ],
+      }),
+    )
+
+    // The gratin still needs its tomatoes; only the sauce's were struck off.
+    expect(lineFor(lines, 'ingredient:i-tomato')?.quantities).toEqual([
+      { value: 200, unit: Unit.Gram },
+    ])
+    expect(lineFor(lines, 'ingredient:i-onion')).toBeDefined()
+  })
+
   it('sums the same ingredient across two recipes', () => {
     const lines = aggregate(
       list({

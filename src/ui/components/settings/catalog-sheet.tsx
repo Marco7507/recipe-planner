@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useCatalogService } from '../../container-context'
 import { DEFAULT_AISLE_ORDER, type Aisle } from '../../../domain/model/aisle'
 import { IngredientInUseError } from '../../../domain/errors'
+import type { IngredientId } from '../../../domain/model/identifiers'
 import type { Ingredient } from '../../../domain/model/ingredient'
 import { COUNT_UNITS, Unit } from '../../../domain/model/unit'
 import { matchKey } from '../../../domain/text'
@@ -33,7 +34,33 @@ export function CatalogSheet(props: SettingsSheetProps) {
   const toast = useToast()
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<Ingredient | null>(null)
+  // The id only: the ingredient itself is read from the live catalogue, so
+  // what the sheet shows is always what is stored, never a copy taken when it
+  // opened and quietly written back later.
+  const [editingId, setEditingId] = useState<IngredientId | null>(null)
+  const [aliasDraft, setAliasDraft] = useState('')
+  const editing = (ingredients.data ?? []).find((item) => item.id === editingId) ?? null
+
+  const openEditor = (ingredient: Ingredient) => {
+    setEditingId(ingredient.id)
+    setAliasDraft(ingredient.aliases.join(', '))
+  }
+
+  const closeEditor = () => {
+    if (editing) {
+      saveAliases(editing)
+    }
+
+    setEditingId(null)
+  }
+
+  const saveAliases = (ingredient: Ingredient) => {
+    const aliases = splitAliases(aliasDraft)
+
+    if (aliases.join(',') !== ingredient.aliases.join(',')) {
+      void catalog.updateIngredient(ingredient.id, { aliases })
+    }
+  }
 
   const needle = matchKey(search)
   const visible = (ingredients.data ?? [])
@@ -50,15 +77,16 @@ export function CatalogSheet(props: SettingsSheetProps) {
       { quantity: null, unit: null, name: search.trim(), ingredient: null, isVague: false },
     ])
     setSearch('')
+
     if (created) {
-      setEditing(created.ingredient)
+      openEditor(created.ingredient)
     }
   }
 
   const remove = async (ingredient: Ingredient) => {
     try {
       await catalog.deleteIngredient(ingredient.id)
-      setEditing(null)
+      setEditingId(null)
     } catch (cause) {
       toast({
         message:
@@ -99,7 +127,7 @@ export function CatalogSheet(props: SettingsSheetProps) {
             <button
               type="button"
               className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
-              onClick={() => setEditing(item)}
+              onClick={() => openEditor(item)}
             >
               <span className="truncate">{item.name}</span>
               <span className="shrink-0 text-sm text-ink-muted">{formatAisle(item.aisle)}</span>
@@ -111,7 +139,7 @@ export function CatalogSheet(props: SettingsSheetProps) {
       <Sheet
         open={editing !== null}
         title={editing?.name ?? ''}
-        onClose={() => setEditing(null)}
+        onClose={closeEditor}
         footer={
           <Button
             variant="danger"
@@ -131,11 +159,9 @@ export function CatalogSheet(props: SettingsSheetProps) {
               <select
                 value={editing.aisle}
                 className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
-                onChange={(event) => {
-                  const next = { ...editing, aisle: event.target.value as Aisle }
-                  setEditing(next)
-                  void catalog.confirmIngredientAisle(next.id, next.aisle)
-                }}
+                onChange={(event) =>
+                  void catalog.updateIngredient(editing.id, { aisle: event.target.value as Aisle })
+                }
               >
                 {DEFAULT_AISLE_ORDER.map((aisle) => (
                   <option key={aisle} value={aisle}>
@@ -150,11 +176,11 @@ export function CatalogSheet(props: SettingsSheetProps) {
               <select
                 value={editing.defaultUnit}
                 className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
-                onChange={(event) => {
-                  const next = { ...editing, defaultUnit: event.target.value as Unit }
-                  setEditing(next)
-                  void catalog.saveIngredient(next)
-                }}
+                onChange={(event) =>
+                  void catalog.updateIngredient(editing.id, {
+                    defaultUnit: event.target.value as Unit,
+                  })
+                }
               >
                 {UNITS.map((unit) => (
                   <option key={unit} value={unit}>
@@ -167,12 +193,13 @@ export function CatalogSheet(props: SettingsSheetProps) {
             <label className="block">
               <span className="text-sm font-medium">{fr.settings.ingredientAliases}</span>
               <input
-                value={editing.aliases.join(', ')}
+                // A draft string, not the parsed list: parsing on every
+                // keystroke trimmed away the space in "tomate grappe" and the
+                // comma before a second alias as soon as they were typed.
+                value={aliasDraft}
                 className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
-                onChange={(event) =>
-                  setEditing({ ...editing, aliases: splitAliases(event.target.value) })
-                }
-                onBlur={() => void catalog.saveIngredient(editing)}
+                onChange={(event) => setAliasDraft(event.target.value)}
+                onBlur={() => saveAliases(editing)}
               />
             </label>
 
@@ -182,10 +209,11 @@ export function CatalogSheet(props: SettingsSheetProps) {
                 type="checkbox"
                 checked={editing.isPantryStaple}
                 className="size-6 accent-[var(--color-accent)]"
-                onChange={(event) => {
-                  setEditing({ ...editing, isPantryStaple: event.target.checked })
-                  void catalog.setPantryStaple(editing.id, event.target.checked)
-                }}
+                onChange={(event) =>
+                  void catalog.updateIngredient(editing.id, {
+                    isPantryStaple: event.target.checked,
+                  })
+                }
               />
             </label>
           </div>

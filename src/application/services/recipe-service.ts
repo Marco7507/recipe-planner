@@ -35,7 +35,7 @@ import { resolveOrCreateIngredients } from './ingredient-resolution'
  * dishes out of it. See SPEC.md §6.2.
  */
 
-import { ShoppingListStatus } from '../../domain/model/shopping-list'
+import { contributesIngredient, ShoppingListStatus } from '../../domain/model/shopping-list'
 export interface RecipeCard {
   readonly recipe: Recipe
   readonly lastCookedAt: number | null
@@ -317,7 +317,11 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     const found = new Set<IngredientId>()
     const byId = new Map((await recipes.findAll()).map((recipe) => [recipe.id, recipe]))
     for (const entry of active.recipeEntries) {
-      for (const line of byId.get(entry.recipeId)?.lines ?? []) found.add(line.ingredientId)
+      for (const line of byId.get(entry.recipeId)?.lines ?? []) {
+        if (contributesIngredient(entry, line.ingredientId)) {
+          found.add(line.ingredientId)
+        }
+      }
     }
     for (const item of active.freeItems) {
       if (item.ingredientId) {

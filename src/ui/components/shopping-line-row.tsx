@@ -4,7 +4,6 @@ import type { ShoppingListLine } from '../../application/services/shopping-list-
 import { IconButton } from './button'
 import { formatQuantities } from '../format/quantity'
 import { fr } from '../i18n/fr'
-import { useToast } from './toast'
 
 /**
  * One shopping line. Tapping anywhere on it ticks it — that is the only thing
@@ -18,7 +17,6 @@ export function ShoppingLineRow(props: {
   onDismissBadge: () => void
 }) {
   const { line } = props
-  const toast = useToast()
 
   const sources = line.sources.map((source) => source.recipeName)
   const uniqueSources = [...new Set(sources)]
@@ -28,8 +26,12 @@ export function ShoppingLineRow(props: {
       layout
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -24, height: 0, marginBottom: 0 }}
+      // While it leaves, the row collapses with its content clipped and stops
+      // taking taps: a second tap on a row already on its way out used to land
+      // on a ghost and look like the delete had not worked.
+      exit={{ opacity: 0, x: -24, height: 0, marginTop: 0, pointerEvents: 'none' }}
       transition={{ layout: { type: 'spring', stiffness: 380, damping: 34 }, duration: 0.2 }}
+      className="overflow-hidden"
     >
       <div
         className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
@@ -104,10 +106,7 @@ export function ShoppingLineRow(props: {
 
         <IconButton
           label={`${fr.common.delete} ${line.label}`}
-          onClick={() => {
-            props.onRemove()
-            toast({ message: fr.list.removed(line.label) })
-          }}
+          onClick={props.onRemove}
           className="size-10 text-ink-faint hover:bg-danger-soft hover:text-danger"
         >
           <Trash2 size={17} />

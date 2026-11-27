@@ -14,6 +14,17 @@ export interface RecipeEntry {
   readonly recipeId: RecipeId
   readonly servings: number
   readonly addedAt: number
+  /**
+   * Ingredients of this recipe the user struck off the list — the onions they
+   * already have. Deleting one line must not take the whole dish with it, so
+   * the exclusion is recorded on the entry and the dish stays.
+   */
+  readonly excludedIngredientIds?: readonly IngredientId[]
+}
+
+/** Whether this entry still puts `ingredientId` on the list. */
+export function contributesIngredient(entry: RecipeEntry, ingredientId: IngredientId): boolean {
+  return !(entry.excludedIngredientIds ?? []).includes(ingredientId)
 }
 
 /**

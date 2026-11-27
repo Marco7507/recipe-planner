@@ -87,25 +87,34 @@ describe('catalog-service', () => {
       expect((await harness.repositories.ingredients.findAll())[0]?.isPantryStaple).toBe(true)
     })
 
-    it('saves an edited ingredient and stamps it', async () => {
+    it('patches an ingredient and stamps it', async () => {
       await harness.shoppingList.addFreeItem('tomates')
       const [ingredient] = await harness.repositories.ingredients.findAll()
-      await harness.catalog.saveIngredient({
-        ...(ingredient ?? {
-          id: '',
-          name: '',
-          aliases: [],
-          aisle: Aisle.Other,
-          defaultUnit: Unit.Piece,
-          isPantryStaple: false,
-          isAisleInferred: false,
-          updatedAt: 0,
-        }),
-        aliases: ['tomate grappe'],
-      })
+
+      await harness.catalog.updateIngredient(ingredient?.id ?? '', { aliases: ['tomate grappe'] })
+
       expect((await harness.repositories.ingredients.findAll())[0]).toMatchObject({
         aliases: ['tomate grappe'],
         updatedAt: T0,
+      })
+    })
+
+    it('keeps an ingredient tidied when another field is edited afterwards', async () => {
+      await harness.shoppingList.addFreeItem('sauce mystère')
+      const [created] = (await harness.repositories.ingredients.findAll()).filter(
+        (item) => item.isAisleInferred,
+      )
+      const id = created?.id ?? ''
+
+      await harness.catalog.updateIngredient(id, { aisle: Aisle.CondimentsSpices })
+      await harness.catalog.updateIngredient(id, { defaultUnit: Unit.Gram })
+      await harness.catalog.updateIngredient(id, { aliases: ['sauce'] })
+
+      expect(await harness.repositories.ingredients.findById(id)).toMatchObject({
+        aisle: Aisle.CondimentsSpices,
+        defaultUnit: Unit.Gram,
+        aliases: ['sauce'],
+        isAisleInferred: false,
       })
     })
 

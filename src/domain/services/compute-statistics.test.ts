@@ -254,6 +254,27 @@ describe('computeStatistics — purchased ingredients', () => {
     ])
   })
 
+  it('does not count an ingredient struck off the list as bought', () => {
+    const struckOff = list('l1', [])
+    const stats = compute({
+      recipes: withLines,
+      lists: [
+        {
+          ...struckOff,
+          recipeEntries: [
+            {
+              recipeId: 'pasta',
+              servings: 2,
+              addedAt: NOW - DAY,
+              excludedIngredientIds: ['tomato'],
+            },
+          ],
+        },
+      ],
+    })
+    expect(stats.topPurchasedIngredients).toEqual([])
+  })
+
   it('counts resolved free items too', () => {
     const stats = compute({
       lists: [

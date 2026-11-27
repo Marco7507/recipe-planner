@@ -3,7 +3,7 @@ import type { AppSettings } from '../model/app-settings'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
 import { scaleFactor, type Recipe } from '../model/recipe'
-import type { ShoppingList } from '../model/shopping-list'
+import { contributesIngredient, type ShoppingList } from '../model/shopping-list'
 import type { Quantity, Unit } from '../model/unit'
 import { matchKey } from '../text'
 import { addQuantities } from '../units/convert'
@@ -109,6 +109,11 @@ export function aggregateShoppingList(
     const factor = scaleFactor(recipe, entry.servings)
 
     for (const line of recipe.lines) {
+      // Struck off the list by the user: the dish stays, this line does not.
+      if (!contributesIngredient(entry, line.ingredientId)) {
+        continue
+      }
+
       const ingredient = ingredients.get(line.ingredientId)
       // The ingredient no longer exists. §14.1 blocks deleting one that is in
       // use, so this only happens to data edited outside the app; there is
@@ -139,9 +144,13 @@ export function aggregateShoppingList(
     if (ingredient) {
       const group = groupFor(ingredient)
       group.fromFreeItem = true
+
       if (item.quantity === null || item.unit === null) {
         group.hasUnspecifiedQuantity = true
-      } else group.quantities.push({ value: item.quantity, unit: item.unit })
+      } else {
+        group.quantities.push({ value: item.quantity, unit: item.unit })
+      }
+
       continue
     }
 

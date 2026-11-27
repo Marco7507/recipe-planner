@@ -1,9 +1,19 @@
 import { defaultAppSettings, type AppSettings } from '../../domain/model/app-settings'
 import type { CookLog } from '../../domain/model/cook-log'
-import type { FreeItemId, RecipeId, ShoppingListId } from '../../domain/model/identifiers'
+import type {
+  FreeItemId,
+  IngredientId,
+  RecipeId,
+  ShoppingListId,
+} from '../../domain/model/identifiers'
 import {
   assertMutable,
+  checkedLineOf,
+  isChecked,
   ShoppingListStatus,
+  type CheckedLine,
+  type FreeItem,
+  type RecipeEntry,
   withLineChecked,
   withQuantityBadgeDismissed,
   withStaleChecksRemoved,
@@ -11,6 +21,8 @@ import {
 } from '../../domain/model/shopping-list'
 import {
   aggregateShoppingList,
+  freeItemLineKey,
+  ingredientLineKey,
   type AggregatedLine,
 } from '../../domain/services/aggregate-shopping-list'
 import { parseQuickAdd } from '../../domain/services/parse-quick-add'
@@ -34,6 +46,16 @@ import { resolveOrCreateIngredients } from './ingredient-resolution'
  * `observeActiveList` is the read model of §5.5 — there is no separate
  * read-model layer, the service that owns the data exposes it.
  */
+
+/** What `removeLine` took off the list, so the undo toast can put it back. */
+export interface RemovedLine {
+  readonly lineKey: string
+  readonly ingredientId: IngredientId | null
+  readonly freeItems: readonly FreeItem[]
+  /** The recipes whose entry now has this ingredient struck off. */
+  readonly excludedFrom: readonly RecipeId[]
+  readonly checkedLine: CheckedLine | null
+}
 
 export interface ShoppingListServiceDeps {
   readonly lists: ShoppingListRepository
@@ -100,42 +122,37 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
    * Read, change, write — as one critical section. Without the queue, two
    * commands overlapping would each read the list before the other wrote it,
    * and one of the two changes would simply vanish.
+   *
+   * The change may read other data (the aggregated lines, say) — it does so
+   * inside the lock, so what it read is still true when it writes. When
+   * `prune` is set, ticks whose line the change removed are dropped in the
+   * same step, so nobody ever sees the list half-updated.
    */
-  const update = (change: (list: ShoppingList, at: number) => ShoppingList): Promise<void> =>
+  const update = (
+    change: (list: ShoppingList, at: number) => ShoppingList | Promise<ShoppingList>,
+    options: { prune?: boolean } = {},
+  ): Promise<void> =>
     queue.run([DataLock.ShoppingLists], async () => {
       const at = clock.now()
       const active = await ensureActive()
       assertMutable(active)
 
-      const next = change(active, at)
+      let next = await change(active, at)
+
+      if (options.prune && next !== active) {
+        next = withStaleChecksRemoved(next, await everyLineKey(next), at)
+      }
+
       if (next !== active) {
         await lists.save(next)
       }
     })
 
-  /**
-   * Applies a change, then drops the ticks whose line it removed. Only the
-   * commands that can make a line disappear pay for the extra aggregation.
-   */
-  const updateAndPrune = async (
-    change: (list: ShoppingList, at: number) => ShoppingList,
-  ): Promise<void> => {
-    await update(change)
-
-    await queue.run([DataLock.ShoppingLists], async () => {
-      const active = await lists.getActive()
-
-      if (!active) {
-        return
-      }
-
-      const pruned = withStaleChecksRemoved(active, await everyLineKey(active), clock.now())
-
-      if (pruned !== active) {
-        await lists.save(pruned)
-      }
-    })
-  }
+  /** The line as the screen shows it right now, or null once it is gone. */
+  const lineOf = async (list: ShoppingList, lineKey: string): Promise<AggregatedLine | null> =>
+    (await currentLines(list, { hidePantryStaples: false })).find(
+      (candidate) => candidate.key === lineKey,
+    ) ?? null
 
   return {
     observeActiveList(): Subscribable<ShoppingListView> {
@@ -186,11 +203,14 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     },
 
     async removeRecipe(recipeId: RecipeId): Promise<void> {
-      await updateAndPrune((list, at) => ({
-        ...list,
-        recipeEntries: list.recipeEntries.filter((entry) => entry.recipeId !== recipeId),
-        updatedAt: at,
-      }))
+      await update(
+        (list, at) => ({
+          ...list,
+          recipeEntries: list.recipeEntries.filter((entry) => entry.recipeId !== recipeId),
+          updatedAt: at,
+        }),
+        { prune: true },
+      )
     },
 
     /** Servings go in half steps, never below a half portion (§14.4). */
@@ -226,78 +246,167 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         return
       }
 
-      const at = clock.now()
-      await update((list) => ({
-        ...list,
-        freeItems: [
-          ...list.freeItems,
-          {
-            id: ids.generate(),
-            label: parsed.ingredient?.name ?? parsed.parse.name,
-            quantity: parsed.parse.quantity,
-            unit: parsed.parse.unit,
-            ...(parsed.ingredient ? { ingredientId: parsed.ingredient.id } : {}),
-            addedAt: at,
-          },
-        ],
-        updatedAt: at,
-      }))
+      await update((list, at) => {
+        const item: FreeItem = {
+          id: ids.generate(),
+          label: parsed.ingredient?.name ?? parsed.parse.name,
+          quantity: parsed.parse.quantity,
+          unit: parsed.parse.unit,
+          ...(parsed.ingredient ? { ingredientId: parsed.ingredient.id } : {}),
+          addedAt: at,
+        }
+
+        // Typing something already ticked means you need it again: the line
+        // comes back unticked, at the top of its aisle, instead of the new
+        // item vanishing into a struck-through line nobody looks at.
+        const key = parsed.ingredient
+          ? ingredientLineKey(parsed.ingredient.id)
+          : freeItemLineKey(item.id)
+
+        return {
+          ...list,
+          freeItems: [...list.freeItems, item],
+          checkedLines: list.checkedLines.filter((line) => line.key !== key),
+          updatedAt: at,
+        }
+      })
     },
 
     async removeFreeItem(freeItemId: FreeItemId): Promise<void> {
-      await updateAndPrune((list, at) => ({
-        ...list,
-        freeItems: list.freeItems.filter((item) => item.id !== freeItemId),
-        updatedAt: at,
-      }))
-    },
-
-    /**
-     * Removes a whole aggregated line: its free items go, and so does its
-     * contribution from every recipe on the list — which is what a swipe means.
-     */
-    async removeLine(lineKey: string): Promise<void> {
-      const active = await lists.getActive()
-      if (!active) {
-        return
-      }
-
-      const line = (await currentLines(active)).find((candidate) => candidate.key === lineKey)
-      if (!line) {
-        return
-      }
-
-      await updateAndPrune((list, at) => ({
-        ...list,
-        freeItems: list.freeItems.filter(
-          (item) =>
-            `free:${item.id}` !== lineKey &&
-            (line.ingredientId === null || item.ingredientId !== line.ingredientId),
-        ),
-        recipeEntries: list.recipeEntries.filter(
-          (entry) => !line.sources.some((source) => source.recipeId === entry.recipeId),
-        ),
-        checkedLines: list.checkedLines.filter((line) => line.key !== lineKey),
-        updatedAt: at,
-      }))
-    },
-
-    async toggleLineChecked(lineKey: string, checked: boolean): Promise<void> {
-      const active = await ensureActive()
-      const line = (await currentLines(active)).find((candidate) => candidate.key === lineKey)
-      await update((list, at) =>
-        withLineChecked(list, lineKey, checked, line?.quantities ?? [], at),
+      await update(
+        (list, at) => ({
+          ...list,
+          freeItems: list.freeItems.filter((item) => item.id !== freeItemId),
+          updatedAt: at,
+        }),
+        { prune: true },
       )
     },
 
-    async dismissQuantityBadge(lineKey: string): Promise<void> {
-      const active = await ensureActive()
-      const line = (await currentLines(active)).find((candidate) => candidate.key === lineKey)
-      if (!line) {
-        return
-      }
+    /**
+     * Removes one aggregated line — and only that line. Its free items go; the
+     * recipes that needed it stay on the list, with this ingredient struck off
+     * their entry, so deleting the onions never takes the whole dish (and every
+     * other ingredient of it) with them.
+     *
+     * Returns what was removed, for the undo toast, or null if the line was
+     * already gone.
+     */
+    async removeLine(lineKey: string): Promise<RemovedLine | null> {
+      let removed: RemovedLine | null = null
 
-      await update((list, at) => withQuantityBadgeDismissed(list, lineKey, line.quantities, at))
+      await update(
+        async (list, at) => {
+          const line = await lineOf(list, lineKey)
+
+          if (!line) {
+            return list
+          }
+
+          const ingredientId = line.ingredientId
+
+          const freeItems = list.freeItems.filter(
+            (item) =>
+              freeItemLineKey(item.id) === lineKey ||
+              (ingredientId !== null && item.ingredientId === ingredientId),
+          )
+
+          const recipeIds = new Set(line.sources.map((source) => source.recipeId))
+
+          removed = {
+            lineKey,
+            ingredientId,
+            freeItems,
+            excludedFrom: [...recipeIds],
+            checkedLine: checkedLineOf(list, lineKey),
+          }
+
+          return {
+            ...list,
+            freeItems: list.freeItems.filter((item) => !freeItems.includes(item)),
+            recipeEntries: list.recipeEntries.map((entry) => {
+              if (ingredientId === null || !recipeIds.has(entry.recipeId)) {
+                return entry
+              }
+
+              return {
+                ...entry,
+                excludedIngredientIds: [...(entry.excludedIngredientIds ?? []), ingredientId],
+              }
+            }),
+            checkedLines: list.checkedLines.filter((checked) => checked.key !== lineKey),
+            updatedAt: at,
+          }
+        },
+        { prune: true },
+      )
+
+      return removed
+    },
+
+    /** The undo of `removeLine`: puts back exactly what it took. */
+    async restoreLine(removed: RemovedLine): Promise<void> {
+      await update((list, at) => {
+        const present = new Set(list.freeItems.map((item) => item.id))
+        const excludedFrom = new Set(removed.excludedFrom)
+        const checkedLine = removed.checkedLine
+
+        return {
+          ...list,
+          freeItems: [
+            ...list.freeItems,
+            ...removed.freeItems.filter((item) => !present.has(item.id)),
+          ],
+          recipeEntries: list.recipeEntries.map((entry) => {
+            if (removed.ingredientId === null || !excludedFrom.has(entry.recipeId)) {
+              return entry
+            }
+
+            const excluded = (entry.excludedIngredientIds ?? []).filter(
+              (id) => id !== removed.ingredientId,
+            )
+
+            const restored: RecipeEntry = {
+              recipeId: entry.recipeId,
+              servings: entry.servings,
+              addedAt: entry.addedAt,
+            }
+
+            return excluded.length > 0 ? { ...restored, excludedIngredientIds: excluded } : restored
+          }),
+          checkedLines:
+            checkedLine && !isChecked(list, removed.lineKey)
+              ? [...list.checkedLines, checkedLine]
+              : list.checkedLines,
+          updatedAt: at,
+        }
+      })
+    },
+
+    async toggleLineChecked(lineKey: string, checked: boolean): Promise<void> {
+      await update(async (list, at) => {
+        const line = await lineOf(list, lineKey)
+
+        // A line that vanished in the meantime cannot be ticked; unticking is
+        // always safe.
+        if (!line && checked) {
+          return list
+        }
+
+        return withLineChecked(list, lineKey, checked, line?.quantities ?? [], at)
+      })
+    },
+
+    async dismissQuantityBadge(lineKey: string): Promise<void> {
+      await update(async (list, at) => {
+        const line = await lineOf(list, lineKey)
+
+        if (!line) {
+          return list
+        }
+
+        return withQuantityBadgeDismissed(list, lineKey, line.quantities, at)
+      })
     },
 
     /**

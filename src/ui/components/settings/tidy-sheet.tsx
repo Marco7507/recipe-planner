@@ -1,52 +1,96 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useState } from 'react'
 import { useCatalogService } from '../../container-context'
-import { DEFAULT_AISLE_ORDER } from '../../../domain/model/aisle'
+import { DEFAULT_AISLE_ORDER, type Aisle } from '../../../domain/model/aisle'
+import type { IngredientId } from '../../../domain/model/identifiers'
+import type { Ingredient } from '../../../domain/model/ingredient'
 import { formatAisle } from '../../format/aisle-label'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 
-/** "Ranger mes ingrédients": one tap per item, the aisle already guessed (§8.6). */
-
 /**
  * "Ranger mes ingrédients" — the deferred half of §1.1: one tap per item, the
  * aisle already suggested, never a nag.
+ *
+ * A tap moves on to the next ingredient at once, without waiting for the write
+ * to come back through the database: waiting left the same ingredient on
+ * screen for a moment, so the next tap filed it a second time or — once it did
+ * change under the finger — filed the following one without it being read.
+ * The short transition between two ingredients absorbs an accidental double
+ * tap for the same reason.
  */
 export function TidySheet(props: SettingsSheetProps) {
   const catalog = useCatalogService()
   const toTidy = useSubscribable(() => catalog.observeIngredientsToTidy(), [catalog])
-  const pending = toTidy.data ?? []
+  const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+
+  const [filed, setFiled] = useState<ReadonlySet<IngredientId>>(new Set())
+
+  const pending = (toTidy.data ?? []).filter((ingredient) => !filed.has(ingredient.id))
   const current = pending[0]
+  const aisles = settings.data?.aisleOrder ?? DEFAULT_AISLE_ORDER
+
+  const file = (ingredient: Ingredient, aisle: Aisle) => {
+    setFiled((previous) => new Set(previous).add(ingredient.id))
+
+    void catalog.confirmIngredientAisle(ingredient.id, aisle).catch(() => {
+      // The write failed: offer the ingredient again rather than pretend.
+      setFiled((previous) => {
+        const next = new Set(previous)
+        next.delete(ingredient.id)
+        return next
+      })
+    })
+  }
 
   return (
     <Sheet open={props.open} title={fr.settings.tidy} onClose={props.onClose}>
       <p className="mb-4 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
 
-      {!current ? (
-        <p className="py-8 text-center">{fr.settings.tidyDone}</p>
-      ) : (
-        <div>
-          <p className="font-display text-xl font-semibold">{current.name}</p>
-          <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyCount(pending.length)}</p>
-          <ul className="mt-4 grid grid-cols-2 gap-2">
-            {DEFAULT_AISLE_ORDER.map((aisle) => (
-              <li key={aisle}>
-                <button
-                  type="button"
-                  className={`min-h-12 w-full rounded-xl border px-2 text-sm ${
-                    aisle === current.aisle
-                      ? 'border-accent bg-accent text-accent-ink'
-                      : 'border-line'
-                  }`}
-                  onClick={() => void catalog.confirmIngredientAisle(current.id, aisle)}
-                >
-                  {formatAisle(aisle)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        {!current ? (
+          <motion.p
+            key="done"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="py-8 text-center"
+          >
+            {fr.settings.tidyDone}
+          </motion.p>
+        ) : (
+          <motion.div
+            key={current.id}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24, pointerEvents: 'none' }}
+            transition={{ duration: 0.16 }}
+          >
+            <p className="font-display text-xl font-semibold">{current.name}</p>
+            <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyCount(pending.length)}</p>
+
+            <ul className="mt-4 grid grid-cols-2 gap-2">
+              {aisles.map((aisle) => (
+                <li key={aisle}>
+                  <button
+                    type="button"
+                    aria-pressed={aisle === current.aisle}
+                    className={`min-h-12 w-full rounded-xl border px-2 text-sm transition-colors active:scale-[0.98] ${
+                      aisle === current.aisle
+                        ? 'border-accent bg-accent text-accent-ink'
+                        : 'border-line hover:bg-surface-sunken'
+                    }`}
+                    onClick={() => file(current, aisle)}
+                  >
+                    {formatAisle(aisle)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Sheet>
   )
 }

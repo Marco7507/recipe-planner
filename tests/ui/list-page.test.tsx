@@ -62,11 +62,20 @@ const view = (lines: readonly ShoppingListLine[]): ShoppingListView => ({
   totalCount: lines.length,
 })
 
+const REMOVED = {
+  lineKey: 'ingredient:tomates',
+  ingredientId: 'tomates',
+  freeItems: [],
+  excludedFrom: [],
+  checkedLine: null,
+}
+
 const setup = (lines: readonly ShoppingListLine[], overrides: Partial<AppServices> = {}) => {
   const shoppingList = {
     observeActiveList: () => of(view(lines)),
     toggleLineChecked: vi.fn().mockResolvedValue(undefined),
-    removeLine: vi.fn().mockResolvedValue(undefined),
+    removeLine: vi.fn().mockResolvedValue(REMOVED),
+    restoreLine: vi.fn().mockResolvedValue(undefined),
     dismissQuantityBadge: vi.fn().mockResolvedValue(undefined),
     addFreeItem: vi.fn().mockResolvedValue(undefined),
     changeEntryServings: vi.fn(),
@@ -201,7 +210,26 @@ describe('removing and badges', () => {
 
     await user.click(screen.getByRole('button', { name: 'Supprimer tomates' }))
 
+    expect(await screen.findByRole('status')).toBeDefined()
     expect(screen.getByRole('status').textContent).toContain('tomates')
+  })
+
+  it('undoes a removal from the toast', async () => {
+    const { shoppingList, user } = setup([line('tomates')])
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer tomates' }))
+    await user.click(await screen.findByRole('button', { name: 'Annuler' }))
+
+    expect(shoppingList.restoreLine).toHaveBeenCalledWith(REMOVED)
+  })
+
+  it('says nothing when the line was already gone', async () => {
+    const { shoppingList, user } = setup([line('tomates')])
+    shoppingList.removeLine.mockResolvedValue(null)
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer tomates' }))
+
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('shows what a later recipe added to a ticked line, and lets it be dismissed', async () => {

@@ -2,7 +2,11 @@ import type { CookLog } from '../model/cook-log'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
 import type { Recipe } from '../model/recipe'
-import { ShoppingListStatus, type ShoppingList } from '../model/shopping-list'
+import {
+  contributesIngredient,
+  ShoppingListStatus,
+  type ShoppingList,
+} from '../model/shopping-list'
 import { dietTagOf, Tag, type DietTag } from '../model/tag'
 import { matchKey } from '../text'
 
@@ -230,7 +234,10 @@ export function computeStatistics(input: ComputeStatisticsInput): Statistics {
       }
 
       for (const line of recipeById.get(entry.recipeId)?.lines ?? []) {
-        onThisList.add(line.ingredientId)
+        // Struck off the list: it was not bought.
+        if (contributesIngredient(entry, line.ingredientId)) {
+          onThisList.add(line.ingredientId)
+        }
       }
     }
     for (const item of list.freeItems) {

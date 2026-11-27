@@ -25,6 +25,11 @@ import { resolveOrCreateIngredients, type ResolvedLine } from './ingredient-reso
  * The ingredient catalogue and the app settings. See SPEC.md §6.2 and §8.6.
  */
 
+/** The fields of an ingredient the catalogue screen lets you change. */
+export type IngredientPatch = Partial<
+  Pick<Ingredient, 'aisle' | 'defaultUnit' | 'aliases' | 'isPantryStaple'>
+>
+
 export interface CatalogServiceDeps {
   readonly ingredients: IngredientRepository
   readonly recipes: RecipeRepository
@@ -40,6 +45,33 @@ export function createCatalogService(deps: CatalogServiceDeps) {
 
   const currentSettings = async (): Promise<AppSettings> =>
     (await settings.get()) ?? defaultAppSettings(clock.now())
+
+  /**
+   * Changes some fields of an ingredient, read fresh inside the lock.
+   *
+   * The edit screen used to send back the whole ingredient it had loaded when
+   * it opened, so changing the unit after the aisle wrote the stale
+   * "aisle inferred" flag back and the ingredient reappeared in the tidy-up
+   * list. A patch only carries what the user actually touched.
+   *
+   * Choosing an aisle, from anywhere, is what clears the "to tidy" flag.
+   */
+  const updateIngredient = async (id: IngredientId, patch: IngredientPatch): Promise<void> => {
+    await queue.run([DataLock.Ingredients], async () => {
+      const found = await ingredients.findById(id)
+
+      if (!found) {
+        return
+      }
+
+      await ingredients.save({
+        ...found,
+        ...patch,
+        ...(patch.aisle === undefined ? {} : { isAisleInferred: false }),
+        updatedAt: clock.now(),
+      })
+    })
+  }
 
   return {
     observeIngredients(): Subscribable<readonly Ingredient[]> {
@@ -74,40 +106,30 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       return queue.run([DataLock.Ingredients], async () => resolveOrCreateIngredients(parses, deps))
     },
 
-    async saveIngredient(ingredient: Ingredient): Promise<void> {
-      await ingredients.save({ ...ingredient, updatedAt: clock.now() })
-    },
+    updateIngredient,
 
     /** Confirming an aisle is what clears the "to tidy" flag (§8.6). */
     async confirmIngredientAisle(id: IngredientId, aisle: Aisle): Promise<void> {
-      await queue.run([DataLock.Ingredients], async () => {
-        const found = await ingredients.findById(id)
-        if (!found) {
-          return
-        }
-
-        await ingredients.save({ ...found, aisle, isAisleInferred: false, updatedAt: clock.now() })
-      })
+      await updateIngredient(id, { aisle })
     },
 
     async setPantryStaple(id: IngredientId, isPantryStaple: boolean): Promise<void> {
-      await queue.run([DataLock.Ingredients], async () => {
-        const found = await ingredients.findById(id)
-        if (!found) {
-          return
-        }
-
-        await ingredients.save({ ...found, isPantryStaple, updatedAt: clock.now() })
-      })
+      await updateIngredient(id, { isPantryStaple })
     },
 
     /** Blocked while a recipe still uses it, listing which ones (§14.1). */
     async deleteIngredient(id: IngredientId): Promise<void> {
-      const users = await recipes.findByIngredient(id)
-      if (users.length > 0) {
-        throw new IngredientInUseError(users.map((recipe) => recipe.name))
-      }
-      await ingredients.softDelete(id, clock.now())
+      // Both locks: a recipe saved in between must not start using an
+      // ingredient this has just decided nobody uses.
+      await queue.run([DataLock.Ingredients, DataLock.Recipes], async () => {
+        const users = await recipes.findByIngredient(id)
+
+        if (users.length > 0) {
+          throw new IngredientInUseError(users.map((recipe) => recipe.name))
+        }
+
+        await ingredients.softDelete(id, clock.now())
+      })
     },
 
     async reorderAisles(aisleOrder: readonly Aisle[]): Promise<void> {
