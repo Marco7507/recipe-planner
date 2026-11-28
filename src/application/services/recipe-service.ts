@@ -165,6 +165,24 @@ export function createRecipeService(deps: RecipeServiceDeps) {
     },
 
     /**
+     * Several recipes at once — the bulk text import. Each one is saved exactly
+     * as the edit screen would save it, unknown ingredients created on the way,
+     * and all of them in one critical section, so an ingredient two recipes
+     * share is created once.
+     */
+    async saveMany(inputs: readonly RecipeInput[]): Promise<readonly Recipe[]> {
+      return queue.run([DataLock.Recipes, DataLock.Ingredients], async () => {
+        const saved: Recipe[] = []
+
+        for (const input of inputs) {
+          saved.push(await saveRecipe(input))
+        }
+
+        return saved
+      })
+    },
+
+    /**
      * Deleting a recipe on the active list is allowed: its entry goes with it
      * and the UI says so (§14.2).
      */

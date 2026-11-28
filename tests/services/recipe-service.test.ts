@@ -174,6 +174,24 @@ describe('recipe-service', () => {
     })
   })
 
+  describe('saving several at once', () => {
+    it('saves every recipe and creates an ingredient they share only once', async () => {
+      const saved = await harness.recipeBook.saveMany([
+        { name: 'Bol mystère', ingredientText: '100 g sauce mystère\n2 tomates' },
+        { name: 'Tartine mystère', ingredientText: 'sauce mystère\n1 tranche pain', servings: 1 },
+      ])
+
+      expect(saved.map((recipe) => recipe.name)).toEqual(['Bol mystère', 'Tartine mystère'])
+
+      const created = (await harness.repositories.ingredients.findAll()).filter(
+        (ingredient) => ingredient.name === 'sauce mystère',
+      )
+      expect(created).toHaveLength(1)
+      expect(saved[0]?.lines[0]?.ingredientId).toBe(saved[1]?.lines[0]?.ingredientId)
+      expect(saved[1]?.servings).toBe(1)
+    })
+  })
+
   describe('deleting', () => {
     it('soft-deletes the recipe and drops it from the active list', async () => {
       const recipe = await harness.recipeBook.save({ name: 'Sauce' })

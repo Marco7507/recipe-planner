@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { BookOpen, ClipboardPaste, Link2, Plus, Search, X } from 'lucide-react'
+import { BookOpen, ClipboardPaste, Files, Link2, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
 import {
@@ -14,6 +14,7 @@ import {
 import { matchKey } from '../../domain/text'
 import { IconButton } from '../components/button'
 import { Chip } from '../components/chip'
+import { BulkImportSheet } from '../components/bulk-import-sheet'
 import { ImportSheet } from '../components/import-sheet'
 import { EmptyState, Screen } from '../components/layout'
 import { RecipeThumb } from '../components/recipe-thumb'
@@ -55,6 +56,7 @@ export function RecipesPage() {
   const [sort, setSort] = useState<Sort>(Sort.Alphabetical)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState<'url' | 'paste' | null>(null)
+  const [importingMany, setImportingMany] = useState(false)
 
   // Path A of §7 needs a proxy; path B — pasting — never does.
   const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
@@ -277,6 +279,18 @@ export function RecipesPage() {
                 {fr.recipes.importPaste}
               </button>
 
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setImportingMany(true)
+                }}
+              >
+                <Files size={17} className="text-ink-faint" />
+                {fr.recipes.importMany}
+              </button>
+
               {canImportFromUrl ? null : (
                 <p className="px-3 pt-1 pb-2 text-xs text-ink-faint">
                   {fr.import.failures['no-proxy-configured']}
@@ -301,6 +315,11 @@ export function RecipesPage() {
       </div>
 
       <ImportSheet mode={importing} onClose={() => setImporting(null)} />
+      <BulkImportSheet
+        open={importingMany}
+        onClose={() => setImportingMany(false)}
+        existingNames={(cards.data ?? []).map((card) => card.recipe.name)}
+      />
     </Screen>
   )
 }

@@ -153,6 +153,13 @@ Two paths, and the second always works:
 Either way the result pre-fills the edit form. A parsed recipe is never written
 straight to the database.
 
+**Several at once** — _Importer plusieurs recettes_ takes plain text, pasted or
+from a `.txt` / `.md` file: each recipe starts with `# Name`, optionally followed
+by servings and time (`4 personnes · 1 h 20`), its ingredients one per line, and
+its steps (after an `Étapes` heading, or as the next paragraph). The recipes
+found are listed for review — those already in the book start unticked — and
+only the ticked ones are saved.
+
 ## Deployment
 
 `npm run build` produces a static `dist/` — host it anywhere (Cloudflare Pages,

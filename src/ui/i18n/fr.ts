@@ -98,6 +98,7 @@ export const fr = {
     new: 'Nouvelle recette',
     importUrl: 'Importer depuis une URL',
     importPaste: 'Coller une recette',
+    importMany: 'Importer plusieurs recettes',
     neverCooked: 'Jamais cuisinée',
     lastCooked: (when: string) => `Cuisinée ${when}`,
     addToList: 'Ajouter à la liste',
@@ -242,6 +243,41 @@ export const fr = {
       'http-error': 'La page a répondu par une erreur.',
       'empty-response': 'La page est vide.',
     } as Record<string, string>,
+  },
+
+  bulkImport: {
+    title: 'Importer plusieurs recettes',
+    explain:
+      'Collez vos recettes en texte, ou choisissez un fichier .txt ou .md. Chaque recette commence par « # » suivi de son nom.',
+    exampleTitle: 'Voir un exemple',
+    example: `# Gratin dauphinois
+4 personnes · 1 h 20
+1 kg pommes de terre
+50 cl crème
+1 gousse d'ail
+
+Étapes
+1. Éplucher et trancher les pommes de terre.
+2. Cuire 1 h à 160 °C.
+
+# Crêpes
+250 g farine
+4 œufs
+50 cl lait`,
+    placeholder: '# Nom de la recette\n4 personnes\n1 kg pommes de terre\n…',
+    pickFile: 'Choisir un fichier',
+    fileError: 'Impossible de lire ce fichier.',
+    analyse: 'Analyser',
+    nothingFound: 'Aucune recette trouvée. Commencez chaque recette par « # » et son nom.',
+    found: (count: number) =>
+      count === 1 ? '1 recette trouvée.' : `${count} recettes trouvées. Décochez celles à ignorer.`,
+    duplicate: 'Déjà dans le carnet',
+    back: 'Texte',
+    save: (count: number) => (count === 1 ? 'Importer 1 recette' : `Importer ${count} recettes`),
+    done: (count: number) => (count === 1 ? '1 recette importée' : `${count} recettes importées`),
+    ingredientCount: (count: number) => (count === 1 ? '1 ingrédient' : `${count} ingrédients`),
+    stepCount: (count: number) => (count === 1 ? '1 étape' : `${count} étapes`),
+    servings: (count: number) => `${count} pers.`,
   },
 
   pwa: {

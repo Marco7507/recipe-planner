@@ -1,4 +1,5 @@
 import { parseRecipeDocument, type RecipeDraft } from '../../domain/services/parse-recipe-document'
+import { parseRecipeText, type TextRecipe } from '../../domain/services/parse-recipe-text'
 import type { DocumentFetcher, IngredientRepository, SettingsRepository } from '../ports'
 
 /**
@@ -33,6 +34,15 @@ export function createImportService(deps: ImportServiceDeps) {
 
   return {
     importFromHtml,
+
+    /**
+     * Several recipes written as plain text (pasted, or read from a .txt or .md
+     * file). Like the other paths it only reads: the drafts are shown for review
+     * and saved by the recipe book.
+     */
+    readRecipesFromText(text: string): readonly TextRecipe[] {
+      return parseRecipeText(text)
+    },
 
     /** Path A: through the configured proxy, because CORS forbids the direct call. */
     async importFromUrl(url: string): Promise<ImportResult> {
