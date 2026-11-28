@@ -5,9 +5,8 @@ import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { fr } from '../i18n/fr'
 import { IconButton } from './button'
-import { TabBar } from './tab-bar'
 
-/** The scrolling frame every tab shares: a sticky header and room for the bar. */
+/** The scrolling frame every tab shares: a sticky header and room for the tab bar. */
 export function Screen(props: {
   title: ReactNode
   actions?: ReactNode
@@ -70,8 +69,6 @@ export function Screen(props: {
       >
         {props.children}
       </motion.main>
-
-      <TabBar />
     </div>
   )
 }

@@ -8,9 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // 'prompt', not 'autoUpdate': auto-update reloaded the page under the
-      // user's thumb (losing a half-typed item) and never raised the banner.
-      // A new version now waits until "Recharger" is tapped (§10).
+      // 'prompt', not 'autoUpdate': the auto-update client reloads the page
+      // under the user's thumb (losing a half-typed item) and never raised the
+      // banner. The page now shows "Nouvelle version disponible" and reloads
+      // only when asked (§10).
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
@@ -41,8 +42,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        // The first install still takes control at once, so the app works in
-        // airplane mode from the first visit. Only updates wait.
+        // A new worker takes over as soon as it is installed. Waiting for the
+        // tap instead left phones on an old build: the pages already open run
+        // the previous client, which never asks a waiting worker to take over,
+        // and an installed PWA is rarely fully closed. The banner then offers
+        // the reload (update-banner.tsx), so nothing reloads by itself.
+        skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
           {

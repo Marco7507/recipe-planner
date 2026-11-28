@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { fr } from '../i18n/fr'
 
 /**
- * "Nouvelle version disponible — Recharger" (SPEC.md §10). A new version waits
- * for the tap, so a reload never happens mid-shop.
+ * "Nouvelle version disponible — Recharger" (SPEC.md §10). The new worker takes
+ * over in the background; the page you are on keeps running until you tap, so
+ * a reload never happens mid-shop.
  *
  * An installed PWA is rarely navigated to: it is resumed from the background.
  * The browser only looks for a new service worker on a navigation, so without
@@ -39,8 +41,33 @@ export function UpdateBanner() {
     },
   })
 
-  if (!needRefresh) {
+  // A new worker took control of this page: the code on screen is now older
+  // than what a reload would load. The very first install is not an update.
+  const [replaced, setReplaced] = useState(false)
+
+  useEffect(() => {
+    const workers = navigator.serviceWorker
+
+    if (!workers?.controller) {
+      return
+    }
+
+    const onChange = () => setReplaced(true)
+    workers.addEventListener('controllerchange', onChange)
+    return () => workers.removeEventListener('controllerchange', onChange)
+  }, [])
+
+  if (!needRefresh && !replaced) {
     return null
+  }
+
+  const reload = () => {
+    if (needRefresh) {
+      void updateServiceWorker(true)
+      return
+    }
+
+    window.location.reload()
   }
 
   return (
@@ -53,7 +80,7 @@ export function UpdateBanner() {
       <button
         type="button"
         className="min-h-11 shrink-0 font-semibold text-accent"
-        onClick={() => void updateServiceWorker(true)}
+        onClick={reload}
       >
         {fr.pwa.reload}
       </button>

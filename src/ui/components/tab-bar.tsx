@@ -19,7 +19,10 @@ const TABS = [
 
 export function TabBar() {
   return (
-    <nav
+    // `layoutRoot`: the bar is fixed, so the pill's position must be measured
+    // against the bar itself, not against a page that may be scrolled.
+    <motion.nav
+      layoutRoot
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface-raised/85 backdrop-blur-xl"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
@@ -58,6 +61,6 @@ export function TabBar() {
           </li>
         ))}
       </ul>
-    </nav>
+    </motion.nav>
   )
 }
