@@ -171,9 +171,11 @@ Mechanisms that span several files:
 - Duration filters differ on purpose: the **generator** keeps recipes with no
   duration (unknown is not long); the **Recettes** time chips leave them out
   (unknown is not quick).
-- Recipe filters (search, sort, tags, max time) live in the URL query
-  (`/recipes?q=…&tags=…&max=…`), replaced rather than pushed, so Back from a
-  recipe restores them.
+- Recipe filters (`ui/components/recipe-filters.tsx`): search, sort, tags and
+  max time live in the URL query (`/recipes?q=…&tags=…&max=…`), replaced rather
+  than pushed, so Back from a recipe restores them. On a phone nothing scrolls
+  sideways: a few quick filters (or the active ones, removable) under the
+  search, everything else grouped in the « Filtres » panel.
 - **Imports never write without review.** One page (URL through the optional
   proxy in `worker/`, or pasted HTML; JSON-LD only) pre-fills the edit form.
   Several recipes from plain text (`domain/services/parse-recipe-text.ts`:

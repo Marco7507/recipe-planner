@@ -1,105 +1,27 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { BookOpen, ClipboardPaste, Files, Link2, Plus, Search, X } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
-import {
-  DIET_TAGS,
-  FAMILY_TAGS,
-  matchesTagFilter,
-  OCCASION_TAGS,
-  Tag,
-  TYPE_TAGS,
-} from '../../domain/model/tag'
+import { matchesTagFilter } from '../../domain/model/tag'
 import { matchKey } from '../../domain/text'
 import { IconButton } from '../components/button'
-import { Chip } from '../components/chip'
 import { BulkImportSheet } from '../components/bulk-import-sheet'
 import { ImportSheet } from '../components/import-sheet'
+import {
+  RecipeFilterBar,
+  RecipeFiltersSheet,
+  Sort,
+  useRecipeFilters,
+} from '../components/recipe-filters'
 import { EmptyState, Screen } from '../components/layout'
 import { RecipeThumb } from '../components/recipe-thumb'
 import { useToast } from '../components/toast'
 import { formatDuration, formatRelativeDate } from '../format/date'
-import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
 
 /** Recettes (SPEC.md §8.3). */
-
-enum Sort {
-  Alphabetical = 'alphabetical',
-  Recent = 'recent',
-  NeverCooked = 'never-cooked',
-}
-
-const SORTS: readonly (readonly [Sort, string])[] = [
-  [Sort.Alphabetical, fr.recipes.sortAlphabetical],
-  [Sort.Recent, fr.recipes.sortRecent],
-  [Sort.NeverCooked, fr.recipes.sortNeverCooked],
-]
-
-const FILTERS: readonly Tag[] = [...TYPE_TAGS, ...DIET_TAGS, ...OCCASION_TAGS, ...FAMILY_TAGS]
-
-/** "Ready in at most…", in minutes. */
-const MAX_DURATIONS: readonly number[] = [15, 30, 45, 60]
-
-const SORT_VALUES: readonly string[] = Object.values(Sort)
-const TAG_VALUES: readonly string[] = Object.values(Tag)
-
-interface Filters {
-  readonly search: string
-  readonly sort: Sort
-  readonly tags: readonly Tag[]
-  readonly maxDuration: number | null
-}
-
-/**
- * The search, sort and filters live in the URL rather than in the screen's
- * state. Opening a recipe unmounts this screen, and coming back used to start
- * from scratch; with the URL as the source of truth, Back returns to exactly
- * the list that was left — and a filtered list can be bookmarked.
- */
-function useFilters(): [Filters, (patch: Partial<Filters>) => void] {
-  const [params, setParams] = useSearchParams()
-
-  const sortParam = params.get('sort') ?? ''
-  const maxParam = Number(params.get('max'))
-
-  const filters: Filters = {
-    search: params.get('q') ?? '',
-    sort: SORT_VALUES.includes(sortParam) ? (sortParam as Sort) : Sort.Alphabetical,
-    tags: (params.get('tags') ?? '')
-      .split(',')
-      .filter((tag): tag is Tag => TAG_VALUES.includes(tag)),
-    maxDuration: MAX_DURATIONS.includes(maxParam) ? maxParam : null,
-  }
-
-  const update = (patch: Partial<Filters>) => {
-    const next = { ...filters, ...patch }
-    const search = new URLSearchParams()
-
-    if (next.search !== '') {
-      search.set('q', next.search)
-    }
-
-    if (next.sort !== Sort.Alphabetical) {
-      search.set('sort', next.sort)
-    }
-
-    if (next.tags.length > 0) {
-      search.set('tags', next.tags.join(','))
-    }
-
-    if (next.maxDuration !== null) {
-      search.set('max', String(next.maxDuration))
-    }
-
-    // Replaced, not pushed: Back leaves the screen, it does not undo a chip.
-    setParams(search, { replace: true, preventScrollReset: true })
-  }
-
-  return [filters, update]
-}
 
 export function RecipesPage() {
   const recipeBook = useRecipeService()
@@ -112,9 +34,9 @@ export function RecipesPage() {
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
   const activeList = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
 
-  const [filters, setFilters] = useFilters()
+  const [filters, setFilters] = useRecipeFilters()
   const { search, sort, tags, maxDuration } = filters
-  const activeFilters = tags.length + (maxDuration === null ? 0 : 1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState<'url' | 'paste' | null>(null)
   const [importingMany, setImportingMany] = useState(false)
@@ -199,76 +121,11 @@ export function RecipesPage() {
     <Screen
       title={fr.recipes.title}
       sticky={
-        <div className="space-y-2.5 px-4 pb-3">
-          <div className="relative flex items-center">
-            <Search size={18} className="pointer-events-none absolute left-4 text-ink-faint" />
-
-            <input
-              value={search}
-              onChange={(event) => setFilters({ search: event.target.value })}
-              placeholder={fr.recipes.searchPlaceholder}
-              aria-label={fr.recipes.searchPlaceholder}
-              type="search"
-              className="min-h-12 w-full rounded-2xl border border-line bg-surface-raised pr-4 pl-11 shadow-sm outline-none placeholder:text-ink-faint focus:border-accent focus:ring-4 focus:ring-accent/12"
-            />
-          </div>
-
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-            {SORTS.map(([value, label]) => (
-              <Chip
-                key={value}
-                selected={sort === value}
-                onClick={() => setFilters({ sort: value })}
-              >
-                {label}
-              </Chip>
-            ))}
-
-            <span className="my-1 w-px shrink-0 bg-line" aria-hidden />
-
-            {MAX_DURATIONS.map((minutes) => (
-              <Chip
-                key={minutes}
-                selected={maxDuration === minutes}
-                onClick={() =>
-                  setFilters({ maxDuration: maxDuration === minutes ? null : minutes })
-                }
-              >
-                {fr.recipes.maxDuration(formatDuration(minutes))}
-              </Chip>
-            ))}
-
-            <span className="my-1 w-px shrink-0 bg-line" aria-hidden />
-
-            {FILTERS.map((tag) => (
-              <Chip
-                key={tag}
-                selected={tags.includes(tag)}
-                onClick={() =>
-                  setFilters({
-                    tags: tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag],
-                  })
-                }
-              >
-                {formatTag(tag)}
-              </Chip>
-            ))}
-          </div>
-
-          {/* The chips that are on may be scrolled out of sight: say so. */}
-          {activeFilters > 0 ? (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-muted">{fr.recipes.activeFilters(activeFilters)}</span>
-              <button
-                type="button"
-                className="min-h-9 rounded-lg px-2 font-medium text-accent hover:bg-accent-soft"
-                onClick={() => setFilters({ tags: [], maxDuration: null })}
-              >
-                {fr.recipes.clearFilters}
-              </button>
-            </div>
-          ) : null}
-        </div>
+        <RecipeFilterBar
+          filters={filters}
+          onChange={setFilters}
+          onOpenPanel={() => setFiltersOpen(true)}
+        />
       }
     >
       {cards.data !== undefined && !hasRecipes ? (
@@ -277,6 +134,10 @@ export function RecipesPage() {
           title={fr.recipes.empty}
           hint={fr.recipes.emptyHint}
         />
+      ) : null}
+
+      {hasRecipes && visible.length > 0 ? (
+        <p className="pt-3 text-sm text-ink-muted">{fr.recipes.count(visible.length)}</p>
       ) : null}
 
       {hasRecipes && visible.length === 0 ? (
@@ -413,6 +274,13 @@ export function RecipesPage() {
         </motion.button>
       </div>
 
+      <RecipeFiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={filters}
+        onChange={setFilters}
+        resultCount={visible.length}
+      />
       <ImportSheet mode={importing} onClose={() => setImporting(null)} />
       <BulkImportSheet
         open={importingMany}

@@ -100,8 +100,16 @@ export const fr = {
     importPaste: 'Coller une recette',
     importMany: 'Importer plusieurs recettes',
     maxDuration: (duration: string) => `≤ ${duration}`,
-    activeFilters: (count: number) => (count === 1 ? '1 filtre actif' : `${count} filtres actifs`),
-    clearFilters: 'Effacer',
+    filters: 'Filtres',
+    filtersWithCount: (count: number) =>
+      count === 1 ? 'Filtres, 1 actif' : `Filtres, ${count} actifs`,
+    removeFilter: (label: string) => `Retirer le filtre ${label}`,
+    resetFilters: 'Réinitialiser',
+    prepTime: 'Temps de préparation',
+    showResults: (count: number) =>
+      count === 0 ? 'Aucune recette' : count === 1 ? 'Voir 1 recette' : `Voir ${count} recettes`,
+    count: (count: number) => (count === 1 ? '1 recette' : `${count} recettes`),
+    clearFilters: 'Tout effacer',
     neverCooked: 'Jamais cuisinée',
     lastCooked: (when: string) => `Cuisinée ${when}`,
     addToList: 'Ajouter à la liste',

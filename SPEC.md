@@ -838,9 +838,15 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
 
 ### 8.3 Recettes (`/recipes`)
 
-- Search by name and by ingredient, tag filter chips, and a preparation-time
-  filter (`≤ 15 min` / `30 min` / `45 min` / `1 h`; a recipe with no time given
-  is left out). A line says how many filters are on, with `Effacer`.
+- Search by name and by ingredient. Beside the search field, a `Filtres`
+  button (with the number of active filters) opens a panel grouping every
+  option — sort, preparation time (`≤ 15 min` / `30 min` / `45 min` / `1 h`; a
+  recipe with no time given is left out), type, diet, occasion, family — as
+  wrapping chips, with `Réinitialiser` and `Voir N recettes`.
+- Under the search field, no sideways scrolling: three quick filters
+  (`≤ 30 min`, `Végétarien`, `Plat`) while nothing is on, otherwise the active
+  filters, each removable with its ×, and `Tout effacer`. The list starts with
+  its count.
 - Search, sort and filters live in the URL, so Back from a recipe returns to
   the list as it was left.
 - Cards: photo, name, duration, last cooked.

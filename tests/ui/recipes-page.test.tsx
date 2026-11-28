@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -75,14 +75,36 @@ const shown = () =>
     .filter(Boolean)
 
 describe('RecipesPage', () => {
-  it('filters by preparation time, leaving out recipes with no time given', async () => {
+  it('offers quick filters in view, and shows what is on with a way to remove it', async () => {
     const { user } = setup()
 
-    await user.click(screen.getByRole('button', { name: '≤ 30 min' }))
+    await user.click(screen.getByRole('button', { name: 'Végétarien' }))
 
-    // The cards that leave animate out first.
+    await waitFor(() => expect(shown()).toHaveLength(2))
+    const active = screen.getByRole('button', { name: 'Retirer le filtre Végétarien' })
+
+    await user.click(active)
+
+    await waitFor(() => expect(shown()).toHaveLength(3))
+  })
+
+  it('groups every filter in a panel that says how many recipes are left', async () => {
+    const { user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Filtres' }))
+    const panel = await screen.findByRole('dialog')
+
+    expect(within(panel).getByRole('heading', { name: 'Temps de préparation' })).toBeDefined()
+    expect(within(panel).getByRole('heading', { name: 'Régime' })).toBeDefined()
+
+    await user.click(within(panel).getByRole('button', { name: '≤ 30 min' }))
+
+    // A recipe with no time given cannot be said to be quick.
+    await user.click(within(panel).getByRole('button', { name: 'Voir 1 recette' }))
+
     await waitFor(() => expect(shown()).toHaveLength(1))
     expect(shown()[0]).toContain('Salade express')
+    expect(screen.getByRole('button', { name: 'Filtres, 1 actif' })).toBeDefined()
   })
 
   it('keeps the search and filters when coming back from a recipe', async () => {
@@ -96,20 +118,17 @@ describe('RecipesPage', () => {
     await act(() => router.navigate(-1))
 
     expect(screen.getByRole('searchbox')).toHaveProperty('value', 'sa')
-    expect(screen.getByRole('button', { name: 'Végétarien' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Retirer le filtre Végétarien' })).toBeDefined()
     expect(shown().some((text) => text.includes('Salade express'))).toBe(true)
-    expect(screen.getByText('1 filtre actif')).toBeDefined()
   })
 
-  it('clears the filters in one tap', async () => {
+  it('clears every filter in one tap', async () => {
     const { user } = setup()
 
     await user.click(screen.getByRole('button', { name: '≤ 30 min' }))
-    await user.click(screen.getByRole('button', { name: 'Effacer' }))
+    await user.click(screen.getByRole('button', { name: 'Tout effacer' }))
 
     await waitFor(() => expect(shown()).toHaveLength(3))
-    expect(screen.queryByText(/filtre actif/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Retirer le filtre/ })).toBeNull()
   })
 })
