@@ -90,10 +90,12 @@ export function parseRecipeText(text: string): readonly TextRecipe[] {
     blocks.at(-1)?.body.push(heading?.[1] ? heading[1] : line)
   }
 
-  return blocks
-    .map((block) => readRecipe(block.name, block.body))
-    // A name made of nothing but markers ("#", "---") is no recipe.
-    .filter((recipe) => /[\p{L}\p{N}]/u.test(recipe.name))
+  return (
+    blocks
+      .map((block) => readRecipe(block.name, block.body))
+      // A name made of nothing but markers ("#", "---") is no recipe.
+      .filter((recipe) => /[\p{L}\p{N}]/u.test(recipe.name))
+  )
 }
 
 function readRecipe(name: string, body: readonly string[]): TextRecipe {

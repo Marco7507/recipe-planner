@@ -37,13 +37,16 @@ immediately.
 
 - **Liste** — a sticky quick-add field that parses as you type (`2 kg pommes de
 terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
-  sticky aisle headers in your store's order, swipe to delete with undo, and
-  provenance per line: which recipe put this here.
-- **Recettes** — search by name _or by ingredient_, tag filters, a detail screen
+  sticky aisle headers in your store's order, tap to tick, delete with undo,
+  and provenance per line: which recipe put this here.
+- **Recettes** — search by name _or by ingredient_, tag and preparation-time
+  filters (kept when you come back from a recipe), a detail screen
   whose quantities scale live with the servings stepper, and a full-screen cook
   mode that keeps the screen awake and offers a timer when a step mentions one.
 - **Stats** — most-selected dishes, never-cooked ones, what you have not cooked
   in a while, diet split, monthly diversity, most-bought ingredients.
+  Recipes can be imported one at a time from a page, or several at once from
+  plain text.
 - **Réglages** — aisle order, pantry staples, the ingredient catalogue, a
   one-tap tidy-up for auto-filed ingredients, "what can I cook right now?", list
   history, and a full JSON backup with photos.
@@ -67,7 +70,7 @@ to be an infrastructure-only change.
 | Build       | Vite 8, TypeScript 6 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
 | UI          | React 19, React Router 8, Tailwind CSS v4                                                 |
 | Persistence | Dexie 4 over IndexedDB — infrastructure only                                              |
-| PWA         | `vite-plugin-pwa` (Workbox), `autoUpdate`                                                 |
+| PWA         | `vite-plugin-pwa` (Workbox), new versions offered by a banner                             |
 | Tests       | Vitest, `fake-indexeddb`, Playwright                                                      |
 
 Four layers, dependencies pointing inwards only:
@@ -111,8 +114,8 @@ tests/             architecture/, repositories/, services/, ui/, support/, fixtu
 
 ## Testing
 
-582 unit, component and integration tests, plus 5 Playwright specs on a phone
-viewport.
+Unit, component and integration tests (Vitest), plus 5 Playwright specs on a
+phone viewport. `npm run verify` runs all but the Playwright ones.
 
 - **Domain** — covered exhaustively, including every row of the parsing and
   formatting tables, the generator's exact constraint-relaxation order, and the
@@ -167,8 +170,10 @@ Vercel, Netlify, a bucket). No server, no environment variables, no database.
 
 ## Documentation
 
+- [`AGENTS.md`](AGENTS.md) — everything an AI coding agent (or a new
+  contributor) needs: commands, rules, architecture, decisions. `CLAUDE.md` and
+  `GEMINI.md` only point to it.
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — how the code is shaped, why, and a
   frank list of where that shape is wrong.
-- [`SPEC.md`](SPEC.md) — the full technical specification this was built from.
-- [`PROGRESS.md`](PROGRESS.md) — the build plan, and a report at the bottom
-  listing every decision where the spec left a gap.
+- [`SPEC.md`](SPEC.md) — the product and technical specification; code comments
+  cite it by section (`§8.6`).

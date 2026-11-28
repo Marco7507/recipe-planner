@@ -1,8 +1,9 @@
 # Recipe Planner — Technical Specification
 
-> Reference document for an autonomous build. Everything below is decided:
-> no question should block implementation. Open points are listed in §16 with
-> the default decision to apply.
+> The product and technical specification the app was built from. Code
+> comments cite it by section (`§1.1`, `§8.6`…). It has been kept in step with
+> what the app does; where it and the code ever disagree, `AGENTS.md` and the
+> code win. Default decisions for open points are in §14.
 
 **Version** 2.0 — 7 September 2026
 **Target** Mobile-first installable PWA, single user, fully offline
@@ -67,13 +68,13 @@ ui  ──────────►  application  ─────────�
 composition ──────────┴── infrastructure ─────┘
 ```
 
-| Layer | May import from | Contains |
-|---|---|---|
-| `domain/` | `domain/` only | Entities, value objects, pure business logic |
-| `application/` | `application/`, `domain/` | Port interfaces, use cases, read models |
-| `infrastructure/` | all but `ui/` | Port implementations (Dexie, canvas, fetch, clock) |
-| `ui/` | `ui/`, `application/`, `domain/` | React components, hooks, French strings |
-| `composition/` | everything | The composition root. **Only place wiring concrete adapters.** |
+| Layer             | May import from                  | Contains                                                       |
+| ----------------- | -------------------------------- | -------------------------------------------------------------- |
+| `domain/`         | `domain/` only                   | Entities, value objects, pure business logic                   |
+| `application/`    | `application/`, `domain/`        | Port interfaces, use cases, read models                        |
+| `infrastructure/` | all but `ui/`                    | Port implementations (Dexie, canvas, fetch, clock)             |
+| `ui/`             | `ui/`, `application/`, `domain/` | React components, hooks, French strings                        |
+| `composition/`    | everything                       | The composition root. **Only place wiring concrete adapters.** |
 
 ### 2.1 Hard rules
 
@@ -121,15 +122,15 @@ authenticated synced backend must not touch the domain or the UI. Anything that
 does not serve that goal, or does not make the business logic testable, is
 ceremony and is deliberately omitted:
 
-| Omitted | Why |
-|---|---|
-| In-memory duplicates of every repository | Dexie on `fake-indexeddb` is already fast and deterministic. A second implementation would be redundant test scaffolding, not an extra guarantee. |
+| Omitted                                        | Why                                                                                                                                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| In-memory duplicates of every repository       | Dexie on `fake-indexeddb` is already fast and deterministic. A second implementation would be redundant test scaffolding, not an extra guarantee.                                                     |
 | Separate persistence record types plus mappers | Domain entities are already plain, immutable, structured-cloneable data. The mapping would be the identity function, and its round-trip tests would assert nothing. Entities are stored as-is (§6.4). |
-| One file per use case | Around 25 one-function files for operations that mostly load an aggregate, change it and save it. They are grouped into ~6 cohesive services instead (§6.2). |
-| Branded id types | `type RecipeId = string` reads the same and costs no casts at every boundary. |
-| A separate read-model layer | Folded into the application services that already own the data. |
-| Ports for image compression and file download | Browser-only concerns with no second implementation in sight and nothing to swap. Plain modules. |
-| A DI framework or container library | The container is one function returning one object literal (§6.3). |
+| One file per use case                          | Around 25 one-function files for operations that mostly load an aggregate, change it and save it. They are grouped into ~6 cohesive services instead (§6.2).                                          |
+| Branded id types                               | `type RecipeId = string` reads the same and costs no casts at every boundary.                                                                                                                         |
+| A separate read-model layer                    | Folded into the application services that already own the data.                                                                                                                                       |
+| Ports for image compression and file download  | Browser-only concerns with no second implementation in sight and nothing to swap. Plain modules.                                                                                                      |
+| A DI framework or container library            | The container is one function returning one object literal (§6.3).                                                                                                                                    |
 
 **The rule to apply when in doubt:** if an indirection does not make the domain
 purer, the tests more deterministic, or the persistence swap smaller, do not add
@@ -145,8 +146,8 @@ What is kept, because each of these earns its place:
 - `updatedAt` and `deletedAt` on every aggregate root — the one thing that
   cannot be retrofitted once a sync layer exists;
 - the architecture test (§2.2), which is cheap and machine-checked;
-- adapter test suites written as reusable factories (§11.3), so a future adapter
-  inherits its acceptance criteria at no cost today.
+- adapter test suites (§11.3), which are the acceptance criteria a future
+  adapter has to meet.
 
 ---
 
@@ -235,20 +236,20 @@ tests/
 
 ## 4. Stack
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Build | Vite 8 + TypeScript 6 | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `verbatimModuleSyntax` |
-| UI | React 19 | |
-| Routing | React Router 8, `createBrowserRouter` | |
-| Styles | Tailwind CSS v4 | mobile-first, no component library |
-| Persistence | Dexie 4 — **infrastructure only** | `dexie-react-hooks` is **forbidden**, cf. §5.4 |
-| Styles runtime | `@tailwindcss/vite` 4 | |
-| PWA | `vite-plugin-pwa` (Workbox), `registerType: 'autoUpdate'` | |
-| Unit tests | Vitest 5 (config in `vite.config.ts` via `vitest/config`) | |
-| IndexedDB in tests | `fake-indexeddb` | for Dexie contract tests |
-| E2E | Playwright, mobile viewport | |
-| Lint | ESLint 10 (flat config) + Prettier | package bans only, cf. §2.2 |
-| Hosting | static (Cloudflare Pages / Vercel / Netlify) | |
+| Concern            | Choice                                                                | Notes                                                                                                        |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Build              | Vite 8 + TypeScript 6                                                 | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `verbatimModuleSyntax` |
+| UI                 | React 19                                                              |                                                                                                              |
+| Routing            | React Router 8, `createBrowserRouter`                                 |                                                                                                              |
+| Styles             | Tailwind CSS v4                                                       | mobile-first, no component library                                                                           |
+| Persistence        | Dexie 4 — **infrastructure only**                                     | `dexie-react-hooks` is **forbidden**, cf. §5.4                                                               |
+| Styles runtime     | `@tailwindcss/vite` 4                                                 |                                                                                                              |
+| PWA                | `vite-plugin-pwa` (Workbox), `registerType: 'prompt'` + `skipWaiting` |                                                                                                              |
+| Unit tests         | Vitest 5 (config in `vite.config.ts` via `vitest/config`)             |                                                                                                              |
+| IndexedDB in tests | `fake-indexeddb`                                                      | for Dexie contract tests                                                                                     |
+| E2E                | Playwright, mobile viewport                                           |                                                                                                              |
+| Lint               | ESLint 10 (flat config) + Prettier                                    | package bans only, cf. §2.2                                                                                  |
+| Hosting            | static (Cloudflare Pages / Vercel / Netlify)                          |                                                                                                              |
 
 ---
 
@@ -258,20 +259,43 @@ tests/
 
 ```ts
 // domain/model/unit.ts
-export type MassUnit   = 'g' | 'kg'
+export type MassUnit = 'g' | 'kg'
 export type VolumeUnit = 'ml' | 'cl' | 'dl' | 'l'
 export type CountUnit =
-  | 'piece' | 'tbsp' | 'tsp' | 'pinch' | 'clove' | 'bunch'
-  | 'slice' | 'can' | 'packet' | 'sprig' | 'leaf' | 'head'
+  | 'piece'
+  | 'tbsp'
+  | 'tsp'
+  | 'pinch'
+  | 'clove'
+  | 'bunch'
+  | 'slice'
+  | 'can'
+  | 'packet'
+  | 'sprig'
+  | 'leaf'
+  | 'head'
 export type Unit = MassUnit | VolumeUnit | CountUnit
 
-export interface Quantity { readonly value: number; readonly unit: Unit }
+export interface Quantity {
+  readonly value: number
+  readonly unit: Unit
+}
 
 // domain/model/aisle.ts
 export type Aisle =
-  | 'produce' | 'butcher' | 'fishmonger' | 'dairy' | 'bakery'
-  | 'savory-grocery' | 'sweet-grocery' | 'canned-goods' | 'frozen'
-  | 'drinks' | 'condiments-spices' | 'household' | 'other'
+  | 'produce'
+  | 'butcher'
+  | 'fishmonger'
+  | 'dairy'
+  | 'bakery'
+  | 'savory-grocery'
+  | 'sweet-grocery'
+  | 'canned-goods'
+  | 'frozen'
+  | 'drinks'
+  | 'condiments-spices'
+  | 'household'
+  | 'other'
 ```
 
 **Unit families.** Mass has base `g` (`kg` = 1000). Volume has base `ml`
@@ -294,20 +318,20 @@ alias reads the same and stays out of the way (§2.3).
 ```ts
 export interface Ingredient {
   readonly id: IngredientId
-  readonly name: string           // French content, e.g. "pommes de terre"
+  readonly name: string // French content, e.g. "pommes de terre"
   readonly aliases: readonly string[]
   readonly aisle: Aisle
   readonly defaultUnit: Unit
   readonly isPantryStaple: boolean
-  readonly isAisleInferred: boolean   // true until the user confirms it, cf. §1.1
+  readonly isAisleInferred: boolean // true until the user confirms it, cf. §1.1
   readonly updatedAt: number
   readonly deletedAt?: number
 }
 
 export interface RecipeLine {
   readonly ingredientId: IngredientId
-  readonly quantity: number | null   // null = unspecified; never scaled
-  readonly unit: Unit | null          // null when no quantity was given
+  readonly quantity: number | null // null = unspecified; never scaled
+  readonly unit: Unit | null // null when no quantity was given
   readonly note?: string
   readonly isOptional: boolean
 }
@@ -315,7 +339,7 @@ export interface RecipeLine {
 export interface Recipe {
   readonly id: RecipeId
   readonly name: string
-  readonly servings: number          // reference servings
+  readonly servings: number // reference servings
   readonly lines: readonly RecipeLine[]
   readonly steps: readonly string[]
   readonly tags: readonly Tag[]
@@ -329,7 +353,7 @@ export interface Recipe {
 
 export interface RecipeEntry {
   readonly recipeId: RecipeId
-  readonly servings: number          // wanted servings; differs -> scaling
+  readonly servings: number // wanted servings; differs -> scaling
   readonly addedAt: number
 }
 
@@ -338,7 +362,7 @@ export interface FreeItem {
   readonly label: string
   readonly quantity: number | null
   readonly unit: Unit | null
-  readonly ingredientId?: IngredientId   // set when quick-add resolved one
+  readonly ingredientId?: IngredientId // set when quick-add resolved one
   readonly addedAt: number
 }
 
@@ -358,15 +382,15 @@ export interface CookLog {
   readonly id: CookLogId
   readonly recipeId: RecipeId
   readonly at: number
-  readonly rating?: 1 | 2 | 3        // 1 meh, 2 good, 3 excellent
+  readonly rating?: 1 | 2 | 3 // 1 meh, 2 good, 3 excellent
   readonly updatedAt: number
   readonly deletedAt?: number
 }
 
 export interface AppSettings {
   readonly aisleOrder: readonly Aisle[]
-  readonly defaultServings: number       // 2
-  readonly hidePantryStaples: boolean    // true
+  readonly defaultServings: number // 2
+  readonly hidePantryStaples: boolean // true
   readonly importProxyUrl: string | null // null
   readonly seedVersion: number
   readonly updatedAt: number
@@ -406,7 +430,9 @@ the UI to Dexie and defeat the whole point. Instead, `application/ports/subscrib
 defines a minimal, technology-neutral contract:
 
 ```ts
-export interface Subscription { unsubscribe(): void }
+export interface Subscription {
+  unsubscribe(): void
+}
 
 export interface Observer<T> {
   next(value: T): void
@@ -435,14 +461,14 @@ export interface Subscribable<T> {
 
 ```ts
 export interface AggregatedLine {
-  readonly key: string                    // stable, see below
+  readonly key: string // stable, see below
   readonly ingredientId: IngredientId | null
   readonly label: string
   readonly aisle: Aisle
   readonly isPantryStaple: boolean
-  readonly quantities: readonly Quantity[]   // empty when nothing was quantified
-  readonly hasUnspecifiedQuantity: boolean   // at least one source gave no quantity
-  readonly sources: readonly LineSource[]    // empty for a pure free item
+  readonly quantities: readonly Quantity[] // empty when nothing was quantified
+  readonly hasUnspecifiedQuantity: boolean // at least one source gave no quantity
+  readonly sources: readonly LineSource[] // empty for a pure free item
   readonly fromFreeItem: boolean
 }
 
@@ -493,12 +519,12 @@ export interface GenerateMealSelectionInput {
   readonly cookLogs: readonly CookLog[]
   readonly recentSelections: readonly { recipeId: RecipeId; at: number }[]
   readonly filters: { tags?: readonly Tag[]; maxDurationMinutes?: number }
-  readonly excludeSelectedWithinDays: number   // default 21
-  readonly maxPerFamily: number                // default 1
+  readonly excludeSelectedWithinDays: number // default 21
+  readonly maxPerFamily: number // default 1
   readonly weighting: 'fair-rotation' | 'favorites' | 'uniform'
   readonly lockedRecipeIds: readonly RecipeId[]
-  readonly now: number                         // injected, never Date.now()
-  readonly random: RandomSource                // injected, seeded in tests
+  readonly now: number // injected, never Date.now()
+  readonly random: RandomSource // injected, seeded in tests
 }
 
 export interface GenerateMealSelectionResult {
@@ -527,6 +553,7 @@ export interface GenerateMealSelectionResult {
   Tags relax last because they are the most intentional filter — someone asking
   for vegetarian does not want beef. If slots remain empty, return
   `shortfall > 0` so the UI can say so honestly.
+
 - Locked recipes occupy their slot and are excluded from the draw.
 
 ### 5.7 Quick-add parsing
@@ -535,17 +562,17 @@ export interface GenerateMealSelectionResult {
 optional resolved ingredient, matched by exact name, then alias, then fuzzy
 (lowercased, accent-stripped, naive singularisation).
 
-| Input | Expected |
-|---|---|
-| `2 kg pommes de terre` | `2 kg` + "pommes de terre" |
-| `200g farine` | `200 g` + "farine" |
-| `1,5 L lait` | `1.5 l` + "lait" |
-| `3 gousses d'ail` | `3 clove` + "ail" |
-| `sel` | `null` + "sel" |
-| `2 boîtes de tomates pelées` | `2 can` + "tomates pelées" |
-| `une botte de radis` | `1 bunch` + "radis" |
-| `500 ml de crème` | `500 ml` + "crème" |
-| `papier toilette` | `null` + unresolved → `other` |
+| Input                        | Expected                      |
+| ---------------------------- | ----------------------------- |
+| `2 kg pommes de terre`       | `2 kg` + "pommes de terre"    |
+| `200g farine`                | `200 g` + "farine"            |
+| `1,5 L lait`                 | `1.5 l` + "lait"              |
+| `3 gousses d'ail`            | `3 clove` + "ail"             |
+| `sel`                        | `null` + "sel"                |
+| `2 boîtes de tomates pelées` | `2 can` + "tomates pelées"    |
+| `une botte de radis`         | `1 bunch` + "radis"           |
+| `500 ml de crème`            | `500 ml` + "crème"            |
+| `papier toilette`            | `null` + unresolved → `other` |
 
 French number words handled from `un` to `douze` only. Elided articles
 (`d'`, `de`, `du`, `des`, `la`, `le`, `les`) stripped between unit and name.
@@ -620,8 +647,12 @@ Period selector: 3 months / 12 months / all time. Outputs:
 ### 6.1 Port interfaces (`application/ports.ts`)
 
 ```ts
-export interface Clock { now(): number }
-export interface IdGenerator { generate(): string }
+export interface Clock {
+  now(): number
+}
+export interface IdGenerator {
+  generate(): string
+}
 
 export interface RecipeRepository {
   findById(id: RecipeId): Promise<Recipe | null>
@@ -636,8 +667,8 @@ export interface ShoppingListRepository {
   getActive(): Promise<ShoppingList | null>
   findById(id: ShoppingListId): Promise<ShoppingList | null>
   findArchived(limit: number): Promise<readonly ShoppingList[]>
-  findAll(): Promise<readonly ShoppingList[]>       // statistics
-  save(list: ShoppingList): Promise<void>           // whole aggregate, atomic
+  findAll(): Promise<readonly ShoppingList[]> // statistics
+  save(list: ShoppingList): Promise<void> // whole aggregate, atomic
   observeActive(): Subscribable<ShoppingList | null>
 }
 
@@ -682,17 +713,19 @@ export function createShoppingListService(deps: {
   settings: SettingsRepository
   clock: Clock
   ids: IdGenerator
-}) { /* ... */ }
+}) {
+  /* ... */
+}
 ```
 
-| Service | Owns |
-|---|---|
+| Service                 | Owns                                                                                                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists` |
-| `recipe-service` | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes` |
-| `catalog-service` | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `reorderAisles`, `updateSettings` |
-| `import-service` | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing |
-| `statistics-service` | `observeStatistics(period)` |
-| `backup-service` | `exportToJson`, `importFromJson` |
+| `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                  |
+| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `reorderAisles`, `updateSettings`                                                                     |
+| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                 |
+| `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                      |
+| `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                 |
 
 `completeShopping` archives the active list (`status`, `closedAt`), creates a
 fresh active one, and optionally writes cook logs for the selected recipes.
@@ -720,8 +753,10 @@ Two consequences to respect:
 ### 6.4 Composition root
 
 `composition/container.ts` exports `buildContainer(overrides?): Container`, the
-single place where concrete adapters are instantiated. `container-context.tsx`
-provides it through React context with typed accessor hooks. `main.tsx` builds
+single place where concrete adapters are instantiated. Its shape, `AppServices`,
+is declared in `application/app-services.ts`; `ui/container-context.tsx`
+provides it through React context with typed accessor hooks (it lives in `ui/`
+because `ui/` may not import `composition/`). `main.tsx` builds
 the production container and renders the app. Nothing else imports
 `infrastructure/`, and the architecture test enforces it.
 
@@ -760,14 +795,14 @@ Tap targets ≥ 44 px. No hover-dependent interaction. Light and dark via
 `ui/format/quantity.ts` renders `"1,2 kg"`, handles French plurals and the usual
 fractions (`½`, `¼`, `¾`), and is unit-tested separately.
 
-| Normalised | Rendered |
-|---|---|
-| `{1.2, 'kg'}` | `1,2 kg` |
-| `{900, 'g'}` | `900 g` |
-| `{1.5, 'l'}` | `1,5 L` |
-| `{25, 'cl'}` | `25 cl` |
-| `{3, 'piece'}` | `3` |
-| `{1, 'clove'}` | `1 gousse` |
+| Normalised     | Rendered    |
+| -------------- | ----------- |
+| `{1.2, 'kg'}`  | `1,2 kg`    |
+| `{900, 'g'}`   | `900 g`     |
+| `{1.5, 'l'}`   | `1,5 L`     |
+| `{25, 'cl'}`   | `25 cl`     |
+| `{3, 'piece'}` | `3`         |
+| `{1, 'clove'}` | `1 gousse`  |
 | `{2, 'clove'}` | `2 gousses` |
 | `{0.5, 'tsp'}` | `½ c. à c.` |
 
@@ -781,10 +816,13 @@ fractions (`½`, `¼`, `¾`), and is unit-tested separately.
   section. No dialog, no confirmation.
 - Collapsible **"Plats" section**: selected recipes with a servings stepper and
   a remove action. Buttons `Générer des plats` and `Ajouter une recette`.
-- **Lines grouped by aisle**, sticky aisle headers. Large checkbox; a ticked line
-  goes struck-through, dimmed, and sinks to the bottom of its aisle. Tapping the
-  label opens the provenance sheet.
-- Horizontal swipe on a line deletes it, with an undo toast.
+- **Lines grouped by aisle**, sticky aisle headers. Tapping a line ticks it; a
+  ticked line goes struck-through, dimmed, and slides to the bottom of its
+  aisle. The recipes that put an item on the list are written under it.
+- A delete button on each line removes **that line only**: its free items go,
+  and the dishes that needed it stay, with the ingredient struck off their
+  entry. An undo toast puts it back. Typing an item that is already ticked
+  unticks it.
 - `Terminer les courses` archives the list, creates a new one, and offers to log
   the selected dishes as cooked.
 - Header counter: `12 / 27 articles`.
@@ -800,10 +838,16 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
 
 ### 8.3 Recettes (`/recipes`)
 
-- Search by name and by ingredient, tag filter chips.
+- Search by name and by ingredient, tag filter chips, and a preparation-time
+  filter (`≤ 15 min` / `30 min` / `45 min` / `1 h`; a recipe with no time given
+  is left out). A line says how many filters are on, with `Effacer`.
+- Search, sort and filters live in the URL, so Back from a recipe returns to
+  the list as it was left.
 - Cards: photo, name, duration, last cooked.
 - Sort: alphabetical / recently added / never cooked.
-- FAB → `Nouvelle recette` · `Importer depuis une URL` · `Coller une recette`.
+- FAB → `Nouvelle recette` · `Importer depuis une URL` · `Coller une recette` ·
+  `Importer plusieurs recettes` (plain text pasted or from a `.txt`/`.md` file,
+  `# Name` per recipe, reviewed with a checkbox each before saving).
 - **Detail** (`/recipes/:id`): photo, reference servings, formatted ingredients,
   steps, tags. Actions: servings stepper + `Ajouter à la liste`, `Mode cuisson`,
   `J'ai cuisiné ça` (with optional 3-level rating), `Modifier`, `Supprimer`.
@@ -820,7 +864,8 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
   - Servings pre-filled from `settings.defaultServings`. Duration and tags are
     optional and collapsed behind `Plus de détails`.
   - Photo optional (capture or file, resized to 1200 px wide, WebP quality 0.8
-    through `ImageProcessor`).
+    through `infrastructure/image-compression.ts`). A replaced or deleted photo
+    is removed from storage.
   - **New recipe** (`/recipes/new`) is the same screen: name, paste the
     ingredients, save. Nothing else is mandatory.
 
@@ -836,11 +881,14 @@ timer and vibration are `ui/hooks/`, not domain concerns.
 
 ### 8.5 Stats (`/stats`)
 
-The six statistics of §5.10, rendered from `statistics-read-model.ts`.
+The six statistics of §5.10, from `StatisticsService.observeStatistics`. A
+dish counts on the day its list was completed; pantry staples a recipe merely
+mentions are not counted as bought.
 
 ### 8.6 Réglages (`/settings`)
 
-- **Ordre des rayons**: drag-and-drop list, to match your store's layout.
+- **Ordre des rayons**: drag by the handle (works with a finger) or nudge with
+  the arrows, to match your store's layout.
 - **Placard**: pantry staples, with the `Masquer les articles de placard` toggle.
 - **Catalogue d'ingrédients**: search, edit aisle / default unit / aliases,
   create, delete (blocked when in use, listing the recipes that use it).
@@ -885,8 +933,10 @@ aisles and tags are English codes.
 `theme_color`, `background_color`, `start_url: '/'`, `lang: 'fr'`, 192 px and
 512 px icons plus a `maskable` variant. Workbox precaches the app shell;
 the import proxy is `NetworkOnly`. No business data passes through the service
-worker — everything lives in IndexedDB. A `Nouvelle version disponible —
-Recharger` banner on service worker update. Verify the app is fully functional
+worker — everything lives in IndexedDB. A new service worker takes over as soon as
+it is installed (`skipWaiting`), and a `Nouvelle version disponible — Recharger`
+banner offers the reload — the page never reloads by itself. The app checks
+for an update when it comes back to the foreground and every hour. Verify the app is fully functional
 in airplane mode, including on first load after installation.
 
 ---
@@ -934,24 +984,11 @@ form of the whole architecture requirement; it must exist before feature code.
 
 ### 11.3 Repository tests — written as reusable suites
 
-For each repository port, `tests/repositories/<name>.suite.ts` exports a suite
-**factory** rather than a flat set of tests:
-
-```ts
-export function describeRecipeRepository(
-  name: string,
-  createRepository: () => Promise<RecipeRepository>,
-) { /* describe(name, ...) */ }
-
-// tests/repositories/dexie.test.ts
-describeRecipeRepository('DexieRecipeRepository', () => createTestDatabase().then(...))
-```
-
-Today there is exactly **one** implementation to run them against — Dexie on
-`fake-indexeddb`, which is already fast and deterministic. The factory shape
-costs a handful of extra lines and means a future remote adapter inherits its
-acceptance criteria for free. Writing a second, in-memory implementation today
-would be redundant scaffolding, not an extra guarantee (§2.3).
+One plain test file per repository, `tests/repositories/<name>.test.ts`, run
+against the Dexie adapter on `fake-indexeddb` (fresh database per test, shared
+helpers in `tests/support/`). There is one implementation, so the suites are
+not factories; a future adapter would turn them into one. Writing a second,
+in-memory implementation today would be redundant scaffolding (§2.3).
 
 Each suite covers: save then read back identically; `findById` on a missing id;
 soft-deleted records absent from reads; `observe*` emitting an initial value and
@@ -989,7 +1026,7 @@ When authentication and cross-device sync are added later, the change set is:
 1. new adapters under `infrastructure/remote/` implementing the **same** ports
    in `application/ports.ts`, backed by a local cache plus a sync engine;
 2. the repository suites of §11.3 are pointed at them — they are the acceptance
-   criteria, already written, which is the whole reason they are factories;
+   criteria, already written;
 3. `composition/container.ts` picks the adapter set — one object literal;
 4. auth screens added under `ui/`, plus an `AuthGateway` port;
 5. if the backend wants a different wire shape, a mapper appears inside that
@@ -1004,15 +1041,19 @@ last-write-wins sync the granularity and the tombstones it needs.
 ## 13. Conventions
 
 - Files and directories `kebab-case.ts`. Types `PascalCase`, values
-  `camelCase`, unions of string literals `'kebab-case'`.
+  `camelCase`. A closed set of values is an `enum` with `'kebab-case'` string
+  values (`Aisle.Produce = 'produce'`), not a union of string literals; a
+  narrower sub-type can be a type over enum members (`MassUnit`).
+- No single-line `if`: always braces, and a blank line after the block.
 - Prefer `type`/`interface` over classes in `domain/`. Entities are immutable
   `readonly` data; state changes are functions returning new values.
 - No classes in `application/` either: a service is a factory function returning
   an object of methods, and adapters are factory functions too. Dexie adapters
   may hold the `Dexie` instance in a closure.
 - No barrel `index.ts` re-export files — they defeat the boundary lint rules.
-- Tests sit next to the code as `*.test.ts`, except architecture, contract,
-  fixture and E2E suites which live under `tests/`.
+- Tests sit next to the code as `*.test.ts`, except architecture, repository,
+  service, component, fixture and E2E suites, which live under `tests/` (service
+  tests need the Dexie adapters, which `src/application/` may not import).
 - Commit messages in English, conventional-commits style.
 
 ---

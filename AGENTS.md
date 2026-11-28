@@ -1,0 +1,227 @@
+# AGENTS.md
+
+Everything an AI coding agent — or a new contributor — needs to work on this
+repository. It is the single source: `CLAUDE.md` and `GEMINI.md` only import it,
+and Codex, Cursor, Copilot and most other agents read this file directly. Keep
+it up to date in the same change as the code it describes.
+
+## The project
+
+**Recipe Planner** — an installable, offline-first PWA: a recipe book, a
+shopping list built from recipes and free text, a random menu generator, and
+statistics on what you actually cook. Single user, no account, no server:
+everything lives in IndexedDB on the device.
+
+- **The UI is French; everything else is English** — identifiers, comments,
+  tests, commit messages, docs. Every user-facing string lives in
+  `src/ui/i18n/fr.ts` (no i18n framework).
+- **Mobile first.** It is used on a phone, installed as a PWA, often one-handed
+  in a shop. Check changes at a phone width (375 px), in light and dark mode.
+
+## Commands
+
+```sh
+npm install
+npm run dev                 # Vite dev server
+npm run verify              # typecheck → lint → test → build. Must be green before any commit.
+npm test                    # Vitest once: unit, repository, service, component, architecture, design
+npm run test:e2e            # Playwright, Pixel 7 viewport; builds and serves on :4173 itself
+                            # first time on a machine: npx playwright install chromium
+npm run format              # Prettier: no semicolons, single quotes, width 100, trailing commas
+node scripts/render-icons.mjs   # regenerate the app icons and favicon from their drawing
+```
+
+One file or one test:
+
+```sh
+npx vitest run src/domain/services/parse-quick-add.test.ts
+npx vitest run src/domain/services/parse-quick-add.test.ts -t "<part of the test name>"
+npx playwright test tests/e2e/shopping-flow.spec.ts
+```
+
+Vitest runs in `node` by default; a component test opts into a DOM with
+`// @vitest-environment jsdom` on its first line. Motion animations are skipped
+in tests (`tests/support/setup-dom.ts`) and `fake-indexeddb` is installed
+globally (`tests/support/setup-indexeddb.ts`). Elements leaving an
+`AnimatePresence` can linger a tick: wait with `waitFor`, don't assert at once.
+
+## How to work here
+
+- Run `npm run verify` before every commit, and `npm run test:e2e` when a change
+  touches flows, routing, the service worker or the build.
+- When a change is visible, look at it in the running app (`npm run dev`) at
+  phone width before calling it done — tests do not see layout or animation.
+- Fix the cause, not the symptom, and add a regression test that fails without
+  the fix.
+- Commits: English, Conventional Commits (`fix(list): …`, `feat(recipes): …`),
+  a body that says what was wrong for the user and why. Commit and push only
+  when asked; the owner works on `main`.
+- Libraries are allowed when they earn their place; say which and why (with a
+  link) when you add one.
+- Update the docs in the same change: this file for rules and commands,
+  `SPEC.md` for behaviour (sections are cited from code comments), `README.md`
+  for what a user sees, `ARCHITECTURE.md` for structure and its known flaws.
+
+## Code style (the owner's explicit preferences)
+
+- **`enum`, not unions of string literals**, for any closed set of values
+  (`Aisle`, `Unit`, `Tag`, `DataLock`…), with `'kebab-case'` string values. A
+  narrower sub-type can be a type over enum members (`MassUnit`).
+- **No single-line `if`**: always braces, and a blank line after the block.
+  Keep code airy; no inline conditionals crammed into one line.
+- `kebab-case` file names; no barrel `index.ts` files.
+- No classes in `domain/` or `application/`: services and adapters are factory
+  functions (`createXService(deps)`) returning an object of methods. Entities are
+  `readonly` plain data; a change returns a new value.
+- TypeScript is strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`):
+  optional properties are spread in (`...(x === undefined ? {} : { x })`), not
+  set to `undefined`.
+- Comments explain _why_ — the constraint, the bug a line prevents — not what
+  the next line does.
+
+## Architecture
+
+Four layers, dependencies pointing inwards only. The driving constraint:
+**nothing outside `src/infrastructure/` and `src/composition/` knows Dexie
+exists**, so a future synced backend is an infrastructure-only change.
+
+```
+ui  ──────────►  application  ──────────►  domain
+                      ▲                       ▲
+composition ──────────┴── infrastructure ─────┘
+```
+
+| Layer             | May import                      | Holds                                                         |
+| ----------------- | ------------------------------- | ------------------------------------------------------------- |
+| `domain/`         | `domain/` only, **no packages** | Immutable entities, units, pure services (parsers, generator) |
+| `application/`    | `domain/`, **no packages**      | `ports.ts`, services, read models, `reactive.ts`, task queue  |
+| `infrastructure/` | all but `ui/`                   | Dexie adapters, clock/ids/random, fetch proxy, image, seeding |
+| `ui/`             | `application/`, `domain/`       | React, routes, components, `i18n/fr.ts`, formatting           |
+| `composition/`    | everything                      | `container.ts` — the only place adapters are instantiated     |
+
+**`tests/architecture/layer-dependencies.test.ts` enforces this and fails the
+build.** It also forbids `Date.now`, `Math.random`, `crypto.`, `window.`,
+`document.`, `navigator.`, `localStorage`, `indexedDB` and `fetch(` anywhere in
+`domain/`, and imports of `infrastructure/` outside `composition/` and
+`src/main.tsx`. If it fails, the change is wrong — never weaken the test. ESLint
+additionally bans `dexie`/`react*` by package name per layer.
+
+Mechanisms that span several files:
+
+- **Injected time, randomness and identity.** `Clock`, `RandomSource`,
+  `IdGenerator` are ports; the domain takes `now` and a random source as
+  arguments. That is what lets the menu generator (weighted picks, a fixed
+  constraint-relaxation order) and the statistics be asserted exactly.
+- **Reactivity.** Repositories expose `observe*()` returning a `Subscribable`
+  (the shape Dexie's `liveQuery` already has). Services combine them with
+  `combineLatest` / `mapSubscribable` from `application/reactive.ts`
+  (hand-rolled on purpose, no RxJS). `ui/hooks/use-subscribable.ts` is the only
+  bridge to React, and retries a query whose first read failed. The UI gets the
+  services from `AppServices` through React context (`ui/container-context.tsx`).
+- **Domain computes, application presents.** `aggregateShoppingList` sums lines;
+  ticks and "added since ticked" live in `application/services/shopping-list-view.ts`.
+- **Writes are serialised per group of data.** Every command is a
+  read-modify-write of a whole aggregate and runs inside
+  `queue.run([DataLock.X, …], task)` (`application/task-queue.ts`), naming every
+  group it touches (`EVERY_LOCK` for a restore or seeding). Reads a command
+  depends on happen inside the same critical section.
+- **Persistence.** Entities are stored as they are (no record types, no mappers)
+  and must stay structured-cloneable: timestamps as `number`, never
+  `Date`/`Map`/`Set`. Every aggregate root has `updatedAt` and `deletedAt` (soft
+  delete); tombstones older than 90 days are purged on start-up. A schema change
+  needs a new `this.version(n)` with an `.upgrade()` in
+  `infrastructure/dexie/database.ts` and a test in
+  `tests/repositories/migration.test.ts` — and `backup-service.ts` must upgrade
+  the same shape in an older export.
+- **App shell.** `ui/app.tsx` wraps every route in a shell that renders the tab
+  bar once (a `layoutRoot`, so its sliding pill ignores page scroll) and a
+  `ScrollRestoration`. Screens render `Screen` from `ui/components/layout.tsx`,
+  which measures its sticky header into `--header-height`.
+- **Bottom sheets** (`ui/components/sheet.tsx`) push a history entry so the
+  Android back gesture closes the top one, and keep a stack so only the
+  innermost answers Escape and the page scroll unlocks when the last closes.
+- **Failures are never silent.** A rejected command anywhere shows an error
+  toast (`ToastProvider` listens for `unhandledrejection`); screens that can
+  explain a failure catch it themselves.
+- **PWA updates.** `vite.config.ts` uses `registerType: 'prompt'` with
+  `skipWaiting`/`clientsClaim`: a new service worker takes over at once, and
+  `ui/components/update-banner.tsx` offers « Recharger » — the page never reloads
+  by itself. The app checks for an update on returning to the foreground and
+  hourly. Don't switch back to `autoUpdate` (it reloads mid-edit) nor drop
+  `skipWaiting` (phones then stay on an old build).
+
+## Domain rules worth knowing
+
+- **Frictionless entry** (SPEC §1.1): a recipe's name is the only required
+  field anywhere. Typing an unknown ingredient creates it on the spot with an
+  inferred aisle (`isAisleInferred: true`); « Ranger mes ingrédients » offers
+  the tidy-up later, never as a blocking dialog.
+- Quick-add resolves to the catalogue only on an exact, alias or folded match —
+  never a partial one ("filet de saumon" is not "saumon"). Near-duplicates are
+  accepted and fixed with aliases.
+- **Shopping list:** deleting a line removes that line only — its free items go,
+  and the dishes that needed it stay with the ingredient recorded in
+  `RecipeEntry.excludedIngredientIds`. The delete toast can undo it
+  (`restoreLine`). Typing an item that is already ticked unticks it. Dishes
+  already on the list are never offered by the generator.
+- **Archived lists are immutable** (`assertMutable`). Statistics count only
+  completed lists, on the day they were completed; pantry staples a recipe merely
+  mentions are not "bought". "Jamais cuisinées" / "Pas cuisiné depuis" ignore
+  the period selector on purpose.
+- Duration filters differ on purpose: the **generator** keeps recipes with no
+  duration (unknown is not long); the **Recettes** time chips leave them out
+  (unknown is not quick).
+- Recipe filters (search, sort, tags, max time) live in the URL query
+  (`/recipes?q=…&tags=…&max=…`), replaced rather than pushed, so Back from a
+  recipe restores them.
+- **Imports never write without review.** One page (URL through the optional
+  proxy in `worker/`, or pasted HTML; JSON-LD only) pre-fills the edit form.
+  Several recipes from plain text (`domain/services/parse-recipe-text.ts`:
+  `# Name` per recipe, an optional `4 personnes · 1 h 20` line, ingredients, then
+  steps) are listed with a checkbox each — names already in the book unticked —
+  and saved together with `recipeBook.saveMany`.
+
+## Design system
+
+- Tokens are CSS variables in `src/ui/styles.css` (`@theme`, redefined for dark
+  mode): an **emerald** accent and neutrals carrying a trace of the same hue.
+  Use the token utilities (`bg-accent`, `text-ink-muted`…), never raw colours.
+- **Contrast is tested:** `tests/design/contrast.test.ts` reads the tokens and
+  requires WCAG AA — 4.5:1 for every text pairing, 3:1 for borders and icons —
+  in both modes. Add a pairing there when the UI introduces one.
+- Element defaults sit in `@layer base`, beneath the utilities; an unlayered
+  rule would override `text-*` classes on buttons.
+- Icons: `lucide-react`. Animations: Motion (`motion/react`). Fonts: Inter and
+  Fraunces, self-hosted (the app must look right offline). Tap targets ≥ 44 px.
+- The app icon is drawn in `scripts/render-icons.mjs`; edit the drawing and
+  rerun it rather than editing the PNGs.
+
+## Tests layout
+
+Domain and small units are tested next to the code (`*.test.ts`). Under
+`tests/`: `architecture/`, `design/` (contrast), `repositories/` (Dexie adapters
+on fake-indexeddb, fresh database per test via `tests/support/database.ts`),
+`services/` (real adapters wired by `tests/services/harness.ts` with
+`FixedClock`, `SequentialIdGenerator`, seeded `mulberry32` — service tests live
+here because `src/application/` may not import infrastructure), `ui/` (component
+tests; `renderInApp` in `tests/support/ui.tsx` stubs services), `fixtures/`
+(recipe HTML pages), `worker/`, `e2e/`.
+
+## Deployment and data
+
+- `npm run build` produces a static `dist/`; host it anywhere. No server, no
+  environment variables.
+- The import proxy in `worker/` (Cloudflare Worker) is optional and not
+  deployed; see `worker/README.md`.
+- The user's data exists only in IndexedDB on their device. The JSON backup in
+  Réglages is the only safety net — never break restoring an older export.
+
+## Other documents
+
+- `SPEC.md` — product and technical specification; code comments cite it by
+  section (`§8.6`). Kept in step with the app; this file and the code win if
+  they ever disagree.
+- `ARCHITECTURE.md` — why the code is shaped this way, and what is still wrong
+  with it.
+- `README.md` — what the app does, for a person.
+- `worker/README.md` — the import proxy.
