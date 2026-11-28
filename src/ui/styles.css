@@ -3,39 +3,46 @@
 /**
  * Design tokens. Mobile-first, no component library.
  *
- * The palette is warm on purpose — a cooking app that looks like a bank app is
- * a missed opportunity. Light mode is cream and ink; dark mode is a deep warm
- * brown rather than the usual blue-grey, so the two feel like the same room at
- * different times of day.
+ * Every text colour reaches WCAG AA (4.5:1) on every surface it is used on,
+ * in both modes, and control borders reach 3:1 — including `ink-faint`, which
+ * carries real text (aisle titles, tab labels, hints), not just decoration.
+ *
+ * Emerald and fresh herbs: the accent is an emerald green, and the neutrals
+ * carry a faint trace of the same hue, so light and dark read as one palette
+ * rather than an accent pasted onto grey. Light mode is a soft green-white with
+ * deep green-black ink; dark mode is a deep forest rather than the usual
+ * blue-grey.
  */
 @theme {
   /* Surfaces */
-  --color-surface: oklch(98.6% 0.008 85);
+  --color-surface: oklch(98.6% 0.006 165);
   --color-surface-raised: oklch(100% 0 0);
-  --color-surface-sunken: oklch(96.2% 0.013 85);
+  --color-surface-sunken: oklch(96.2% 0.011 165);
   --color-surface-overlay: oklch(100% 0 0);
 
   /* Text */
-  --color-ink: oklch(24% 0.022 55);
-  --color-ink-muted: oklch(52% 0.022 60);
-  --color-ink-faint: oklch(66% 0.018 65);
+  --color-ink: oklch(24% 0.022 170);
+  --color-ink-muted: oklch(46% 0.022 170);
+  --color-ink-faint: oklch(53% 0.018 170);
 
   /* Lines */
-  --color-line: oklch(90.5% 0.014 75);
-  --color-line-strong: oklch(84% 0.018 75);
+  --color-line: oklch(90.5% 0.013 165);
+  --color-line-strong: oklch(84% 0.018 165);
 
-  /* Accent — paprika */
-  --color-accent: oklch(60% 0.166 42);
-  --color-accent-hover: oklch(55% 0.172 42);
-  --color-accent-ink: oklch(99% 0.01 60);
-  --color-accent-soft: oklch(95.5% 0.04 50);
-  --color-accent-soft-ink: oklch(44% 0.14 42);
+  /* Accent — emerald. Dark enough for white text to stay readable on it. */
+  --color-accent: oklch(53% 0.125 163);
+  --color-accent-hover: oklch(48% 0.12 163);
+  --color-accent-ink: oklch(99% 0.008 165);
+  --color-accent-soft: oklch(95.5% 0.04 165);
+  --color-accent-soft-ink: oklch(40% 0.1 165);
+  /* The accent on an ink background (the toast): a light emerald in light mode. */
+  --color-accent-inverse: oklch(82% 0.12 163);
 
-  /* Secondary — herb, for anything "done" */
-  --color-success: oklch(58% 0.13 150);
-  --color-success-soft: oklch(95% 0.04 150);
+  /* Secondary — leaf green, for anything "done" */
+  --color-success: oklch(58% 0.14 152);
+  --color-success-soft: oklch(95% 0.045 152);
 
-  --color-danger: oklch(56% 0.19 27);
+  --color-danger: oklch(53.5% 0.19 27);
   --color-danger-soft: oklch(95.5% 0.035 27);
 
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -43,8 +50,8 @@
 
   --radius-card: 1rem;
 
-  --shadow-card: 0 1px 2px oklch(30% 0.02 60 / 0.06), 0 4px 16px oklch(30% 0.02 60 / 0.05);
-  --shadow-float: 0 4px 12px oklch(30% 0.02 60 / 0.1), 0 12px 32px oklch(30% 0.02 60 / 0.12);
+  --shadow-card: 0 1px 2px oklch(28% 0.03 170 / 0.06), 0 4px 16px oklch(28% 0.03 170 / 0.05);
+  --shadow-float: 0 4px 12px oklch(28% 0.03 170 / 0.1), 0 12px 32px oklch(28% 0.03 170 / 0.12);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -56,26 +63,27 @@
  */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: oklch(17.5% 0.014 55);
-    --color-surface-raised: oklch(21.5% 0.016 55);
-    --color-surface-sunken: oklch(14.5% 0.012 55);
-    --color-surface-overlay: oklch(23% 0.017 55);
+    --color-surface: oklch(17% 0.014 170);
+    --color-surface-raised: oklch(21% 0.016 170);
+    --color-surface-sunken: oklch(14% 0.012 170);
+    --color-surface-overlay: oklch(22.5% 0.017 170);
 
-    --color-ink: oklch(95% 0.012 85);
-    --color-ink-muted: oklch(71% 0.018 70);
-    --color-ink-faint: oklch(58% 0.016 65);
+    --color-ink: oklch(95% 0.01 165);
+    --color-ink-muted: oklch(71% 0.017 165);
+    --color-ink-faint: oklch(63% 0.015 165);
 
-    --color-line: oklch(29% 0.016 55);
-    --color-line-strong: oklch(37% 0.02 55);
+    --color-line: oklch(29% 0.016 170);
+    --color-line-strong: oklch(37% 0.02 170);
 
-    --color-accent: oklch(72% 0.15 45);
-    --color-accent-hover: oklch(77% 0.15 45);
-    --color-accent-ink: oklch(19% 0.04 45);
-    --color-accent-soft: oklch(28% 0.06 45);
-    --color-accent-soft-ink: oklch(84% 0.11 45);
+    --color-accent: oklch(74% 0.14 163);
+    --color-accent-hover: oklch(79% 0.13 163);
+    --color-accent-ink: oklch(18% 0.04 165);
+    --color-accent-soft: oklch(29% 0.06 165);
+    --color-accent-soft-ink: oklch(85% 0.1 163);
+    --color-accent-inverse: oklch(45% 0.12 163);
 
-    --color-success: oklch(70% 0.13 152);
-    --color-success-soft: oklch(26% 0.05 152);
+    --color-success: oklch(72% 0.14 152);
+    --color-success-soft: oklch(27% 0.055 152);
 
     --color-danger: oklch(69% 0.16 27);
     --color-danger-soft: oklch(27% 0.06 27);

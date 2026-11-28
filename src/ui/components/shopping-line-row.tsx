@@ -50,7 +50,7 @@ export function ShoppingLineRow(props: {
         >
           <span
             className={`flex size-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
-              line.isChecked ? 'border-success bg-success text-white' : 'border-line-strong'
+              line.isChecked ? 'border-success bg-success text-white' : 'border-ink-faint'
             }`}
           >
             <AnimatePresence>

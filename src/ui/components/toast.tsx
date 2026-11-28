@@ -65,7 +65,7 @@ export function ToastProvider(props: { children: ReactNode }) {
             {toast.actionLabel ? (
               <button
                 type="button"
-                className="min-h-9 shrink-0 rounded-lg px-2 font-semibold text-accent"
+                className="min-h-9 shrink-0 rounded-lg px-2 font-semibold text-accent-inverse"
                 onClick={() => {
                   toast.onAction?.()
                   setToast(null)

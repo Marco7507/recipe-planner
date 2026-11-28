@@ -79,7 +79,7 @@ export function UpdateBanner() {
       <span className="text-sm">{fr.pwa.updateAvailable}</span>
       <button
         type="button"
-        className="min-h-11 shrink-0 font-semibold text-accent"
+        className="min-h-11 shrink-0 font-semibold text-accent-inverse"
         onClick={reload}
       >
         {fr.pwa.reload}

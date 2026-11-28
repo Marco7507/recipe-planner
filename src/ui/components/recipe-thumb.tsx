@@ -7,13 +7,23 @@ import type { Recipe } from '../../domain/model/recipe'
  * from its name, so a photo-less book still looks like a book.
  */
 
+/**
+ * A hue from the name, kept in the fresh half of the wheel — greens, teals,
+ * blues — so photo-less cards sit with the emerald palette instead of
+ * scattering oranges and reds across the book.
+ */
 function hueOf(name: string): number {
   let hash = 0
+
   for (let index = 0; index < name.length; index += 1) {
     hash = (hash * 31 + name.charCodeAt(index)) % 360
   }
-  return hash
+
+  return FRESH_HUES_START + (hash % FRESH_HUES_SPAN)
 }
+
+const FRESH_HUES_START = 125
+const FRESH_HUES_SPAN = 120
 
 export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: string }) {
   const container = useContainer()
@@ -81,7 +91,7 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
       aria-hidden
       style={{
         ...style,
-        background: `linear-gradient(140deg, oklch(78% 0.1 ${hue}), oklch(62% 0.13 ${(hue + 45) % 360}))`,
+        background: `linear-gradient(140deg, oklch(78% 0.1 ${hue}), oklch(60% 0.12 ${hue + 35}))`,
       }}
       className={`shrink-0 rounded-xl ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
     />

@@ -13,7 +13,7 @@ export default defineConfig({
       // banner. The page now shows "Nouvelle version disponible" and reloads
       // only when asked (§10).
       registerType: 'prompt',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
         name: 'Recipe Planner',
         short_name: 'Recettes',
@@ -23,8 +23,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#fbfaf7',
-        theme_color: '#2f9e63',
+        background_color: '#f7fcf9',
+        theme_color: '#007f55',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
