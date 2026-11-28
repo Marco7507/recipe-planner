@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { BookOpen, ClipboardPaste, Files, Link2, Plus, Search, X } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
 import {
   DIET_TAGS,
@@ -40,6 +40,67 @@ const SORTS: readonly (readonly [Sort, string])[] = [
 
 const FILTERS: readonly Tag[] = [...TYPE_TAGS, ...DIET_TAGS, ...OCCASION_TAGS, ...FAMILY_TAGS]
 
+/** "Ready in at most…", in minutes. */
+const MAX_DURATIONS: readonly number[] = [15, 30, 45, 60]
+
+const SORT_VALUES: readonly string[] = Object.values(Sort)
+const TAG_VALUES: readonly string[] = Object.values(Tag)
+
+interface Filters {
+  readonly search: string
+  readonly sort: Sort
+  readonly tags: readonly Tag[]
+  readonly maxDuration: number | null
+}
+
+/**
+ * The search, sort and filters live in the URL rather than in the screen's
+ * state. Opening a recipe unmounts this screen, and coming back used to start
+ * from scratch; with the URL as the source of truth, Back returns to exactly
+ * the list that was left — and a filtered list can be bookmarked.
+ */
+function useFilters(): [Filters, (patch: Partial<Filters>) => void] {
+  const [params, setParams] = useSearchParams()
+
+  const sortParam = params.get('sort') ?? ''
+  const maxParam = Number(params.get('max'))
+
+  const filters: Filters = {
+    search: params.get('q') ?? '',
+    sort: SORT_VALUES.includes(sortParam) ? (sortParam as Sort) : Sort.Alphabetical,
+    tags: (params.get('tags') ?? '')
+      .split(',')
+      .filter((tag): tag is Tag => TAG_VALUES.includes(tag)),
+    maxDuration: MAX_DURATIONS.includes(maxParam) ? maxParam : null,
+  }
+
+  const update = (patch: Partial<Filters>) => {
+    const next = { ...filters, ...patch }
+    const search = new URLSearchParams()
+
+    if (next.search !== '') {
+      search.set('q', next.search)
+    }
+
+    if (next.sort !== Sort.Alphabetical) {
+      search.set('sort', next.sort)
+    }
+
+    if (next.tags.length > 0) {
+      search.set('tags', next.tags.join(','))
+    }
+
+    if (next.maxDuration !== null) {
+      search.set('max', String(next.maxDuration))
+    }
+
+    // Replaced, not pushed: Back leaves the screen, it does not undo a chip.
+    setParams(search, { replace: true, preventScrollReset: true })
+  }
+
+  return [filters, update]
+}
+
 export function RecipesPage() {
   const recipeBook = useRecipeService()
   const catalog = useCatalogService()
@@ -51,9 +112,9 @@ export function RecipesPage() {
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
   const activeList = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
 
-  const [search, setSearch] = useState('')
-  const [tags, setTags] = useState<readonly Tag[]>([])
-  const [sort, setSort] = useState<Sort>(Sort.Alphabetical)
+  const [filters, setFilters] = useFilters()
+  const { search, sort, tags, maxDuration } = filters
+  const activeFilters = tags.length + (maxDuration === null ? 0 : 1)
   const [menuOpen, setMenuOpen] = useState(false)
   const [importing, setImporting] = useState<'url' | 'paste' | null>(null)
   const [importingMany, setImportingMany] = useState(false)
@@ -71,6 +132,14 @@ export function RecipesPage() {
 
     const filtered = (cards.data ?? []).filter((card) => {
       if (!matchesTagFilter(card.recipe.tags, tags)) {
+        return false
+      }
+
+      // A recipe with no time given cannot be said to be quick.
+      if (
+        maxDuration !== null &&
+        (card.recipe.durationMinutes === null || card.recipe.durationMinutes > maxDuration)
+      ) {
         return false
       }
 
@@ -98,7 +167,7 @@ export function RecipesPage() {
     }
 
     return sorted
-  }, [cards.data, namesById, search, sort, tags])
+  }, [cards.data, namesById, search, sort, tags, maxDuration])
 
   const now = Date.now()
 
@@ -136,7 +205,7 @@ export function RecipesPage() {
 
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => setFilters({ search: event.target.value })}
               placeholder={fr.recipes.searchPlaceholder}
               aria-label={fr.recipes.searchPlaceholder}
               type="search"
@@ -146,8 +215,26 @@ export function RecipesPage() {
 
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {SORTS.map(([value, label]) => (
-              <Chip key={value} selected={sort === value} onClick={() => setSort(value)}>
+              <Chip
+                key={value}
+                selected={sort === value}
+                onClick={() => setFilters({ sort: value })}
+              >
                 {label}
+              </Chip>
+            ))}
+
+            <span className="my-1 w-px shrink-0 bg-line" aria-hidden />
+
+            {MAX_DURATIONS.map((minutes) => (
+              <Chip
+                key={minutes}
+                selected={maxDuration === minutes}
+                onClick={() =>
+                  setFilters({ maxDuration: maxDuration === minutes ? null : minutes })
+                }
+              >
+                {fr.recipes.maxDuration(formatDuration(minutes))}
               </Chip>
             ))}
 
@@ -158,17 +245,29 @@ export function RecipesPage() {
                 key={tag}
                 selected={tags.includes(tag)}
                 onClick={() =>
-                  setTags((current) =>
-                    current.includes(tag)
-                      ? current.filter((item) => item !== tag)
-                      : [...current, tag],
-                  )
+                  setFilters({
+                    tags: tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag],
+                  })
                 }
               >
                 {formatTag(tag)}
               </Chip>
             ))}
           </div>
+
+          {/* The chips that are on may be scrolled out of sight: say so. */}
+          {activeFilters > 0 ? (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-ink-muted">{fr.recipes.activeFilters(activeFilters)}</span>
+              <button
+                type="button"
+                className="min-h-9 rounded-lg px-2 font-medium text-accent hover:bg-accent-soft"
+                onClick={() => setFilters({ tags: [], maxDuration: null })}
+              >
+                {fr.recipes.clearFilters}
+              </button>
+            </div>
+          ) : null}
         </div>
       }
     >

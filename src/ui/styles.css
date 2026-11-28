@@ -93,41 +93,49 @@
   }
 }
 
-html {
-  color-scheme: light dark;
-  -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable;
-}
+/**
+ * Element defaults go in the base layer, beneath the utilities. Left unlayered,
+ * `button { color: inherit }` outranked every `text-*` class put on a button,
+ * so a green "Effacer" or the toast's "Annuler" silently took the colour of
+ * the text around it.
+ */
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
 
-body {
-  margin: 0;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  font-synthesis-weight: none;
-  -webkit-font-smoothing: antialiased;
-  overscroll-behavior-y: none;
-}
+  body {
+    margin: 0;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
-  letter-spacing: -0.01em;
-}
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
 
-button,
-a,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
 
-button {
-  -webkit-tap-highlight-color: transparent;
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* Anything interactive settles rather than snapping. */
