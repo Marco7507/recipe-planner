@@ -903,7 +903,10 @@ mentions are not counted as bought.
   Deletion requires confirmation and is blocked while a live catalogue
   ingredient uses the aisle. The fallback aisle (`other`) can be renamed and
   reordered. Inference points to it when its suggested aisle has been deleted.
-- **Placard**: pantry staples, with the `Masquer les articles de placard` toggle.
+- **Placard**: search the ingredient catalogue above the list of pantry staples.
+  Use the adjacent `Ajouter` button or Enter on an exact or sole available match.
+  When several results match, choose one from the list. Includes the
+  `Masquer les articles de placard` toggle.
 - **Catalogue d'ingrédients**: search, edit aisle / default unit / aliases,
   create, delete (blocked when in use, listing the recipes that use it).
 - **Ranger mes ingrédients**: batch tidy-up for everything auto-created with an

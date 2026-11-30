@@ -48,9 +48,10 @@ terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
   Recipes can be imported one at a time from a page, or several at once from
   plain text.
 - **Réglages** — add, rename, delete and reorder aisles, manage pantry staples
-  and the ingredient catalogue, tidy auto-filed ingredients with the option to
-  skip an item until the next session, check what you can cook, review past
-  lists, and export a full JSON backup with photos.
+  with a search field and an **Ajouter** button, edit the ingredient catalogue,
+  tidy auto-filed ingredients with the option to skip an item until the next
+  session, check what you can cook, review past lists, and export a full JSON
+  backup with photos.
 
 Two ideas drive the whole thing:
 
