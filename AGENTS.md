@@ -152,10 +152,13 @@ Mechanisms that span several files:
 
 ## Domain rules worth knowing
 
-- **Frictionless entry** (SPEC §1.1): a recipe's name is the only required
-  field anywhere. Typing an unknown ingredient creates it on the spot with an
+- **Frictionless entry** (SPEC §1.1): a recipe needs only a name. Typing an
+  unknown ingredient creates it on the spot with an
   inferred aisle (`isAisleInferred: true`); « Ranger mes ingrédients » offers
-  the tidy-up later, never as a blocking dialog.
+  the tidy-up later, never as a blocking dialog. « Passer » skips an ingredient
+  for that opening of the sheet. Aisle names and order live in app settings.
+  Keep the fallback aisle available and check the live catalogue before
+  deleting any other aisle.
 - Quick-add resolves to the catalogue only on an exact, alias or folded match —
   never a partial one ("filet de saumon" is not "saumon"). Near-duplicates are
   accepted and fixed with aliases.

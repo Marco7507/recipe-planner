@@ -1,3 +1,4 @@
+import { fr } from '../../src/ui/i18n/fr'
 import type { Clock, IdGenerator, RandomSource } from '../../src/application/ports'
 import { createBackupService } from '../../src/application/services/backup-service'
 import { createCatalogService } from '../../src/application/services/catalog-service'
@@ -104,7 +105,15 @@ export async function createHarness(options: HarnessOptions = {}) {
       random,
       queue,
     }),
-    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
+    catalog: createCatalogService({
+      ingredients,
+      recipes,
+      settings,
+      clock,
+      ids,
+      queue,
+      defaultAisleNames: fr.aisleNames,
+    }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),

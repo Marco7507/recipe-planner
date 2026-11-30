@@ -1,3 +1,4 @@
+import { fr } from '../ui/i18n/fr'
 import type { AppServices } from '../application/app-services'
 import type { Clock, IdGenerator, RandomSource } from '../application/ports'
 import { createBackupService } from '../application/services/backup-service'
@@ -92,7 +93,15 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       random,
       queue,
     }),
-    catalog: createCatalogService({ ingredients, recipes, settings, clock, ids, queue }),
+    catalog: createCatalogService({
+      ingredients,
+      recipes,
+      settings,
+      clock,
+      ids,
+      queue,
+      defaultAisleNames: fr.aisleNames,
+    }),
     imports: createImportService({ fetcher, ingredients, settings }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),

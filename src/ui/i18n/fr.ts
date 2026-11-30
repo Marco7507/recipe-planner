@@ -1,9 +1,28 @@
+import { Aisle } from '../../domain/model/aisle'
+import { AisleErrorReason } from '../../domain/errors'
+
 /**
  * Every French string in the app, one flat object. See SPEC.md §1: there is no
  * runtime i18n machinery, the UI is French and that is all.
  */
 export const fr = {
   appName: 'Recipe Planner',
+
+  aisleNames: {
+    [Aisle.Produce]: 'Fruits & légumes',
+    [Aisle.Butcher]: 'Boucherie',
+    [Aisle.Fishmonger]: 'Poissonnerie',
+    [Aisle.Dairy]: 'Crèmerie',
+    [Aisle.Bakery]: 'Boulangerie',
+    [Aisle.SavoryGrocery]: 'Épicerie salée',
+    [Aisle.SweetGrocery]: 'Épicerie sucrée',
+    [Aisle.CannedGoods]: 'Conserves',
+    [Aisle.Frozen]: 'Surgelés',
+    [Aisle.Drinks]: 'Boissons',
+    [Aisle.CondimentsSpices]: 'Condiments & épices',
+    [Aisle.Household]: 'Maison',
+    [Aisle.Other]: 'Autres',
+  },
 
   tabs: {
     list: 'Liste',
@@ -188,8 +207,22 @@ export const fr = {
 
   settings: {
     title: 'Réglages',
-    aisleOrder: 'Ordre des rayons',
-    aisleOrderHint: 'Pour suivre le plan de votre magasin.',
+    aisles: 'Gérer les rayons',
+    aisleOrderHint: 'Réorganisez les rayons selon le plan de votre magasin.',
+    aisleAdd: 'Ajouter un rayon',
+    aisleEdit: 'Modifier le rayon',
+    aisleEditLabel: (name: string) => `Modifier ${name}`,
+    aisleName: 'Nom du rayon',
+    aisleDelete: 'Supprimer le rayon',
+    aisleDeleteConfirm: (name: string) => `Supprimer le rayon « ${name} » ?`,
+    aisleError: {
+      [AisleErrorReason.InvalidName]: 'Saisissez un nom de rayon valide (60 caractères maximum).',
+      [AisleErrorReason.DuplicateName]: 'Un rayon porte déjà ce nom.',
+      [AisleErrorReason.Unavailable]: 'Ce rayon n’est plus disponible.',
+      [AisleErrorReason.InUse]:
+        'Déplacez d’abord ses ingrédients dans un autre rayon du catalogue.',
+      [AisleErrorReason.Fallback]: 'Ce rayon accueille les ingrédients sans autre rayon.',
+    },
     pantry: 'Placard',
     pantryHide: 'Masquer les articles de placard',
     pantryHint: 'Sel, huile, farine… tout ce que vous avez déjà.',
@@ -200,6 +233,8 @@ export const fr = {
       count === 1 ? '1 ingrédient à ranger' : `${count} ingrédients à ranger`,
     tidyExplain: 'Ces ingrédients ont été rangés automatiquement. Confirmez ou corrigez le rayon.',
     tidyDone: 'Tout est rangé.',
+    tidySkip: 'Passer',
+    tidySkipped: 'Vous retrouverez les ingrédients passés à la prochaine ouverture.',
     tidyDismiss: 'Plus tard',
     cookable: 'Qu’est-ce que je peux cuisiner ?',
     cookableFromList: 'Tout ce qui est dans ma liste de courses',

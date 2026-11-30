@@ -1,4 +1,4 @@
-import { Aisle } from '../model/aisle'
+import { Aisle, availableAisle, type AisleId } from '../model/aisle'
 import type { AppSettings } from '../model/app-settings'
 import type { IngredientId, RecipeId } from '../model/identifiers'
 import type { Ingredient } from '../model/ingredient'
@@ -34,7 +34,7 @@ export interface AggregatedLine {
   readonly key: string
   readonly ingredientId: IngredientId | null
   readonly label: string
-  readonly aisle: Aisle
+  readonly aisle: AisleId
   readonly isPantryStaple: boolean
   /** Empty when nothing was quantified. One entry per unit family. */
   readonly quantities: readonly Quantity[]
@@ -63,7 +63,7 @@ interface Group {
   readonly key: string
   readonly ingredientId: IngredientId | null
   readonly label: string
-  readonly aisle: Aisle
+  readonly aisle: AisleId
   readonly isPantryStaple: boolean
   readonly quantities: Quantity[]
   hasUnspecifiedQuantity: boolean
@@ -88,7 +88,7 @@ export function aggregateShoppingList(
       key,
       ingredientId: ingredient.id,
       label: ingredient.name,
-      aisle: ingredient.aisle,
+      aisle: availableAisle(ingredient.aisle, settings.aisleOrder),
       isPantryStaple: ingredient.isPantryStaple,
       quantities: [],
       hasUnspecifiedQuantity: false,
@@ -172,8 +172,8 @@ export function aggregateShoppingList(
     })
   }
 
-  const aisleRank = new Map<Aisle, number>(settings.aisleOrder.map((aisle, at) => [aisle, at]))
-  const rankOf = (aisle: Aisle) => aisleRank.get(aisle) ?? settings.aisleOrder.length
+  const aisleRank = new Map<AisleId, number>(settings.aisleOrder.map((aisle, at) => [aisle, at]))
+  const rankOf = (aisle: AisleId) => aisleRank.get(aisle) ?? settings.aisleOrder.length
 
   return [...groups.values()]
     .filter((group) => {

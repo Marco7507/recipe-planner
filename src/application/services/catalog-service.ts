@@ -1,7 +1,7 @@
 import { defaultAppSettings, type AppSettings } from '../../domain/model/app-settings'
-import type { Aisle } from '../../domain/model/aisle'
-import { DEFAULT_AISLE_ORDER } from '../../domain/model/aisle'
-import { IngredientInUseError } from '../../domain/errors'
+import { Aisle, isAisle, MAX_AISLE_NAME_LENGTH, type AisleId } from '../../domain/model/aisle'
+import { AisleError, AisleErrorReason, IngredientInUseError } from '../../domain/errors'
+import { foldText } from '../../domain/text'
 import type { IngredientId } from '../../domain/model/identifiers'
 import type { Ingredient } from '../../domain/model/ingredient'
 import {
@@ -36,15 +36,25 @@ export interface CatalogServiceDeps {
   readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
+  readonly defaultAisleNames: Readonly<Record<Aisle, string>>
   /** Shared with every other writing service, cf. task-queue.ts. */
   readonly queue: TaskQueue
 }
 
 export function createCatalogService(deps: CatalogServiceDeps) {
-  const { ingredients, recipes, settings, clock, queue } = deps
+  const { ingredients, recipes, settings, clock, ids, defaultAisleNames, queue } = deps
 
   const currentSettings = async (): Promise<AppSettings> =>
     (await settings.get()) ?? defaultAppSettings(clock.now())
+
+  const saveSettings = (current: AppSettings, patch: Partial<AppSettings>): Promise<void> =>
+    settings.save({ ...current, ...patch, updatedAt: clock.now() })
+
+  const requireAisle = (current: AppSettings, id: AisleId): void => {
+    if (!current.aisleOrder.includes(id)) {
+      throw new AisleError(AisleErrorReason.Unavailable)
+    }
+  }
 
   /**
    * Changes some fields of an ingredient, read fresh inside the lock.
@@ -57,11 +67,17 @@ export function createCatalogService(deps: CatalogServiceDeps) {
    * Choosing an aisle, from anywhere, is what clears the "to tidy" flag.
    */
   const updateIngredient = async (id: IngredientId, patch: IngredientPatch): Promise<void> => {
-    await queue.run([DataLock.Ingredients], async () => {
+    const locks =
+      patch.aisle === undefined ? [DataLock.Ingredients] : [DataLock.Ingredients, DataLock.Settings]
+    await queue.run(locks, async () => {
       const found = await ingredients.findById(id)
 
       if (!found) {
         return
+      }
+
+      if (patch.aisle !== undefined) {
+        requireAisle(await currentSettings(), patch.aisle)
       }
 
       await ingredients.save({
@@ -103,13 +119,15 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     async resolveOrCreateIngredients(
       parses: readonly QuickAddParse[],
     ): Promise<readonly ResolvedLine[]> {
-      return queue.run([DataLock.Ingredients], async () => resolveOrCreateIngredients(parses, deps))
+      return queue.run([DataLock.Ingredients, DataLock.Settings], () =>
+        resolveOrCreateIngredients(parses, deps),
+      )
     },
 
     updateIngredient,
 
     /** Confirming an aisle is what clears the "to tidy" flag (§8.6). */
-    async confirmIngredientAisle(id: IngredientId, aisle: Aisle): Promise<void> {
+    async confirmIngredientAisle(id: IngredientId, aisle: AisleId): Promise<void> {
       await updateIngredient(id, { aisle })
     },
 
@@ -132,25 +150,76 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       })
     },
 
-    async reorderAisles(aisleOrder: readonly Aisle[]): Promise<void> {
-      // Anything the caller forgot keeps its default place rather than vanishing.
-      const complete = [
-        ...aisleOrder,
-        ...DEFAULT_AISLE_ORDER.filter((aisle) => !aisleOrder.includes(aisle)),
-      ]
-      await queue.run([DataLock.Settings], async () =>
-        settings.save({
-          ...(await currentSettings()),
-          aisleOrder: complete,
-          updatedAt: clock.now(),
-        }),
-      )
+    async saveAisle(name: string, id?: AisleId): Promise<void> {
+      await queue.run([DataLock.Settings], async () => {
+        const current = await currentSettings()
+        const trimmed = name.trim()
+        const key = foldText(trimmed)
+
+        if (key === '' || trimmed.length > MAX_AISLE_NAME_LENGTH || /[\r\n\t]/.test(trimmed)) {
+          throw new AisleError(AisleErrorReason.InvalidName)
+        }
+
+        if (id !== undefined) {
+          requireAisle(current, id)
+        }
+
+        const names = current.aisleNames ?? {}
+        const duplicate = current.aisleOrder.some((aisle) => {
+          const label = names[aisle] ?? (isAisle(aisle) ? defaultAisleNames[aisle] : '')
+          return aisle !== id && foldText(label) === key
+        })
+
+        if (duplicate) {
+          throw new AisleError(AisleErrorReason.DuplicateName)
+        }
+
+        const aisle: AisleId = id ?? `custom-${ids.generate()}`
+        await saveSettings(current, {
+          aisleOrder: id === undefined ? [...current.aisleOrder, aisle] : current.aisleOrder,
+          aisleNames: { ...names, [aisle]: trimmed },
+        })
+      })
     },
 
-    async updateSettings(patch: Partial<Omit<AppSettings, 'updatedAt'>>): Promise<void> {
-      await queue.run([DataLock.Settings], async () =>
-        settings.save({ ...(await currentSettings()), ...patch, updatedAt: clock.now() }),
-      )
+    async deleteAisle(id: AisleId): Promise<void> {
+      await queue.run([DataLock.Ingredients, DataLock.Settings], async () => {
+        const current = await currentSettings()
+
+        if (id === Aisle.Other) {
+          throw new AisleError(AisleErrorReason.Fallback)
+        }
+
+        requireAisle(current, id)
+
+        if ((await ingredients.findAll()).some((ingredient) => ingredient.aisle === id)) {
+          throw new AisleError(AisleErrorReason.InUse)
+        }
+
+        const aisleNames = { ...current.aisleNames }
+        delete aisleNames[id]
+        await saveSettings(current, {
+          aisleOrder: current.aisleOrder.filter((aisle) => aisle !== id),
+          aisleNames,
+        })
+      })
+    },
+
+    async reorderAisles(aisleOrder: readonly AisleId[]): Promise<void> {
+      await queue.run([DataLock.Settings], async () => {
+        const current = await currentSettings()
+        // A stale reorder must neither restore deleted aisles nor drop newly added ones.
+        const complete = [...new Set([...aisleOrder, ...current.aisleOrder])].filter((aisle) =>
+          current.aisleOrder.includes(aisle),
+        )
+        await saveSettings(current, { aisleOrder: complete })
+      })
+    },
+
+    async updateSettings(
+      patch: Partial<Omit<AppSettings, 'updatedAt' | 'aisleOrder' | 'aisleNames'>>,
+    ): Promise<void> {
+      await queue.run([DataLock.Settings], async () => saveSettings(await currentSettings(), patch))
     },
   }
 }

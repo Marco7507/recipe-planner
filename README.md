@@ -47,14 +47,14 @@ terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
   in a while, diet split, monthly diversity, most-bought ingredients.
   Recipes can be imported one at a time from a page, or several at once from
   plain text.
-- **Réglages** — aisle order, pantry staples, the ingredient catalogue, a
-  one-tap tidy-up for auto-filed ingredients, "what can I cook right now?", list
-  history, and a full JSON backup with photos.
+- **Réglages** — add, rename, delete and reorder aisles, manage pantry staples
+  and the ingredient catalogue, tidy auto-filed ingredients with the option to
+  skip an item until the next session, check what you can cook, review past
+  lists, and export a full JSON backup with photos.
 
 Two ideas drive the whole thing:
 
-**The app never asks for more than you know.** The only required field anywhere
-is a recipe's name. Quantities are optional per line — `tomates` is a complete
+**The app never asks for more than you know.** A recipe needs only a name. Quantities are optional per line — `tomates` is a complete
 ingredient. Typing an unknown ingredient creates it on the spot with a guessed
 aisle, no dialog, no confirmation; tidying up is offered later and is never a
 nag.

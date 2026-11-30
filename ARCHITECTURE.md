@@ -56,6 +56,19 @@ query builder, or a mechanism. `SnapshotStore.replaceAll` says "make the data be
 this", not "wipe six tables and write these rows" — and the Dexie adapter
 honours it in one transaction, so a failed restore leaves the old data intact.
 
+### Aisle settings
+
+`AppSettings.aisleOrder` holds the active aisle ids in display order.
+`aisleNames` holds custom labels for new and renamed aisles. Ingredient and
+list references keep stable ids. Built-in ids retain their existing stored
+values, and the optional label field is readable as-is from older databases and
+backups. Backup format 2 tells older clients that the data may contain custom
+aisles.
+
+The catalogue serializes aisle deletion with ingredient assignment and
+creation. Deletion checks the live catalogue before writing a single settings
+record. Inference uses the fallback aisle when a built-in suggestion is absent.
+
 ### 1.4 Reactivity without Dexie in the UI
 
 Dexie's `liveQuery()` already returns `{ subscribe(observer): Subscription }`.

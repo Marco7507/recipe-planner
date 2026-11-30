@@ -1,8 +1,10 @@
-import { DEFAULT_AISLE_ORDER, type Aisle } from './aisle'
+import { DEFAULT_AISLE_ORDER, type AisleId } from './aisle'
 
 /** Single-row settings document. See SPEC.md §5.2. */
 export interface AppSettings {
-  readonly aisleOrder: readonly Aisle[]
+  readonly aisleOrder: readonly AisleId[]
+  /** Omitted in older settings and until the first custom name is saved. */
+  readonly aisleNames?: Readonly<Partial<Record<AisleId, string>>>
   readonly defaultServings: number
   readonly hidePantryStaples: boolean
   readonly importProxyUrl: string | null

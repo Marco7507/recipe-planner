@@ -21,3 +21,18 @@ export class IngredientInUseError extends Error {
     this.recipeNames = recipeNames
   }
 }
+
+export enum AisleErrorReason {
+  InvalidName = 'invalid-name',
+  DuplicateName = 'duplicate-name',
+  Unavailable = 'unavailable',
+  InUse = 'in-use',
+  Fallback = 'fallback',
+}
+
+export class AisleError extends Error {
+  constructor(readonly reason: AisleErrorReason) {
+    super(reason)
+    this.name = 'AisleError'
+  }
+}

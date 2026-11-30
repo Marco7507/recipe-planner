@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import { CornerDownLeft, Plus, Search } from 'lucide-react'
+import type { AppSettings } from '../../domain/model/app-settings'
 import type { Ingredient } from '../../domain/model/ingredient'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import { parseQuickAdd } from '../../domain/services/parse-quick-add'
@@ -22,6 +23,7 @@ const MAX_SUGGESTIONS = 6
 
 export function QuickAddField(props: {
   ingredients: readonly Ingredient[]
+  settings?: AppSettings | undefined
   onSubmit: (text: string) => void
 }) {
   const [draft, setDraft] = useState('')
@@ -177,7 +179,9 @@ export function QuickAddField(props: {
               {parsed.ingredient?.name ?? parsed.name}
             </span>
 
-            <span className="text-xs text-ink-faint">· {formatAisle(parsed.aisle)}</span>
+            <span className="min-w-0 text-xs wrap-break-word text-ink-faint">
+              · {formatAisle(parsed.aisle, props.settings)}
+            </span>
           </motion.div>
         ) : (
           <motion.p
@@ -216,9 +220,13 @@ export function QuickAddField(props: {
                   }`}
                 >
                   <span className="truncate">{ingredient.name}</span>
-                  <span className="flex shrink-0 items-center gap-2 text-xs text-ink-faint">
-                    {formatAisle(ingredient.aisle)}
-                    {index === highlighted ? <CornerDownLeft size={13} /> : null}
+                  <span className="flex max-w-[50%] shrink-0 items-center gap-2 text-xs text-ink-faint">
+                    <span className="truncate">
+                      {formatAisle(ingredient.aisle, props.settings)}
+                    </span>
+                    {index === highlighted ? (
+                      <CornerDownLeft size={13} className="shrink-0" />
+                    ) : null}
                   </span>
                 </button>
               </li>

@@ -270,7 +270,7 @@ export function RecipeEditPage() {
                     {line.ingredient ? null : (
                       <span title={fr.edit.newIngredient}>
                         {' · '}
-                        {formatAisle(inferAisle(line.name))} •
+                        {formatAisle(inferAisle(line.name), settings.data)} •
                       </span>
                     )}
                   </li>

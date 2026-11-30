@@ -8,6 +8,7 @@ import { Aisle } from '../../src/domain/model/aisle'
 import { defaultAppSettings } from '../../src/domain/model/app-settings'
 import type { Ingredient } from '../../src/domain/model/ingredient'
 import { TidySheet } from '../../src/ui/components/settings/tidy-sheet'
+import { ToastProvider } from '../../src/ui/components/toast'
 import { anIngredient } from '../support/entities'
 import { renderInApp } from '../support/ui'
 
@@ -32,9 +33,12 @@ const setup = (toTidy: readonly Ingredient[]) => {
     confirmIngredientAisle: vi.fn().mockResolvedValue(undefined),
   }
 
-  renderInApp(<TidySheet open onClose={() => undefined} />, {
-    services: { catalog: catalog as unknown as AppServices['catalog'] },
-  })
+  renderInApp(
+    <ToastProvider>
+      <TidySheet open onClose={() => undefined} />
+    </ToastProvider>,
+    { services: { catalog: catalog as unknown as AppServices['catalog'] } },
+  )
 
   return { catalog, user: userEvent.setup() }
 }
@@ -53,6 +57,21 @@ describe('TidySheet', () => {
     expect(catalog.confirmIngredientAisle).toHaveBeenCalledTimes(1)
     expect(catalog.confirmIngredientAisle).toHaveBeenCalledWith('a', Aisle.CondimentsSpices)
     expect(await screen.findByText('truc bizarre')).toBeDefined()
+  })
+
+  it('passes without saving and distinguishes skipped ingredients from a finished tidy-up', async () => {
+    const { catalog, user } = setup([
+      anIngredient('a', { name: 'sauce mystère', isAisleInferred: true }),
+      anIngredient('b', { name: 'truc bizarre', isAisleInferred: true }),
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'Passer' }))
+
+    expect(catalog.confirmIngredientAisle).not.toHaveBeenCalled()
+    expect(await screen.findByText('truc bizarre')).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Autres' }))
+    expect(catalog.confirmIngredientAisle).toHaveBeenCalledExactlyOnceWith('b', Aisle.Other)
+    expect(await screen.findByText(/à la prochaine ouverture/)).toBeDefined()
   })
 
   it('says when everything is filed', async () => {

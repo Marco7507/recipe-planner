@@ -4,7 +4,7 @@ import type {
   RecipeRepository,
   SettingsRepository,
 } from '../../application/ports'
-import { isAisle } from '../../domain/model/aisle'
+import { availableAisle, isAisle, type AisleId } from '../../domain/model/aisle'
 import { CURRENT_SEED_VERSION, defaultAppSettings } from '../../domain/model/app-settings'
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe, RecipeLine } from '../../domain/model/recipe'
@@ -60,7 +60,11 @@ export interface SeedDatabaseDeps {
  * rather than cast: a typo in the data fails the build's own tests, not a
  * user's shopping list.
  */
-function toIngredient(seed: IngredientSeed, at: number): Ingredient {
+function toIngredient(
+  seed: IngredientSeed,
+  at: number,
+  aisleOrder: readonly AisleId[],
+): Ingredient {
   if (!isAisle(seed.aisle)) {
     throw new Error(`Seed ingredient ${seed.id} has an unknown aisle: ${seed.aisle}`)
   }
@@ -73,7 +77,7 @@ function toIngredient(seed: IngredientSeed, at: number): Ingredient {
     id: seed.id,
     name: seed.name,
     aliases: seed.aliases,
-    aisle: seed.aisle,
+    aisle: availableAisle(seed.aisle, aisleOrder),
     defaultUnit: seed.defaultUnit,
     isPantryStaple: seed.isPantryStaple,
     // Shipped ingredients are filed by hand, so there is nothing to tidy up.
@@ -126,7 +130,9 @@ export async function seedDatabaseIfNeeded(deps: SeedDatabaseDeps): Promise<bool
     return false
   }
 
-  await deps.ingredients.saveAll(SEED_INGREDIENTS.map((seed) => toIngredient(seed, at)))
+  await deps.ingredients.saveAll(
+    SEED_INGREDIENTS.map((seed) => toIngredient(seed, at, current.aisleOrder)),
+  )
   await deps.recipes.saveAll(SEED_RECIPES.map((seed) => toRecipe(seed, at)))
   await deps.settings.save({ ...current, seedVersion: CURRENT_SEED_VERSION, updatedAt: at })
   return true

@@ -234,7 +234,7 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     async addFreeItem(text: string): Promise<void> {
       // Resolving is inside the lock too: typing the same unknown name twice in
       // a row must create the ingredient once, not twice.
-      const parsed = await queue.run([DataLock.Ingredients], async () => {
+      const parsed = await queue.run([DataLock.Ingredients, DataLock.Settings], async () => {
         const parse = parseQuickAdd(text, await ingredients.findAll())
         if (parse.name.trim() === '') {
           return null

@@ -34,7 +34,7 @@ An installable PWA to:
 **The app must never ask for more than the user actually knows.** Every entry
 path is permissive; precision is optional and always correctable later.
 
-- **The only required field anywhere is a recipe's name.** Servings, duration,
+- **The only required field when saving a recipe is its name.** Servings, duration,
   tags, steps and even ingredients are optional. A recipe with just a name is valid.
 - **Quantities are optional per line.** `tomates` is a complete ingredient line.
   Quantity and unit are both nullable, and a line without a quantity still puts
@@ -157,7 +157,7 @@ What is kept, because each of these earns its place:
 src/
   domain/
     model/
-      aisle.ts                  # Aisle union
+      aisle.ts                  # Built-in aisles and custom aisle ids
       unit.ts                   # Unit unions, families, conversion table
       ingredient.ts
       recipe.ts
@@ -282,20 +282,23 @@ export interface Quantity {
 }
 
 // domain/model/aisle.ts
-export type Aisle =
-  | 'produce'
-  | 'butcher'
-  | 'fishmonger'
-  | 'dairy'
-  | 'bakery'
-  | 'savory-grocery'
-  | 'sweet-grocery'
-  | 'canned-goods'
-  | 'frozen'
-  | 'drinks'
-  | 'condiments-spices'
-  | 'household'
-  | 'other'
+export enum Aisle {
+  Produce = 'produce',
+  Butcher = 'butcher',
+  Fishmonger = 'fishmonger',
+  Dairy = 'dairy',
+  Bakery = 'bakery',
+  SavoryGrocery = 'savory-grocery',
+  SweetGrocery = 'sweet-grocery',
+  CannedGoods = 'canned-goods',
+  Frozen = 'frozen',
+  Drinks = 'drinks',
+  CondimentsSpices = 'condiments-spices',
+  Household = 'household',
+  Other = 'other',
+}
+
+export type AisleId = Aisle | `custom-${string}`
 ```
 
 **Unit families.** Mass has base `g` (`kg` = 1000). Volume has base `ml`
@@ -320,7 +323,7 @@ export interface Ingredient {
   readonly id: IngredientId
   readonly name: string // French content, e.g. "pommes de terre"
   readonly aliases: readonly string[]
-  readonly aisle: Aisle
+  readonly aisle: AisleId
   readonly defaultUnit: Unit
   readonly isPantryStaple: boolean
   readonly isAisleInferred: boolean // true until the user confirms it, cf. §1.1
@@ -388,7 +391,8 @@ export interface CookLog {
 }
 
 export interface AppSettings {
-  readonly aisleOrder: readonly Aisle[]
+  readonly aisleOrder: readonly AisleId[]
+  readonly aisleNames?: Readonly<Partial<Record<AisleId, string>>>
   readonly defaultServings: number // 2
   readonly hidePantryStaples: boolean // true
   readonly importProxyUrl: string | null // null
@@ -464,7 +468,7 @@ export interface AggregatedLine {
   readonly key: string // stable, see below
   readonly ingredientId: IngredientId | null
   readonly label: string
-  readonly aisle: Aisle
+  readonly aisle: AisleId
   readonly isPantryStaple: boolean
   readonly quantities: readonly Quantity[] // empty when nothing was quantified
   readonly hasUnspecifiedQuantity: boolean // at least one source gave no quantity
@@ -722,7 +726,7 @@ export function createShoppingListService(deps: {
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists` |
 | `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                  |
-| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `reorderAisles`, `updateSettings`                                                                     |
+| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                         |
 | `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                 |
 | `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                      |
 | `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                 |
@@ -893,16 +897,20 @@ mentions are not counted as bought.
 
 ### 8.6 Réglages (`/settings`)
 
-- **Ordre des rayons**: drag by the handle (works with a finger) or nudge with
-  the arrows, to match your store's layout.
+- **Gérer les rayons**: add, rename, delete and reorder aisles. Added aisles
+  start at the end. Drag by the handle or use the arrows to reorder. Names are
+  required, limited to 60 characters and compared without case or accents.
+  Deletion requires confirmation and is blocked while a live catalogue
+  ingredient uses the aisle. The fallback aisle (`other`) can be renamed and
+  reordered. Inference points to it when its suggested aisle has been deleted.
 - **Placard**: pantry staples, with the `Masquer les articles de placard` toggle.
 - **Catalogue d'ingrédients**: search, edit aisle / default unit / aliases,
   create, delete (blocked when in use, listing the recipes that use it).
 - **Ranger mes ingrédients**: batch tidy-up for everything auto-created with an
   inferred aisle (`isAisleInferred: true`). Surfaced as an optional card
   (`14 ingrédients à ranger`) leading to a fast one-tap-per-item flow — aisle
-  pre-suggested, confirm or correct. This is the deferred half of §1.1: never
-  block entry, offer cleanup when the user feels like it. Dismissible, never a nag.
+  pre-suggested, confirm, correct or choose **Passer**. A skipped ingredient
+  remains pending and reappears the next time the sheet opens.
 - **Qu'est-ce que je peux cuisiner ?** — §5.9, with a
   `Tout ce qui est dans ma liste de courses` shortcut.
 - **Historique des listes**: archived lists with `Refaire cette liste`.

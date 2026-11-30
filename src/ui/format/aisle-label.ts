@@ -1,22 +1,8 @@
-import { Aisle } from '../../domain/model/aisle'
+import { Aisle, availableAisle, isAisle, type AisleId } from '../../domain/model/aisle'
+import type { AppSettings } from '../../domain/model/app-settings'
+import { fr } from '../i18n/fr'
 
-/** Aisle names as they are written on the signs. */
-const LABELS: Record<Aisle, string> = {
-  [Aisle.Produce]: 'Fruits & légumes',
-  [Aisle.Butcher]: 'Boucherie',
-  [Aisle.Fishmonger]: 'Poissonnerie',
-  [Aisle.Dairy]: 'Crèmerie',
-  [Aisle.Bakery]: 'Boulangerie',
-  [Aisle.SavoryGrocery]: 'Épicerie salée',
-  [Aisle.SweetGrocery]: 'Épicerie sucrée',
-  [Aisle.CannedGoods]: 'Conserves',
-  [Aisle.Frozen]: 'Surgelés',
-  [Aisle.Drinks]: 'Boissons',
-  [Aisle.CondimentsSpices]: 'Condiments & épices',
-  [Aisle.Household]: 'Maison',
-  [Aisle.Other]: 'Autres',
-}
-
-export function formatAisle(aisle: Aisle): string {
-  return LABELS[aisle]
+export function formatAisle(aisle: AisleId, settings?: AppSettings): string {
+  const id = availableAisle(aisle, settings?.aisleOrder)
+  return settings?.aisleNames?.[id] ?? fr.aisleNames[isAisle(id) ? id : Aisle.Other]
 }

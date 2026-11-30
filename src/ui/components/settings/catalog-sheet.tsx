@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useCatalogService } from '../../container-context'
-import { DEFAULT_AISLE_ORDER, type Aisle } from '../../../domain/model/aisle'
+import { availableAisle, DEFAULT_AISLE_ORDER, type AisleId } from '../../../domain/model/aisle'
 import { IngredientInUseError } from '../../../domain/errors'
 import type { IngredientId } from '../../../domain/model/identifiers'
 import type { Ingredient } from '../../../domain/model/ingredient'
@@ -32,6 +32,8 @@ const UNITS: readonly Unit[] = [
 export function CatalogSheet(props: SettingsSheetProps) {
   const catalog = useCatalogService()
   const toast = useToast()
+  const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
+  const aisles = settings.data?.aisleOrder ?? DEFAULT_AISLE_ORDER
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
   const [search, setSearch] = useState('')
   // The id only: the ingredient itself is read from the live catalogue, so
@@ -130,7 +132,9 @@ export function CatalogSheet(props: SettingsSheetProps) {
               onClick={() => openEditor(item)}
             >
               <span className="truncate">{item.name}</span>
-              <span className="shrink-0 text-sm text-ink-muted">{formatAisle(item.aisle)}</span>
+              <span className="max-w-[50%] shrink-0 truncate text-sm text-ink-muted">
+                {formatAisle(item.aisle, settings.data)}
+              </span>
             </button>
           </li>
         ))}
@@ -157,15 +161,17 @@ export function CatalogSheet(props: SettingsSheetProps) {
             <label className="block">
               <span className="text-sm font-medium">{fr.settings.ingredientAisle}</span>
               <select
-                value={editing.aisle}
+                value={availableAisle(editing.aisle, aisles)}
                 className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
                 onChange={(event) =>
-                  void catalog.updateIngredient(editing.id, { aisle: event.target.value as Aisle })
+                  void catalog.updateIngredient(editing.id, {
+                    aisle: event.target.value as AisleId,
+                  })
                 }
               >
-                {DEFAULT_AISLE_ORDER.map((aisle) => (
+                {aisles.map((aisle) => (
                   <option key={aisle} value={aisle}>
-                    {formatAisle(aisle)}
+                    {formatAisle(aisle, settings.data)}
                   </option>
                 ))}
               </select>

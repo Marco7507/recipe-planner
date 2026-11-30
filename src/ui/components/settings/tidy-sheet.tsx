@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useCatalogService } from '../../container-context'
-import { DEFAULT_AISLE_ORDER, type Aisle } from '../../../domain/model/aisle'
+import { availableAisle, DEFAULT_AISLE_ORDER, type AisleId } from '../../../domain/model/aisle'
 import type { IngredientId } from '../../../domain/model/identifiers'
 import type { Ingredient } from '../../../domain/model/ingredient'
 import { formatAisle } from '../../format/aisle-label'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
+import { Button } from '../button'
+import { useToast } from '../toast'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 
@@ -22,21 +24,37 @@ import type { SettingsSheetProps } from './sheet-props'
  * tap for the same reason.
  */
 export function TidySheet(props: SettingsSheetProps) {
+  return (
+    <Sheet open={props.open} title={fr.settings.tidy} onClose={props.onClose}>
+      <TidyRun />
+    </Sheet>
+  )
+}
+
+function TidyRun() {
   const catalog = useCatalogService()
+  const toast = useToast()
   const toTidy = useSubscribable(() => catalog.observeIngredientsToTidy(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
 
   const [filed, setFiled] = useState<ReadonlySet<IngredientId>>(new Set())
 
-  const pending = (toTidy.data ?? []).filter((ingredient) => !filed.has(ingredient.id))
+  // The run is mounted inside the sheet, so passing never changes the catalogue
+  // and the next opening offers the skipped ingredients again.
+  const [skipped, setSkipped] = useState<ReadonlySet<IngredientId>>(new Set())
+  const pending = (toTidy.data ?? []).filter(
+    (ingredient) => !filed.has(ingredient.id) && !skipped.has(ingredient.id),
+  )
+  const hasSkipped = toTidy.data?.some((ingredient) => skipped.has(ingredient.id))
   const current = pending[0]
   const aisles = settings.data?.aisleOrder ?? DEFAULT_AISLE_ORDER
+  const selected = current && availableAisle(current.aisle, aisles)
 
-  const file = (ingredient: Ingredient, aisle: Aisle) => {
+  const file = (ingredient: Ingredient, aisle: AisleId) => {
     setFiled((previous) => new Set(previous).add(ingredient.id))
 
     void catalog.confirmIngredientAisle(ingredient.id, aisle).catch(() => {
-      // The write failed: offer the ingredient again rather than pretend.
+      toast({ message: fr.common.error })
       setFiled((previous) => {
         const next = new Set(previous)
         next.delete(ingredient.id)
@@ -45,8 +63,12 @@ export function TidySheet(props: SettingsSheetProps) {
     })
   }
 
+  if (toTidy.isLoading || settings.isLoading) {
+    return null
+  }
+
   return (
-    <Sheet open={props.open} title={fr.settings.tidy} onClose={props.onClose}>
+    <>
       <p className="mb-4 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -57,7 +79,7 @@ export function TidySheet(props: SettingsSheetProps) {
             animate={{ opacity: 1 }}
             className="py-8 text-center"
           >
-            {fr.settings.tidyDone}
+            {hasSkipped ? fr.settings.tidySkipped : fr.settings.tidyDone}
           </motion.p>
         ) : (
           <motion.div
@@ -67,23 +89,35 @@ export function TidySheet(props: SettingsSheetProps) {
             exit={{ opacity: 0, x: -24, pointerEvents: 'none' }}
             transition={{ duration: 0.16 }}
           >
-            <p className="font-display text-xl font-semibold">{current.name}</p>
-            <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyCount(pending.length)}</p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-display text-xl font-semibold wrap-break-word">{current.name}</p>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {fr.settings.tidyCount(pending.length)}
+                </p>
+              </div>
+              <Button
+                className="shrink-0"
+                onClick={() => setSkipped((previous) => new Set(previous).add(current.id))}
+              >
+                {fr.settings.tidySkip}
+              </Button>
+            </div>
 
             <ul className="mt-4 grid grid-cols-2 gap-2">
               {aisles.map((aisle) => (
                 <li key={aisle}>
                   <button
                     type="button"
-                    aria-pressed={aisle === current.aisle}
-                    className={`min-h-12 w-full rounded-xl border px-2 text-sm transition-colors active:scale-[0.98] ${
-                      aisle === current.aisle
+                    aria-pressed={aisle === selected}
+                    className={`min-h-12 w-full rounded-xl border px-2 py-1 text-sm wrap-break-word transition-colors active:scale-[0.98] ${
+                      aisle === selected
                         ? 'border-accent bg-accent text-accent-ink'
                         : 'border-line hover:bg-surface-sunken'
                     }`}
                     onClick={() => file(current, aisle)}
                   >
-                    {formatAisle(aisle)}
+                    {formatAisle(aisle, settings.data)}
                   </button>
                 </li>
               ))}
@@ -91,6 +125,6 @@ export function TidySheet(props: SettingsSheetProps) {
           </motion.div>
         )}
       </AnimatePresence>
-    </Sheet>
+    </>
   )
 }

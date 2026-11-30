@@ -1,5 +1,5 @@
 import type { ShoppingListLine } from '../application/services/shopping-list-view'
-import type { Aisle } from '../domain/model/aisle'
+import type { AisleId } from '../domain/model/aisle'
 
 /**
  * Groups the shopping lines into the sections the screen draws.
@@ -10,8 +10,8 @@ import type { Aisle } from '../domain/model/aisle'
  */
 export function groupByAisle(
   lines: readonly ShoppingListLine[],
-): readonly (readonly [Aisle, readonly ShoppingListLine[]])[] {
-  const groups = new Map<Aisle, ShoppingListLine[]>()
+): readonly (readonly [AisleId, readonly ShoppingListLine[]])[] {
+  const groups = new Map<AisleId, ShoppingListLine[]>()
 
   for (const line of lines) {
     const bucket = groups.get(line.aisle)

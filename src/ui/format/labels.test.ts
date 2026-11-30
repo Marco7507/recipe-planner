@@ -8,7 +8,7 @@ import { formatUnit, unitName } from './unit-label'
 
 describe('formatAisle', () => {
   it('names every aisle in French', () => {
-    expect(DEFAULT_AISLE_ORDER.map(formatAisle)).not.toContain('')
+    expect(DEFAULT_AISLE_ORDER.map((aisle) => formatAisle(aisle))).not.toContain('')
     expect(formatAisle(Aisle.Produce)).toBe('Fruits & légumes')
     expect(formatAisle(Aisle.CondimentsSpices)).toBe('Condiments & épices')
   })

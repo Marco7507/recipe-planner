@@ -161,7 +161,9 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      */
     async save(input: RecipeInput): Promise<Recipe> {
       // Saving may create ingredients the textarea named for the first time.
-      return queue.run([DataLock.Recipes, DataLock.Ingredients], async () => saveRecipe(input))
+      return queue.run([DataLock.Recipes, DataLock.Ingredients, DataLock.Settings], async () =>
+        saveRecipe(input),
+      )
     },
 
     /**
@@ -171,7 +173,7 @@ export function createRecipeService(deps: RecipeServiceDeps) {
      * share is created once.
      */
     async saveMany(inputs: readonly RecipeInput[]): Promise<readonly Recipe[]> {
-      return queue.run([DataLock.Recipes, DataLock.Ingredients], async () => {
+      return queue.run([DataLock.Recipes, DataLock.Ingredients, DataLock.Settings], async () => {
         const saved: Recipe[] = []
 
         for (const input of inputs) {

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { Aisle } from '../../src/domain/model/aisle'
 import { createHarness, T0, type Harness } from './harness'
 
 describe('backup-service', () => {
@@ -25,7 +26,7 @@ describe('backup-service', () => {
     await fillDatabase()
     const backup = JSON.parse(await harness.backup.exportToJson())
 
-    expect(backup).toMatchObject({ formatVersion: 1, exportedAt: T0 })
+    expect(backup).toMatchObject({ formatVersion: 2, exportedAt: T0 })
     expect(backup.recipes).toHaveLength(1)
     expect(backup.ingredients).toHaveLength(1)
     expect(backup.shoppingLists).toHaveLength(1)
@@ -65,6 +66,19 @@ describe('backup-service', () => {
     expect(await (await restored.repositories.photos.get('photo-1'))?.text()).toBe('bytes')
   })
 
+  it('restores custom aisle names, order and removed defaults together', async () => {
+    await harness.catalog.saveAisle('Vrac')
+    await harness.catalog.saveAisle('Produits frais', Aisle.Dairy)
+    await harness.catalog.deleteAisle(Aisle.Frozen)
+
+    const restored = await createHarness()
+    await restored.backup.importFromJson(await harness.backup.exportToJson())
+
+    expect(await restored.repositories.settings.get()).toEqual(
+      await harness.repositories.settings.get(),
+    )
+  })
+
   it('replaces what was there rather than merging into it', async () => {
     const empty = await harness.backup.exportToJson()
     await fillDatabase()
@@ -79,6 +93,7 @@ describe('backup-service', () => {
   it('upgrades the tick state of a list exported before it was one array', async () => {
     await fillDatabase()
     const backup = JSON.parse(await harness.backup.exportToJson())
+    backup.formatVersion = 1
     const [list] = backup.shoppingLists
     delete list.checkedLines
     list.checkedKeys = ['ingredient:x']
@@ -91,6 +106,7 @@ describe('backup-service', () => {
       { key: 'ingredient:x', quantities: [{ value: 2, unit: 'kg' }] },
     ])
     expect(restored).not.toHaveProperty('checkedKeys')
+    expect(await harness.repositories.settings.get()).not.toHaveProperty('aisleNames')
   })
 
   it('announces only the records you would see, not deleted ones', async () => {

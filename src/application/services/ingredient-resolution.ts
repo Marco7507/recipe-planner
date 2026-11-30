@@ -1,9 +1,10 @@
+import { availableAisle } from '../../domain/model/aisle'
 import type { Ingredient } from '../../domain/model/ingredient'
 import { Unit } from '../../domain/model/unit'
 import { inferAisle } from '../../domain/services/infer-aisle'
 import type { QuickAddParse } from '../../domain/services/parse-quick-add'
 import { resolveIngredient } from '../../domain/services/parse-quick-add'
-import type { Clock, IdGenerator, IngredientRepository } from '../ports'
+import type { Clock, IdGenerator, IngredientRepository, SettingsRepository } from '../ports'
 
 /**
  * Turning typed text into catalogue entries, shared by the three services that
@@ -20,6 +21,7 @@ export interface ResolvedLine {
 
 export interface IngredientResolutionDeps {
   readonly ingredients: IngredientRepository
+  readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
 }
@@ -28,7 +30,11 @@ export async function resolveOrCreateIngredients(
   parses: readonly QuickAddParse[],
   deps: IngredientResolutionDeps,
 ): Promise<readonly ResolvedLine[]> {
-  const known = [...(await deps.ingredients.findAll())]
+  const [ingredients, settings] = await Promise.all([
+    deps.ingredients.findAll(),
+    deps.settings.get(),
+  ])
+  const known = [...ingredients]
   const created: Ingredient[] = []
   const resolved: ResolvedLine[] = []
   const now = deps.clock.now()
@@ -46,7 +52,7 @@ export async function resolveOrCreateIngredients(
       id: deps.ids.generate(),
       name: parse.name,
       aliases: [],
-      aisle: inferAisle(parse.name),
+      aisle: availableAisle(inferAisle(parse.name), settings?.aisleOrder),
       defaultUnit: parse.unit ?? Unit.Piece,
       isPantryStaple: false,
       // Flagged so "Ranger mes ingrédients" (§8.6) can offer a tidy-up later.

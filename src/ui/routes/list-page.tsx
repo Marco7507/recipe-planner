@@ -24,6 +24,7 @@ export function ListPage() {
   const toast = useToast()
 
   const view = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
+  const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
 
   const [dishesOpen, setDishesOpen] = useState(true)
@@ -64,6 +65,7 @@ export function ListPage() {
       sticky={
         <QuickAddField
           ingredients={ingredients.data ?? []}
+          settings={settings.data}
           onSubmit={(text) => void shoppingList.addFreeItem(text)}
         />
       }
@@ -85,8 +87,8 @@ export function ListPage() {
 
       {byAisle.map(([aisle, lines]) => (
         <section key={aisle} className="pb-5">
-          <h2 className="sticky top-(--header-height) z-10 -mx-4 bg-surface/90 px-4 py-2 text-xs font-semibold tracking-[0.08em] text-ink-faint uppercase backdrop-blur">
-            {formatAisle(aisle)}
+          <h2 className="sticky top-(--header-height) z-10 -mx-4 bg-surface/90 px-4 py-2 text-xs font-semibold tracking-[0.08em] wrap-break-word text-ink-faint uppercase backdrop-blur">
+            {formatAisle(aisle, settings.data)}
           </h2>
 
           <ul className="space-y-1.5">

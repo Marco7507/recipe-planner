@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { IngredientInUseError } from '../../src/domain/errors'
+import { AisleErrorReason, IngredientInUseError } from '../../src/domain/errors'
 import { Aisle, DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
 import { collect, waitFor, waitForCount } from '../support/streams'
 import { createHarness, T0, type Harness } from './harness'
@@ -136,6 +136,93 @@ describe('catalog-service', () => {
         recipeNames: ['Sauce tomate'],
       })
       expect(await harness.repositories.ingredients.findAll()).toHaveLength(1)
+    })
+  })
+
+  describe('aisle management', () => {
+    it('appends a custom aisle and keeps its id and ingredient assignments when renamed', async () => {
+      await harness.catalog.saveAisle('  Vrac  ')
+      const created = await harness.repositories.settings.get()
+      const id = created?.aisleOrder.at(-1)
+      if (id === undefined) {
+        throw new Error('Expected a saved aisle')
+      }
+
+      expect(id).toMatch(/^custom-/)
+      expect(created?.aisleOrder.slice(0, -1)).toEqual(DEFAULT_AISLE_ORDER)
+
+      await harness.shoppingList.addFreeItem('tomates')
+      const [tomato] = await harness.repositories.ingredients.findAll()
+      if (!tomato) {
+        throw new Error('Expected a saved ingredient')
+      }
+
+      await harness.catalog.confirmIngredientAisle(tomato.id, id)
+      await harness.catalog.saveAisle('Produits en vrac', id)
+
+      expect(await harness.repositories.settings.get()).toMatchObject({
+        aisleOrder: created?.aisleOrder,
+        aisleNames: { [id]: 'Produits en vrac' },
+      })
+      expect(await harness.repositories.ingredients.findById(tomato.id)).toMatchObject({
+        aisle: id,
+        isAisleInferred: false,
+      })
+    })
+
+    it('rejects invalid names and duplicates of built-in or custom names', async () => {
+      for (const name of ['  ', 'a'.repeat(61), 'Vrac\nBio']) {
+        await expect(harness.catalog.saveAisle(name)).rejects.toMatchObject({
+          reason: AisleErrorReason.InvalidName,
+        })
+      }
+
+      await expect(harness.catalog.saveAisle('  CREMERIE  ')).rejects.toMatchObject({
+        reason: AisleErrorReason.DuplicateName,
+      })
+      await harness.catalog.saveAisle('Vrac')
+      await expect(harness.catalog.saveAisle('vrac', Aisle.Dairy)).rejects.toMatchObject({
+        reason: AisleErrorReason.DuplicateName,
+      })
+      await harness.catalog.saveAisle('Produits frais', Aisle.Dairy)
+      await expect(harness.catalog.saveAisle('Crèmerie')).resolves.toBeUndefined()
+    })
+
+    it('does not remove an assigned aisle or the fallback aisle', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+
+      await expect(harness.catalog.deleteAisle(Aisle.Produce)).rejects.toMatchObject({
+        reason: AisleErrorReason.InUse,
+      })
+      await expect(harness.catalog.deleteAisle(Aisle.Other)).rejects.toMatchObject({
+        reason: AisleErrorReason.Fallback,
+      })
+      expect(await harness.repositories.settings.get()).toBeNull()
+    })
+
+    it('keeps a removed aisle out of stale reorder requests and future guesses', async () => {
+      await harness.catalog.saveAisle('Vrac')
+      const saved = await harness.repositories.settings.get()
+      const custom = saved?.aisleOrder.at(-1)
+      await harness.catalog.deleteAisle(Aisle.Produce)
+      await harness.catalog.reorderAisles([Aisle.Dairy, Aisle.Produce, Aisle.Dairy])
+
+      expect((await harness.repositories.settings.get())?.aisleOrder).toEqual([
+        Aisle.Dairy,
+        ...DEFAULT_AISLE_ORDER.filter((aisle) => aisle !== Aisle.Produce && aisle !== Aisle.Dairy),
+        custom,
+      ])
+
+      await harness.recipeBook.save({ name: 'Sauce tomate', ingredientText: 'tomates' })
+      const [tomato] = await harness.repositories.ingredients.findAll()
+      if (!tomato) {
+        throw new Error('Expected a saved ingredient')
+      }
+
+      expect(tomato).toMatchObject({ aisle: Aisle.Other, isAisleInferred: true })
+      await expect(
+        harness.catalog.confirmIngredientAisle(tomato.id, Aisle.Produce),
+      ).rejects.toMatchObject({ reason: AisleErrorReason.Unavailable })
     })
   })
 

@@ -1,4 +1,4 @@
-import type { Aisle } from './aisle'
+import type { AisleId } from './aisle'
 import type { IngredientId } from './identifiers'
 import type { Unit } from './unit'
 
@@ -13,7 +13,7 @@ export interface Ingredient {
   readonly id: IngredientId
   readonly name: string
   readonly aliases: readonly string[]
-  readonly aisle: Aisle
+  readonly aisle: AisleId
   readonly defaultUnit: Unit
   readonly isPantryStaple: boolean
   readonly isAisleInferred: boolean

@@ -13,7 +13,7 @@ import {
 import { useCatalogService } from '../container-context'
 import { Button } from '../components/button'
 import { Screen } from '../components/layout'
-import { AisleOrderSheet } from '../components/settings/aisle-order-sheet'
+import { AislesSheet } from '../components/settings/aisles-sheet'
 import { BackupSheet } from '../components/settings/backup-sheet'
 import { CatalogSheet } from '../components/settings/catalog-sheet'
 import { CookableSheet } from '../components/settings/cookable-sheet'
@@ -84,7 +84,7 @@ export function SettingsPage() {
         <div className="overflow-hidden rounded-2xl border border-line bg-surface-raised">
           <Row
             icon={<ListOrdered size={18} />}
-            label={fr.settings.aisleOrder}
+            label={fr.settings.aisles}
             onClick={() => setOpen('aisles')}
           />
           <Row
@@ -154,7 +154,7 @@ export function SettingsPage() {
         </label>
       </div>
 
-      <AisleOrderSheet open={open === 'aisles'} onClose={() => setOpen(null)} />
+      <AislesSheet open={open === 'aisles'} onClose={() => setOpen(null)} />
       <PantrySheet open={open === 'pantry'} onClose={() => setOpen(null)} />
       <CatalogSheet open={open === 'catalog'} onClose={() => setOpen(null)} />
       <TidySheet open={open === 'tidy'} onClose={() => setOpen(null)} />

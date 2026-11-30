@@ -12,7 +12,8 @@ import { EVERY_LOCK, type TaskQueue } from '../task-queue'
  * included.
  */
 
-export const BACKUP_FORMAT_VERSION = 1
+// Earlier clients assume a fixed vocabulary and cannot safely restore custom aisles.
+export const BACKUP_FORMAT_VERSION = 2
 
 export interface BackupPhoto {
   readonly id: string
