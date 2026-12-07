@@ -106,6 +106,10 @@ export const fr = {
   },
 
   recipes: {
+    recentShopping: 'Dernières courses',
+    recentShoppingServings: (count: number, formatted: string) =>
+      `${formatted} ${count > 1 ? 'portions' : 'portion'}`,
+    unavailableRecipe: 'Recette supprimée',
     title: 'Recettes',
     empty: 'Aucune recette pour l’instant.',
     emptyHint: 'Créez-en une, ou collez-en une depuis le web.',

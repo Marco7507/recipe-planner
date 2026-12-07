@@ -149,6 +149,8 @@ the rule should be revisited rather than the operator written.
 ### 4.3 There is still no event log
 
 A list's `recipeEntries` are the selections; nothing records them separately.
+The latest-shopping recipe view joins those archived entries with the live
+recipe catalogue, so it works for existing archives without a schema change.
 Archived lists are now immutable, so the worst consequence is gone, but two
 remain and both are deliberate:
 

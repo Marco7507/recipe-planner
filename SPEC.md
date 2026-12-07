@@ -724,7 +724,7 @@ export function createShoppingListService(deps: {
 
 | Service                 | Owns                                                                                                                                                                                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists` |
+| `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists`, `observeRecentShoppingRecipes` |
 | `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                  |
 | `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                         |
 | `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                 |
@@ -841,6 +841,12 @@ name, duration and tags, each carrying a **lock** toggle and an individual
 when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
 
 ### 8.3 Recettes (`/recipes`)
+
+- **Dernières courses**, above the catalogue: links to recipes from the most
+  recent completed list that included dishes, with its date and selected servings,
+  independent of cook logs. A card starts collapsed, showing only its title
+  and numeric date, and expands without changing the catalogue sort or filters. A deleted recipe is listed as
+  unavailable, and completing a list of loose items does not hide these dishes.
 
 - Search by name and by ingredient. Beside the search field, a `Filtres`
   button (with the number of active filters) opens a panel grouping every

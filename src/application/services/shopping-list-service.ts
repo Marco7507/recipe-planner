@@ -58,6 +58,22 @@ export interface RemovedLine {
   readonly checkedLine: CheckedLine | null
 }
 
+export interface RecentShoppingRecipes {
+  readonly closedAt: number
+  readonly entries: readonly {
+    readonly recipeId: RecipeId
+    readonly name: string | null
+    readonly servings: number
+  }[]
+}
+
+const archiveDate = (list: ShoppingList): number => list.closedAt ?? list.updatedAt
+
+const archivedByDate = (lists: readonly ShoppingList[]): ShoppingList[] =>
+  lists
+    .filter((list) => list.status === ShoppingListStatus.Archived)
+    .sort((a, b) => archiveDate(b) - archiveDate(a))
+
 export interface ShoppingListServiceDeps {
   readonly lists: ShoppingListRepository
   readonly recipes: RecipeRepository
@@ -175,11 +191,32 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
     },
 
     observeArchivedLists(limit = 20): Subscribable<readonly ShoppingList[]> {
-      return mapSubscribable(lists.observeAll(), (all) =>
-        all
-          .filter((list) => list.status === ShoppingListStatus.Archived)
-          .sort((a, b) => (b.closedAt ?? b.updatedAt) - (a.closedAt ?? a.updatedAt))
-          .slice(0, limit),
+      return mapSubscribable(lists.observeAll(), (all) => archivedByDate(all).slice(0, limit))
+    },
+
+    observeRecentShoppingRecipes(): Subscribable<RecentShoppingRecipes | null> {
+      return mapSubscribable(
+        combineLatest([lists.observeAll(), recipes.observeAll()]),
+        ([allLists, allRecipes]) => {
+          // A quick trip for loose items should not hide the last planned meals.
+          const list = archivedByDate(allLists).find(
+            (archived) => archived.recipeEntries.length > 0,
+          )
+
+          if (!list) {
+            return null
+          }
+
+          const names = new Map(allRecipes.map(({ id, name }) => [id, name]))
+          return {
+            closedAt: archiveDate(list),
+            entries: list.recipeEntries.map(({ recipeId, servings }) => ({
+              recipeId,
+              name: names.get(recipeId) ?? null,
+              servings,
+            })),
+          }
+        },
       )
     },
 

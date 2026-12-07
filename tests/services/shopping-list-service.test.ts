@@ -288,6 +288,45 @@ describe('shopping-list-service', () => {
       stream.unsubscribe()
     })
 
+    it('shows the latest completed recipes even after an item-only trip', async () => {
+      const first = await aRecipe('Sauce', '400 g tomates')
+      const recent = await aRecipe('Gratin', '1 kg pommes de terre')
+      const stream = collect(harness.shoppingList.observeRecentShoppingRecipes())
+
+      await harness.shoppingList.addRecipe(first.id)
+      await waitFor(() => stream.values.length > 0)
+      expect(stream.values.at(-1)).toBeNull()
+
+      await harness.shoppingList.completeShopping()
+      await waitFor(() => stream.values.at(-1)?.entries[0]?.recipeId === first.id)
+
+      harness.clock.advance(DAY)
+      await harness.shoppingList.addRecipe(recent.id, 3.5)
+      await harness.shoppingList.completeShopping({ logCooking: false })
+      await waitFor(() => stream.values.at(-1)?.entries[0]?.recipeId === recent.id)
+
+      harness.clock.advance(DAY)
+      await harness.shoppingList.addFreeItem('basilic')
+      await harness.shoppingList.completeShopping()
+      expect(await harness.repositories.lists.findArchived(3)).toHaveLength(3)
+
+      const refreshed = collect(harness.shoppingList.observeRecentShoppingRecipes())
+      await waitForCount(refreshed.values, 1)
+      expect(refreshed.values.at(-1)).toEqual({
+        closedAt: T0 + DAY,
+        entries: [{ recipeId: recent.id, name: 'Gratin', servings: 3.5 }],
+      })
+      expect(await harness.repositories.cookLogs.findAll()).toEqual([])
+
+      await harness.recipeBook.delete(recent.id)
+      await waitFor(() => refreshed.values.at(-1)?.entries[0]?.name === null)
+      expect(refreshed.values.at(-1)?.entries).toEqual([
+        { recipeId: recent.id, name: null, servings: 3.5 },
+      ])
+      refreshed.unsubscribe()
+      stream.unsubscribe()
+    })
+
     it('restores only what is not on the list yet, and skips deleted dishes', async () => {
       const kept = await aRecipe('Sauce', '400 g tomates')
       const gone = await aRecipe('Gratin', '1 kg pommes de terre')

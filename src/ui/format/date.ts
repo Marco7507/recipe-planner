@@ -11,6 +11,12 @@ const DATE = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
 })
 
+const NUMERIC_DATE = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
 const DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'short',
@@ -30,6 +36,10 @@ function daysBetween(from: number, to: number): number {
 
 export function formatDate(at: number): string {
   return DATE.format(at)
+}
+
+export function formatNumericDate(at: number): string {
+  return NUMERIC_DATE.format(at)
 }
 
 export function formatDateTime(at: number): string {

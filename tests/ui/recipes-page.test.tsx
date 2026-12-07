@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import type { AppServices } from '../../src/application/app-services'
 import type { Subscribable } from '../../src/application/ports'
+import type { RecentShoppingRecipes } from '../../src/application/services/shopping-list-service'
 import { defaultAppSettings } from '../../src/domain/model/app-settings'
 import { Tag } from '../../src/domain/model/tag'
 import { ContainerProvider } from '../../src/ui/container-context'
@@ -33,7 +34,7 @@ const RECIPES = [
   aRecipe('unknown', { name: 'Soupe du jour', durationMinutes: null, tags: [Tag.DietVegetarian] }),
 ]
 
-const setup = () => {
+const setup = (recent: RecentShoppingRecipes | null = null) => {
   const services = stubServices({
     recipeBook: {
       observeCatalog: () =>
@@ -44,6 +45,7 @@ const setup = () => {
       observeSettings: () => of(defaultAppSettings(0)),
     } as unknown as AppServices['catalog'],
     shoppingList: {
+      observeRecentShoppingRecipes: () => of(recent),
       observeActiveList: () =>
         of({ list: null, lines: [], entries: [], checkedCount: 0, totalCount: 0 }),
     } as unknown as AppServices['shoppingList'],
@@ -130,5 +132,44 @@ describe('RecipesPage', () => {
 
     await waitFor(() => expect(shown()).toHaveLength(3))
     expect(screen.queryByRole('button', { name: /Retirer le filtre/ })).toBeNull()
+  })
+})
+
+describe('recent shopping recipes', () => {
+  it('keeps the catalog order with archived recipes in a collapsed card', async () => {
+    const { user, router } = setup({
+      closedAt: Date.UTC(2026, 11, 7, 12),
+      entries: [
+        { recipeId: 'slow', name: 'Bœuf bourguignon', servings: 3.5 },
+        { recipeId: 'quick', name: 'Salade express', servings: 1 },
+        { recipeId: 'deleted', name: null, servings: 2 },
+        { recipeId: 'unknown', name: 'Soupe du jour', servings: 2 },
+      ],
+    })
+
+    const region = screen.getByRole('region', { name: 'Dernières courses' })
+    const recent = within(region)
+    expect(recent.getByText('07/12/2026')).toBeDefined()
+    expect(region.querySelector('details')?.open).toBe(false)
+
+    const catalogNames = () =>
+      screen
+        .getAllByRole('link')
+        .filter((link) => !region.contains(link))
+        .map((link) => link.textContent)
+    expect(catalogNames()).toEqual([
+      expect.stringContaining('Salade express'),
+      expect.stringContaining('Bœuf bourguignon'),
+      expect.stringContaining('Soupe du jour'),
+    ])
+
+    await user.click(recent.getByText('Dernières courses'))
+    expect(region.querySelector('details')?.open).toBe(true)
+    expect(recent.getByRole('link', { name: /Bœuf bourguignon/ }).textContent).toContain(
+      '3,5 portions',
+    )
+    expect(recent.getByText('Recette supprimée')).toBeDefined()
+    await user.click(recent.getByRole('link', { name: /Soupe du jour/ }))
+    expect(router.state.location.pathname).toBe('/recipes/unknown')
   })
 })

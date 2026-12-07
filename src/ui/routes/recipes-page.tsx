@@ -15,6 +15,7 @@ import {
   useRecipeFilters,
 } from '../components/recipe-filters'
 import { EmptyState, Screen } from '../components/layout'
+import { RecentShoppingSection } from '../components/recent-shopping-section'
 import { RecipeThumb } from '../components/recipe-thumb'
 import { useToast } from '../components/toast'
 import { formatDuration, formatRelativeDate } from '../format/date'
@@ -128,6 +129,8 @@ export function RecipesPage() {
         />
       }
     >
+      <RecentShoppingSection />
+
       {cards.data !== undefined && !hasRecipes ? (
         <EmptyState
           icon={<BookOpen size={26} />}
