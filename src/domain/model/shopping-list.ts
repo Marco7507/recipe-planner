@@ -1,4 +1,5 @@
 import { ArchivedListError } from '../errors'
+import { isTimestamp } from '../timestamp'
 import type { FreeItemId, IngredientId, RecipeId, ShoppingListId } from './identifiers'
 import type { Quantity, Unit } from './unit'
 
@@ -72,6 +73,19 @@ export interface ShoppingList {
   readonly closedAt?: number
   readonly updatedAt: number
   readonly deletedAt?: number
+}
+
+/** Older archives may not have a closing timestamp, or may predate validation. */
+export function archiveDate(list: ShoppingList): number | null {
+  if (isTimestamp(list.closedAt)) {
+    return list.closedAt
+  }
+
+  return isTimestamp(list.updatedAt) ? list.updatedAt : null
+}
+
+export function compareArchiveDates(a: ShoppingList, b: ShoppingList): number {
+  return (archiveDate(b) ?? Number.MIN_SAFE_INTEGER) - (archiveDate(a) ?? Number.MIN_SAFE_INTEGER)
 }
 
 /**

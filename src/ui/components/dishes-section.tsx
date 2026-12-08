@@ -3,7 +3,7 @@ import { ChevronDown, ListPlus, Sparkles, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 import type { ShoppingListView } from '../../application/services/shopping-list-view'
 import { useShoppingListService } from '../container-context'
-import { Button, IconButton } from './button'
+import { Button, ButtonLink, IconButton } from './button'
 import { Stepper } from './stepper'
 import { fr } from '../i18n/fr'
 
@@ -102,17 +102,15 @@ export function DishesSection(props: {
                   {fr.list.generate}
                 </Button>
 
-                <Link to="/recipes" className="block">
-                  <Button
-                    variant="secondary"
-                    size="lg"
-                    fullWidth
-                    icon={<ListPlus size={17} />}
-                    tabIndex={-1}
-                  >
-                    {fr.list.addRecipe}
-                  </Button>
-                </Link>
+                <ButtonLink
+                  to="/recipes"
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  icon={<ListPlus size={17} aria-hidden="true" />}
+                >
+                  {fr.list.addRecipe}
+                </ButtonLink>
               </div>
             </div>
           </motion.div>

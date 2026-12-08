@@ -673,6 +673,7 @@ export interface ShoppingListRepository {
   findArchived(limit: number): Promise<readonly ShoppingList[]>
   findAll(): Promise<readonly ShoppingList[]> // statistics
   save(list: ShoppingList): Promise<void> // whole aggregate, atomic
+  complete(archived: ShoppingList, next: ShoppingList, logs: readonly CookLog[]): Promise<void>
   observeActive(): Subscribable<ShoppingList | null>
 }
 
@@ -722,17 +723,18 @@ export function createShoppingListService(deps: {
 }
 ```
 
-| Service                 | Owns                                                                                                                                                                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Service                 | Owns                                                                                                                                                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists`, `observeRecentShoppingRecipes` |
-| `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                  |
-| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                         |
-| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                 |
-| `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                      |
-| `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                 |
+| `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                  |
+| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                                                         |
+| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                 |
+| `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                      |
+| `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                 |
 
 `completeShopping` archives the active list (`status`, `closedAt`), creates a
-fresh active one, and optionally writes cook logs for the selected recipes.
+fresh active one, and optionally writes cook logs for the selected recipes in
+one transaction. If a write fails, all changes roll back and the user may retry.
 
 The read models of §5.5 and §5.10 are exposed as `observe*` methods on the
 service that owns the data, composed with `combineLatest` from

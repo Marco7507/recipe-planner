@@ -13,6 +13,7 @@ import { formatAisle } from '../../format/aisle-label'
 import { useSubscribable } from '../../hooks/use-subscribable'
 import { fr } from '../../i18n/fr'
 import { Button, IconButton } from '../button'
+import { Field, TextInput } from '../form-field'
 import { Sheet } from '../sheet'
 import { useToast } from '../toast'
 import type { SettingsSheetProps } from './sheet-props'
@@ -227,9 +228,8 @@ function AisleEditor(props: { id?: AisleId; name: string; onClose: () => void })
           <h3 className="font-medium">
             {id === undefined ? fr.settings.aisleAdd : fr.settings.aisleEdit}
           </h3>
-          <label className="block">
-            <span className="text-sm font-medium">{fr.settings.aisleName}</span>
-            <input
+          <Field label={fr.settings.aisleName}>
+            <TextInput
               required
               value={name}
               maxLength={MAX_AISLE_NAME_LENGTH}
@@ -238,9 +238,9 @@ function AisleEditor(props: { id?: AisleId; name: string; onClose: () => void })
                 setName(event.target.value)
                 setError('')
               }}
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
+              className="mt-1 w-full"
             />
-          </label>
+          </Field>
           <div className="flex flex-wrap justify-end gap-2">
             <Button disabled={saving} onClick={props.onClose}>
               {fr.common.cancel}

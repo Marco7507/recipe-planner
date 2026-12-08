@@ -4,6 +4,14 @@ import { expect, test } from '@playwright/test'
 test('a recipe goes from the book to the shop, and shows up in the statistics', async ({
   page,
 }) => {
+  await page.goto('/')
+  const addRecipe = page.getByRole('link', { name: 'Ajouter une recette' })
+  await expect(addRecipe).toBeVisible()
+  await expect(addRecipe.getByRole('button')).toHaveCount(0)
+  await addRecipe.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Recettes' })).toBeVisible()
+
   await page.goto('/recipes/new')
 
   await page.getByLabel('Nom').fill('Tarte du test')

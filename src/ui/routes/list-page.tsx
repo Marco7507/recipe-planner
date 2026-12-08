@@ -131,12 +131,27 @@ function CompleteSheet(props: {
   view: ShoppingListView | undefined
 }) {
   const shoppingList = useShoppingListService()
+  const toast = useToast()
   const [logCooking, setLogCooking] = useState(true)
+  const [saving, setSaving] = useState(false)
   const hasDishes = (props.view?.entries.length ?? 0) > 0
 
-  const complete = () => {
-    void shoppingList.completeShopping({ logCooking: hasDishes && logCooking })
-    props.onClose()
+  const complete = async () => {
+    if (saving) {
+      return
+    }
+
+    setSaving(true)
+
+    try {
+      await shoppingList.completeShopping({ logCooking: hasDishes && logCooking })
+      props.onClose()
+    } catch (cause) {
+      console.error(cause)
+      toast({ message: fr.common.error })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -145,7 +160,14 @@ function CompleteSheet(props: {
       title={fr.list.completeTitle}
       onClose={props.onClose}
       footer={
-        <Button variant="primary" size="lg" fullWidth icon={<Plus size={17} />} onClick={complete}>
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          icon={<Plus size={17} />}
+          disabled={saving}
+          onClick={() => void complete()}
+        >
           {fr.list.complete}
         </Button>
       }
@@ -157,6 +179,7 @@ function CompleteSheet(props: {
           <input
             type="checkbox"
             checked={logCooking}
+            disabled={saving}
             onChange={(event) => setLogCooking(event.target.checked)}
             className="size-5"
           />

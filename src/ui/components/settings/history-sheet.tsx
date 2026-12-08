@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { archiveDate, type ShoppingList } from '../../../domain/model/shopping-list'
 import { useShoppingListService } from '../../container-context'
 import { Button } from '../button'
 import { formatDate } from '../../format/date'
@@ -7,6 +8,11 @@ import { useSubscribable } from '../../hooks/use-subscribable'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
+
+function dateLabel(list: ShoppingList): string {
+  const date = archiveDate(list)
+  return date === null ? fr.settings.historyDateUnknown : formatDate(date)
+}
 
 /** Archived lists, with "Refaire cette liste" (§8.6). */
 export function HistorySheet(props: SettingsSheetProps) {
@@ -43,7 +49,7 @@ export function HistorySheet(props: SettingsSheetProps) {
           >
             <span className="min-w-0 flex-1 truncate text-sm">
               {fr.settings.historyEntry(
-                formatDate(list.closedAt ?? list.updatedAt),
+                dateLabel(list),
                 list.recipeEntries.length + list.freeItems.length,
               )}
             </span>

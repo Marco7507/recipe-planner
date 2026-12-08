@@ -74,6 +74,8 @@ export interface ShoppingListRepository {
   findAll(): Promise<readonly ShoppingList[]>
   /** The whole aggregate, atomically. There are no partial writes (§5.2). */
   save(list: ShoppingList): Promise<void>
+  /** Publishes all effects of closing the active list, or none of them. */
+  complete(archived: ShoppingList, next: ShoppingList, logs: readonly CookLog[]): Promise<void>
   observeActive(): Subscribable<ShoppingList | null>
   observeAll(): Subscribable<readonly ShoppingList[]>
 }

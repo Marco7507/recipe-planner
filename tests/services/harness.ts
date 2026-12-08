@@ -87,7 +87,6 @@ export async function createHarness(options: HarnessOptions = {}) {
       lists,
       recipes,
       ingredients,
-      cookLogs,
       settings,
       clock,
       ids,

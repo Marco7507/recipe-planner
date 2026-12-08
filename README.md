@@ -33,6 +33,9 @@ immediately.
 | `npm run verify`     | typecheck → lint → test → build. **The gate: never commit with this red.** |
 | `npm run test:e2e`   | Playwright, mobile viewport (needs `npx playwright install chromium` once) |
 
+GitHub CI runs the same verification and mobile Playwright suite on pull
+requests and pushes to `main`. See [the handoff checklist](AGENTS.md#before-handing-back-a-change).
+
 ## What it does
 
 - **Liste** — a sticky quick-add field that parses as you type (`2 kg pommes de

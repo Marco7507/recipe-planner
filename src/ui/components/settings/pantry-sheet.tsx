@@ -4,6 +4,7 @@ import type { Ingredient } from '../../../domain/model/ingredient'
 import { matchKey } from '../../../domain/text'
 import { Plus, X } from 'lucide-react'
 import { Button, IconButton } from '../button'
+import { TextInput } from '../form-field'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
 import { Sheet } from '../sheet'
@@ -77,7 +78,7 @@ export function PantrySheet(props: SettingsSheetProps) {
           }
         }}
       >
-        <input
+        <TextInput
           ref={input}
           type="search"
           value={search}
@@ -86,7 +87,7 @@ export function PantrySheet(props: SettingsSheetProps) {
           placeholder={fr.settings.pantrySearch}
           aria-label={fr.settings.pantrySearch}
           enterKeyHint="done"
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
+          className="min-w-0 flex-1"
         />
         <Button
           type="submit"

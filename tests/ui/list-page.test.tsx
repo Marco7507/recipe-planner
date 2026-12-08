@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppServices } from '../../src/application/app-services'
@@ -78,6 +78,7 @@ const setup = (lines: readonly ShoppingListLine[], overrides: Partial<AppService
     restoreLine: vi.fn().mockResolvedValue(undefined),
     dismissQuantityBadge: vi.fn().mockResolvedValue(undefined),
     addFreeItem: vi.fn().mockResolvedValue(undefined),
+    completeShopping: vi.fn().mockResolvedValue(undefined),
     changeEntryServings: vi.fn(),
     removeRecipe: vi.fn(),
   }
@@ -248,5 +249,26 @@ describe('an empty list', () => {
   it('says so instead of showing an empty frame', () => {
     setup([])
     expect(screen.getByText('Votre liste est vide.')).toBeDefined()
+  })
+})
+
+describe('completing the shopping', () => {
+  it('keeps the confirmation open after a failed save and lets the user retry', async () => {
+    const { shoppingList, user } = setup([line('tomates')])
+    shoppingList.completeShopping.mockRejectedValueOnce(new Error('Cannot save'))
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    try {
+      await user.click(screen.getByRole('button', { name: 'Terminer les courses' }))
+      const dialog = within(screen.getByRole('dialog'))
+      await user.click(dialog.getByRole('button', { name: 'Terminer les courses' }))
+      expect((await screen.findByRole('status')).textContent).toContain('Une erreur est survenue')
+
+      await user.click(dialog.getByRole('button', { name: 'Terminer les courses' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(shoppingList.completeShopping).toHaveBeenCalledTimes(2)
+    } finally {
+      logError.mockRestore()
+    }
   })
 })

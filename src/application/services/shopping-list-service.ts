@@ -7,7 +7,9 @@ import type {
   ShoppingListId,
 } from '../../domain/model/identifiers'
 import {
+  archiveDate,
   assertMutable,
+  compareArchiveDates,
   checkedLineOf,
   isChecked,
   ShoppingListStatus,
@@ -30,7 +32,6 @@ import { matchKey } from '../../domain/text'
 import { buildShoppingListView, type ShoppingListView } from './shopping-list-view'
 import type {
   Clock,
-  CookLogRepository,
   IdGenerator,
   IngredientRepository,
   RecipeRepository,
@@ -67,18 +68,13 @@ export interface RecentShoppingRecipes {
   }[]
 }
 
-const archiveDate = (list: ShoppingList): number => list.closedAt ?? list.updatedAt
-
 const archivedByDate = (lists: readonly ShoppingList[]): ShoppingList[] =>
-  lists
-    .filter((list) => list.status === ShoppingListStatus.Archived)
-    .sort((a, b) => archiveDate(b) - archiveDate(a))
+  lists.filter((list) => list.status === ShoppingListStatus.Archived).sort(compareArchiveDates)
 
 export interface ShoppingListServiceDeps {
   readonly lists: ShoppingListRepository
   readonly recipes: RecipeRepository
   readonly ingredients: IngredientRepository
-  readonly cookLogs: CookLogRepository
   readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
@@ -87,7 +83,7 @@ export interface ShoppingListServiceDeps {
 }
 
 export function createShoppingListService(deps: ShoppingListServiceDeps) {
-  const { lists, recipes, ingredients, cookLogs, settings, clock, ids, queue } = deps
+  const { lists, recipes, ingredients, settings, clock, ids, queue } = deps
 
   const emptyList = (at: number): ShoppingList => ({
     id: ids.generate(),
@@ -200,16 +196,17 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
         ([allLists, allRecipes]) => {
           // A quick trip for loose items should not hide the last planned meals.
           const list = archivedByDate(allLists).find(
-            (archived) => archived.recipeEntries.length > 0,
+            (archived) => archiveDate(archived) !== null && archived.recipeEntries.length > 0,
           )
+          const closedAt = list ? archiveDate(list) : null
 
-          if (!list) {
+          if (!list || closedAt === null) {
             return null
           }
 
           const names = new Map(allRecipes.map(({ id, name }) => [id, name]))
           return {
-            closedAt: archiveDate(list),
+            closedAt,
             entries: list.recipeEntries.map(({ recipeId, servings }) => ({
               recipeId,
               name: names.get(recipeId) ?? null,
@@ -452,34 +449,29 @@ export function createShoppingListService(deps: ShoppingListServiceDeps) {
      * dishes as cooked. See §6.2.
      */
     async completeShopping(options: { logCooking?: boolean } = {}): Promise<void> {
-      // Archiving one list, opening another and writing the cook logs is one
-      // step: a reader must never see two active lists, or none.
       await queue.run([DataLock.ShoppingLists, DataLock.CookLogs], async () => {
         const at = clock.now()
         const active = await lists.getActive()
-        if (!active) {
+        if (!active || (active.recipeEntries.length === 0 && active.freeItems.length === 0)) {
           return
         }
 
-        await lists.save({
+        const archived = {
           ...active,
           status: ShoppingListStatus.Archived,
           closedAt: at,
           updatedAt: at,
-        })
-        await lists.save(emptyList(at))
-
-        if (options.logCooking) {
-          const logs: CookLog[] = active.recipeEntries.map((entry) => ({
-            id: ids.generate(),
-            recipeId: entry.recipeId,
-            at,
-            updatedAt: at,
-          }))
-          if (logs.length > 0) {
-            await cookLogs.saveAll(logs)
-          }
         }
+        const logs: CookLog[] = options.logCooking
+          ? active.recipeEntries.map((entry) => ({
+              id: ids.generate(),
+              recipeId: entry.recipeId,
+              at,
+              updatedAt: at,
+            }))
+          : []
+
+        await lists.complete(archived, emptyList(at), logs)
       })
     },
 

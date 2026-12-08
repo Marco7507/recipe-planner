@@ -8,6 +8,7 @@ import { COUNT_UNITS, Unit } from '../../../domain/model/unit'
 import { matchKey } from '../../../domain/text'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '../button'
+import { Field, SelectInput, TextInput } from '../form-field'
 import { formatAisle } from '../../format/aisle-label'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
@@ -158,11 +159,10 @@ export function CatalogSheet(props: SettingsSheetProps) {
       >
         {editing ? (
           <div className="space-y-4">
-            <label className="block">
-              <span className="text-sm font-medium">{fr.settings.ingredientAisle}</span>
-              <select
+            <Field label={fr.settings.ingredientAisle}>
+              <SelectInput
                 value={availableAisle(editing.aisle, aisles)}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
+                className="mt-1 w-full"
                 onChange={(event) =>
                   void catalog.updateIngredient(editing.id, {
                     aisle: event.target.value as AisleId,
@@ -174,14 +174,13 @@ export function CatalogSheet(props: SettingsSheetProps) {
                     {formatAisle(aisle, settings.data)}
                   </option>
                 ))}
-              </select>
-            </label>
+              </SelectInput>
+            </Field>
 
-            <label className="block">
-              <span className="text-sm font-medium">{fr.settings.ingredientUnit}</span>
-              <select
+            <Field label={fr.settings.ingredientUnit}>
+              <SelectInput
                 value={editing.defaultUnit}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
+                className="mt-1 w-full"
                 onChange={(event) =>
                   void catalog.updateIngredient(editing.id, {
                     defaultUnit: event.target.value as Unit,
@@ -193,21 +192,20 @@ export function CatalogSheet(props: SettingsSheetProps) {
                     {unit}
                   </option>
                 ))}
-              </select>
-            </label>
+              </SelectInput>
+            </Field>
 
-            <label className="block">
-              <span className="text-sm font-medium">{fr.settings.ingredientAliases}</span>
-              <input
+            <Field label={fr.settings.ingredientAliases}>
+              <TextInput
                 // A draft string, not the parsed list: parsing on every
                 // keystroke trimmed away the space in "tomate grappe" and the
                 // comma before a second alias as soon as they were typed.
                 value={aliasDraft}
-                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-3 outline-none focus:border-accent"
+                className="mt-1 w-full"
                 onChange={(event) => setAliasDraft(event.target.value)}
                 onBlur={() => saveAliases(editing)}
               />
-            </label>
+            </Field>
 
             <label className="flex min-h-12 items-center justify-between gap-3">
               <span>{fr.settings.ingredientPantry}</span>

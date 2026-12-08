@@ -62,6 +62,25 @@ globally (`tests/support/setup-indexeddb.ts`). Elements leaving an
   `SPEC.md` for behaviour (sections are cited from code comments), `README.md`
   for what a user sees, `ARCHITECTURE.md` for structure and its known flaws.
 
+## Before handing back a change
+
+- Start from the existing UI primitives (`Button`, `ButtonLink`, `IconButton`,
+  `Field`, `TextInput`, `SelectInput`, `Sheet`, `Chip`). Use links for navigation
+  and buttons for actions; never put one inside the other. Keep native controls
+  when they cover the interaction. Extract shared styling where it repeats,
+  not a new wrapper for every one-off layout.
+- For writes across tables use one adapter transaction; a task queue only
+  serializes commands. Test an injected write failure and check that all affected
+  data is unchanged. For imported data, validate at preview and restore before
+  replacing the database, and keep a test for older valid exports.
+- Prove each fix with a regression test. Run `npm run verify` and the affected
+  Playwright flows; check full mobile flows and 375 px light/dark when affecting
+  the UI. The GitHub CI workflow runs the full suites on pushes to `main`
+  and pull requests. A deployment alone is not proof that tests ran.
+- In the handoff, state what changed, what was verified (commands and failures
+  or limits), and whether code is local, pushed, or deployed. If published,
+  verify the remote commit and deployment; never infer one from the other.
+
 ## Code style (the owner's explicit preferences)
 
 - **`enum`, not unions of string literals**, for any closed set of values

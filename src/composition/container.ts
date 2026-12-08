@@ -75,7 +75,6 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       lists,
       recipes,
       ingredients,
-      cookLogs,
       settings,
       clock,
       ids,

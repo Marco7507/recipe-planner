@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
+import { Link } from 'react-router'
 
 /**
  * The one place a button's look is decided. Every variant keeps a 44 px target,
@@ -25,11 +26,31 @@ const SIZES: Record<ButtonSize, string> = {
   lg: 'min-h-13 px-5 text-base',
 }
 
-interface ButtonProps extends ComponentPropsWithoutRef<'button'> {
+interface ButtonAppearance {
   readonly variant?: ButtonVariant
   readonly size?: ButtonSize
   readonly icon?: ReactNode
   readonly fullWidth?: boolean
+}
+
+interface ButtonProps extends ComponentPropsWithoutRef<'button'>, ButtonAppearance {}
+
+interface ButtonLinkProps extends ComponentPropsWithoutRef<typeof Link>, ButtonAppearance {}
+
+function buttonClass({
+  variant = 'secondary',
+  size = 'md',
+  fullWidth = false,
+  className,
+}: ButtonAppearance & { readonly className?: string | undefined }): string {
+  return clsx(
+    'inline-flex items-center justify-center gap-2 rounded-xl font-medium',
+    'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
+    VARIANTS[variant],
+    SIZES[size],
+    fullWidth && 'w-full',
+    className,
+  )
 }
 
 export function Button({
@@ -45,18 +66,29 @@ export function Button({
     <button
       type="button"
       {...rest}
-      className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium',
-        'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
-        VARIANTS[variant],
-        SIZES[size],
-        fullWidth && 'w-full',
-        className,
-      )}
+      className={buttonClass({ variant, size, fullWidth, className })}
     >
       {icon}
       {children}
     </button>
+  )
+}
+
+/** Navigation that looks like a button but keeps a single, native link. */
+export function ButtonLink({
+  variant = 'secondary',
+  size = 'md',
+  icon,
+  fullWidth = false,
+  className,
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  return (
+    <Link {...rest} className={buttonClass({ variant, size, fullWidth, className })}>
+      {icon}
+      {children}
+    </Link>
   )
 }
 

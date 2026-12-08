@@ -135,6 +135,26 @@ describe('backup-service', () => {
     ).rejects.toThrow('newer version')
   })
 
+  it.each([9e15, 'bad timestamp', null])(
+    'rejects a corrupt archived date before previewing or replacing any data (%s)',
+    async (closedAt) => {
+      await fillDatabase()
+      await harness.shoppingList.completeShopping()
+      const original = await harness.backup.exportToJson()
+      const file = JSON.parse(original)
+      file.shoppingLists.find((list: { status: string }) => list.status === 'archived').closedAt =
+        closedAt
+      file.recipes[0].name = 'This must not replace the live recipe'
+      const json = JSON.stringify(file)
+
+      await expect(harness.backup.summarize(json)).rejects.toThrow('invalid shopping list date')
+      await expect(harness.backup.importFromJson(json)).rejects.toThrow(
+        'invalid shopping list date',
+      )
+      expect(await harness.backup.exportToJson()).toBe(original)
+    },
+  )
+
   it('leaves the database untouched when the file is rejected', async () => {
     await fillDatabase()
     await expect(harness.backup.importFromJson('nonsense')).rejects.toThrow()

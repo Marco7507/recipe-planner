@@ -263,6 +263,49 @@ describe('shopping-list-service', () => {
       ])
     })
 
+    it('rolls back both lists if recording the meals fails', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      const before = await harness.repositories.lists.getActive()
+      const rejectCookLog = () => {
+        throw new Error('Cook log could not be saved')
+      }
+
+      harness.db.cookLogs.hook('creating', rejectCookLog)
+      await expect(harness.shoppingList.completeShopping({ logCooking: true })).rejects.toThrow(
+        'Cook log could not be saved',
+      )
+      expect(await harness.repositories.lists.getActive()).toEqual(before)
+      expect(await harness.repositories.lists.findArchived(10)).toEqual([])
+      expect(await harness.repositories.cookLogs.findAll()).toEqual([])
+
+      harness.db.cookLogs.hook('creating').unsubscribe(rejectCookLog)
+      await harness.shoppingList.completeShopping({ logCooking: true })
+      await harness.shoppingList.completeShopping({ logCooking: true })
+      expect(await harness.repositories.lists.findArchived(10)).toHaveLength(1)
+      expect(await harness.repositories.cookLogs.findAll()).toHaveLength(1)
+    })
+
+    it('falls back to the last valid date for a previously imported shopping list', async () => {
+      const recipe = await aRecipe('Sauce', '400 g tomates')
+      await harness.shoppingList.addRecipe(recipe.id)
+      await harness.shoppingList.completeShopping()
+      const [archived] = await harness.repositories.lists.findArchived(1)
+
+      if (!archived) {
+        throw new Error('Missing fixture archive')
+      }
+
+      await harness.repositories.lists.save({ ...archived, closedAt: 9e15 })
+      const stream = collect(harness.shoppingList.observeRecentShoppingRecipes())
+      await waitForCount(stream.values, 1)
+      expect(stream.values.at(-1)?.closedAt).toBe(T0)
+
+      await harness.repositories.lists.save({ ...archived, closedAt: 9e15, updatedAt: 9e15 })
+      await waitFor(() => stream.values.at(-1) === null)
+      stream.unsubscribe()
+    })
+
     it('writes no cook log when not asked to', async () => {
       const recipe = await aRecipe('Sauce', '400 g tomates')
       await harness.shoppingList.addRecipe(recipe.id)

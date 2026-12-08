@@ -151,6 +151,9 @@ the rule should be revisited rather than the operator written.
 A list's `recipeEntries` are the selections; nothing records them separately.
 The latest-shopping recipe view joins those archived entries with the live
 recipe catalogue, so it works for existing archives without a schema change.
+The repository commits the archived list, its replacement and any cook logs
+in a single IndexedDB transaction. The application queue alone does not provide
+rollback.
 Archived lists are now immutable, so the worst consequence is gone, but two
 remain and both are deliberate:
 

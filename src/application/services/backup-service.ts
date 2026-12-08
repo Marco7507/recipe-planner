@@ -3,6 +3,7 @@ import type { CookLog } from '../../domain/model/cook-log'
 import type { Ingredient } from '../../domain/model/ingredient'
 import type { Recipe } from '../../domain/model/recipe'
 import type { ShoppingList } from '../../domain/model/shopping-list'
+import { isTimestamp } from '../../domain/timestamp'
 import type { Clock, DataSnapshot, SnapshotStore } from '../ports'
 import { EVERY_LOCK, type TaskQueue } from '../task-queue'
 
@@ -89,6 +90,20 @@ function looksLikeBackup(value: unknown): value is Backup {
   )
 }
 
+function hasValidShoppingListDates(list: unknown): boolean {
+  if (list === null || typeof list !== 'object') {
+    return false
+  }
+
+  const { createdAt, updatedAt, closedAt, deletedAt } = list as Partial<ShoppingList>
+  return (
+    isTimestamp(createdAt) &&
+    isTimestamp(updatedAt) &&
+    (closedAt === undefined || isTimestamp(closedAt)) &&
+    (deletedAt === undefined || isTimestamp(deletedAt))
+  )
+}
+
 /** What the confirmation screen announces: the records you would see, not tombstones. */
 function summarize(backup: Backup): BackupSummary {
   const live = (records: readonly { deletedAt?: number }[]) =>
@@ -150,6 +165,10 @@ export function createBackupService(deps: BackupServiceDeps) {
 
     if (parsed.formatVersion > BACKUP_FORMAT_VERSION) {
       throw new Error('Backup file comes from a newer version of the app')
+    }
+
+    if (!parsed.shoppingLists.every(hasValidShoppingListDates)) {
+      throw new Error('Backup contains an invalid shopping list date')
     }
 
     return parsed

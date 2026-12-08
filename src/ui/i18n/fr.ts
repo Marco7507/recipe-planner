@@ -255,6 +255,7 @@ export const fr = {
     cookableEmpty: 'Rien à cuisiner avec ça pour l’instant.',
     history: 'Historique des listes',
     historyEmpty: 'Aucune liste archivée.',
+    historyDateUnknown: 'Date inconnue',
     historyRestore: 'Refaire cette liste',
     historyRestored: 'Ajoutée à la liste de courses',
     historyNothingToAdd: 'Tout est déjà dans la liste',
