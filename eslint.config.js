@@ -19,6 +19,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Build scripts run in Node.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+  },
+  {
     files: ['src/domain/**/*.ts'],
     rules: banPackages(
       [...BANNED_TECHNOLOGY, ...BANNED_UI_FRAMEWORK],

@@ -585,6 +585,22 @@ French unit spellings map to English unit codes (`cuillère à soupe`/`cs` → `
 parse to `quantity: null` rather than failing — per §1.1, imprecision is a valid
 input, not an error.
 
+Imported and professional recipes (§5.11) write quantities more loosely, and
+the parser reads those too:
+
+- a unit glued to the number, accents and dots included: `2càs`, `2c.a.s.`,
+  `6pincées`, `1,5bottes`, `½l`, `½botte`, `1/2pc`;
+- `cuil. à soupe`, `cuil. à café`, `pc`/`pcs`/`pce`, `pqt`, `barquette`, and a
+  unit introduced by `de` (`1/3 de botte`);
+- a **range** (`15-20g`, `80 à 100 g`, `2 à 3 gousses`) at its **upper bound**:
+  the list is for buying, and the lower bound leaves the cook short;
+- a dash between quantity and name (`2càs - Chocolat`) is dropped;
+- a quantity **after the name** (`Filet de canard 400g`, `Mayonnaise - 1 càs`),
+  only when a unit or a separating dash marks it, so `pizza 4 fromages` and
+  `yaourt 0%` keep their number;
+- `PM` (pour mémoire), `QS` (quantité suffisante) and `quelques gouttes de`
+  are vague quantifiers.
+
 `parse-ingredient-lines.ts` applies the above to a whole multiline block,
 returning one result per non-empty line and stripping leading `-`, `*` or `•`.
 It backs both the recipe textarea (§8.3) and HTML import (§5.8).
@@ -644,6 +660,37 @@ Period selector: 3 months / 12 months / all time. Outputs:
 5. distinct recipes per month (diversity), as a series;
 6. top 15 most purchased ingredients.
 
+### 5.11 Recipe catalogue (« Découvrir »)
+
+Recipes the user does not have yet, to search and add to the book like a
+favourite. The first source is the **METRO chef catalogue**, an open data set
+([data.gouv.fr](https://www.data.gouv.fr/datasets/recettes-de-chefs-pour-professionnels),
+Licence Ouverte 2.0, 411 recipes in French with quantities, servings, times and
+steps). Every screen showing one of its recipes names the source and links to it.
+
+- **Bundled, not fetched.** `scripts/build-recipe-catalog.mjs` turns the
+  downloaded JSON into `public/catalog/metro-recipes.json` (brand names removed,
+  text-only durations converted, step sections kept as a prefix). The service
+  worker precaches it, so the catalogue works offline once the app is installed.
+- **Behind a port.** `RecipeCatalog.load()` returns the recipes and their
+  source, or a `CatalogFailure` (`catalog-unavailable`, `catalog-invalid`) —
+  never a rejection. `infrastructure/static-recipe-catalog.ts` reads the file
+  lazily, checks every field, drops a malformed recipe rather than the file,
+  and retries after a failed load. Nothing outside it and the composition root
+  knows the catalogue is a file, or METRO's.
+- **Same filters as the book.** `domain/services/search-catalog.ts` searches
+  by name or ingredient text and applies the §8.2 tags and time limit; the
+  tags come from the category, only where the category states them for sure
+  (`viande` → main + meat, `vegetale` → vegetarian, …).
+- **Added in one step.** `discover-service.addToLibrary(id)` saves the recipe
+  through the recipe book's own `save`: its ingredient text goes through §5.7
+  like any pasted recipe, unknown ingredients are created with inferred aisles,
+  and the source URL is kept. This is the one import that does not open the
+  edit form first: the recipe is a curated, structured one, and the toast
+  offers « Annuler » (the ordinary delete). A recipe whose source URL is
+  already in the book is not added twice, and two overlapping adds of the same
+  recipe share one save.
+
 ---
 
 ## 6. Ports and use cases
@@ -687,6 +734,10 @@ export interface DocumentFetcher {
   fetchHtml(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }>
 }
 
+export interface RecipeCatalog {
+  load(): Promise<CatalogLoad> // recipes + source, or a CatalogFailure (§5.11)
+}
+
 export interface RandomSource {
   next(): number
 }
@@ -706,7 +757,7 @@ lines in the UI acting on the JSON string that `backup-service.ts` produces.
 
 ### 6.2 Application services (`application/services/`)
 
-Six services grouped by the aggregate they own, rather than one file per
+Seven services grouped by the aggregate they own, rather than one file per
 operation (§2.3). Each is a factory taking its ports explicitly and returning an
 object of methods — no classes, no decorators, no container magic:
 
@@ -729,6 +780,7 @@ export function createShoppingListService(deps: {
 | `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                  |
 | `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                                                         |
 | `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                 |
+| `discover-service`      | `searchCatalog`, `findCatalogRecipe`, `observeLibrarySources`, `addToLibrary` (§5.11)                                                                                                                                                                                            |
 | `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                      |
 | `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                 |
 

@@ -51,7 +51,7 @@ The rule: if a screen needs it but a rule does not, it is not domain.
 
 ### 1.3 Ports mark one boundary, and say intentions
 
-Nine interfaces in `application/ports.ts`. No port mentions a transaction, a
+Ten interfaces in `application/ports.ts`. No port mentions a transaction, a
 query builder, or a mechanism. `SnapshotStore.replaceAll` says "make the data be
 this", not "wipe six tables and write these rows" — and the Dexie adapter
 honours it in one transaction, so a failed restore leaves the old data intact.
@@ -132,7 +132,8 @@ testable, and those are the only two places where a bug would be invisible. The
 repository ports are the speculative half, and they remain speculative.
 
 What the refactor did do is stop paying for parts nobody used: two ports and
-three port methods are gone, and the surface is now nine interfaces.
+three port methods are gone, and the surface is now nine interfaces (ten since the
+recipe catalogue of SPEC §5.11, which does have a second implementation in sight).
 
 ### 4.2 The reactive contract is still hand-rolled
 

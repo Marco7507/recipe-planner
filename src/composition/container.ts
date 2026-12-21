@@ -3,6 +3,7 @@ import type { AppServices } from '../application/app-services'
 import type { Clock, IdGenerator, RandomSource } from '../application/ports'
 import { createBackupService } from '../application/services/backup-service'
 import { createCatalogService } from '../application/services/catalog-service'
+import { createDiscoverService } from '../application/services/discover-service'
 import { createImportService } from '../application/services/import-service'
 import { createRecipeService } from '../application/services/recipe-service'
 import { createShoppingListService } from '../application/services/shopping-list-service'
@@ -20,6 +21,7 @@ import { createDexieShoppingListRepository } from '../infrastructure/dexie/shopp
 import { compressImage } from '../infrastructure/image-compression'
 import { createProxyDocumentFetcher } from '../infrastructure/proxy-document-fetcher'
 import { seedDatabaseIfNeeded } from '../infrastructure/seed/seed-database'
+import { createStaticRecipeCatalog } from '../infrastructure/static-recipe-catalog'
 import {
   createCryptoIdGenerator,
   createSystemClock,
@@ -70,6 +72,25 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     async () => (await settings.get())?.importProxyUrl ?? null,
   )
 
+  const recipeBook = createRecipeService({
+    recipes,
+    ingredients,
+    cookLogs,
+    lists,
+    settings,
+    clock,
+    ids,
+    photos,
+    random,
+    queue,
+  })
+
+  // Served from the app's own origin and precached by the service worker
+  // (vite.config.ts), so « Découvrir » works offline once the app is installed.
+  const recipeCatalog = createStaticRecipeCatalog(
+    `${import.meta.env.BASE_URL}catalog/metro-recipes.json`,
+  )
+
   return {
     shoppingList: createShoppingListService({
       lists,
@@ -80,18 +101,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       ids,
       queue,
     }),
-    recipeBook: createRecipeService({
-      recipes,
-      ingredients,
-      cookLogs,
-      lists,
-      settings,
-      clock,
-      ids,
-      photos,
-      random,
-      queue,
-    }),
+    recipeBook,
     catalog: createCatalogService({
       ingredients,
       recipes,
@@ -102,6 +112,11 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       defaultAisleNames: fr.aisleNames,
     }),
     imports: createImportService({ fetcher, ingredients, settings }),
+    discover: createDiscoverService({
+      catalog: recipeCatalog,
+      recipes,
+      saveRecipe: (input) => recipeBook.save(input),
+    }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),
     photos,
