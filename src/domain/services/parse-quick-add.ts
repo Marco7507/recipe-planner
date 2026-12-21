@@ -31,9 +31,15 @@ const VAGUE_QUANTIFIERS: readonly string[] = [
   'deux poignees de',
   'un filet de',
   'un trait de',
+  'quelques gouttes de',
+  'quelques gouttes',
   'selon le gout',
   'a volonte',
   'au gout',
+  // Professional recipes: "pour mémoire" and "quantité suffisante".
+  'pm',
+  'qs',
+  'q s',
 ]
 
 const NUMBER_WORDS: Readonly<Record<string, number>> = {
@@ -78,10 +84,13 @@ const UNIT_WORDS: readonly (readonly [string, Unit])[] = [
   ['litre', Unit.Litre],
   ['cuillere a soupe', Unit.Tablespoon],
   ['cuillere a soupe rase', Unit.Tablespoon],
+  ['cuil a soupe', Unit.Tablespoon],
+  ['cuil a soupe rase', Unit.Tablespoon],
   ['c a s', Unit.Tablespoon],
   ['cas', Unit.Tablespoon],
   ['cs', Unit.Tablespoon],
   ['cuillere a cafe', Unit.Teaspoon],
+  ['cuil a cafe', Unit.Teaspoon],
   ['petite cuillere', Unit.Teaspoon],
   ['c a c', Unit.Teaspoon],
   ['cac', Unit.Teaspoon],
@@ -95,6 +104,8 @@ const UNIT_WORDS: readonly (readonly [string, Unit])[] = [
   ['conserve', Unit.Can],
   ['brique', Unit.Can],
   ['paquet', Unit.Packet],
+  ['pqt', Unit.Packet],
+  ['barquette', Unit.Packet],
   ['sachet', Unit.Packet],
   ['pot', Unit.Packet],
   ['brin', Unit.Sprig],
@@ -102,6 +113,9 @@ const UNIT_WORDS: readonly (readonly [string, Unit])[] = [
   ['feuille', Unit.Leaf],
   ['tete', Unit.Head],
   ['piece', Unit.Piece],
+  ['pce', Unit.Piece],
+  ['pc', Unit.Piece],
+  ['pcs', Unit.Piece],
   ['unite', Unit.Piece],
 ]
 
@@ -181,7 +195,20 @@ function readNumber(token: Token): number | null {
 
   const raw = token.raw.toLowerCase()
 
-  const fraction = /^(\d+)\/(\d+)$/.exec(raw)
+  // "½l", "½botte": the glyph glued to a unit, as professional recipes write it.
+  const glyph = raw[0] === undefined ? undefined : VULGAR_FRACTIONS[raw[0]]
+  if (glyph !== undefined) {
+    return glyph
+  }
+
+  // A range is read at its upper bound: the list is for buying, and buying
+  // the lower bound leaves the cook short.
+  const range = RANGE.exec(raw)
+  if (range?.[2]) {
+    return Number(range[2].replace(',', '.'))
+  }
+
+  const fraction = /^(\d+)\/(\d+)(?![\d.,])/.exec(raw)
   if (fraction?.[1] && fraction[2]) {
     const denominator = Number(fraction[2])
     return denominator === 0 ? null : Number(fraction[1]) / denominator
@@ -195,6 +222,12 @@ function readNumber(token: Token): number | null {
 
   return null
 }
+
+/** "15-20g": a range written with a hyphen, possibly glued to its unit. */
+const RANGE = /^(\d+(?:[.,]\d+)?)-(\d+(?:[.,]\d+)?)(?![\d.,])/
+
+/** What a quantity token starts with; whatever follows it is a glued unit. */
+const NUMBER_PREFIX = /^(?:\d+(?:[.,]\d+)?-\d+(?:[.,]\d+)?|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])/
 
 /** "1 ½" or "1½": a whole number and a fraction glyph make one quantity. */
 const MIXED_FRACTION = /^(\d+)([½¼¾⅓⅔])$/
@@ -262,17 +295,30 @@ function readQuantity(tokens: readonly Token[], at: number): QuantityRead | null
     return { value: value + fraction, unit: null, length: length + 1 }
   }
 
+  // "80 à 100 g": the upper bound, for the same reason as a hyphenated range.
+  if (unit === null && following?.fold === 'a') {
+    const upper = tokens[at + length + 1]
+    const upperRead = upper && /^\d/.test(upper.raw) ? readQuantity(tokens, at + length + 1) : null
+    if (upperRead) {
+      return { ...upperRead, length: length + 1 + upperRead.length }
+    }
+  }
+
   return { value, unit, length }
 }
 
-/** The unit glued to the digits, as in "200g" or "1,5L". */
+/**
+ * The unit glued to the digits, as in "200g", "1,5L", "2càs" or "6pincées".
+ * Matched on its folded, singularised key, like a unit written apart.
+ */
 function readGluedUnit(token: Token): Unit | null {
-  const glued = /^\d+(?:[.,]\d+)?([a-z]+)$/.exec(token.raw.toLowerCase())
-  if (!glued?.[1]) {
+  const rest = token.raw.replace(NUMBER_PREFIX, '')
+  if (rest === token.raw || rest === '') {
     return null
   }
 
-  return UNIT_PHRASES.find(([phrase]) => phrase === glued[1])?.[1] ?? null
+  const key = matchKey(rest)
+  return UNIT_PHRASES.find(([phrase]) => phrase === key)?.[1] ?? null
 }
 
 function readUnit(tokens: readonly Token[], at: number): { unit: Unit; length: number } | null {
@@ -285,10 +331,80 @@ function readUnit(tokens: readonly Token[], at: number): { unit: Unit; length: n
   return null
 }
 
+/** Articles, and the dash some sites put between a quantity and its name. */
 function skipArticles(tokens: readonly Token[], at: number): number {
   let index = at
-  while (index < tokens.length && ARTICLES.has(tokens[index]?.fold ?? '')) index += 1
+  while (index < tokens.length && isFiller(tokens[index])) {
+    index += 1
+  }
+
   return index
+}
+
+function isFiller(token: Token | undefined): boolean {
+  if (!token) {
+    return false
+  }
+
+  return ARTICLES.has(token.fold) || /^[-–—:]+$/.test(token.raw)
+}
+
+/** "1/3 de botte": a unit introduced by "de" after the quantity. */
+function readUnitAfterQuantity(
+  tokens: readonly Token[],
+  at: number,
+): { unit: Unit; length: number } | null {
+  const direct = readUnit(tokens, at)
+  if (direct) {
+    return direct
+  }
+
+  if (tokens[at]?.fold !== 'de') {
+    return null
+  }
+
+  const introduced = readUnit(tokens, at + 1)
+  return introduced ? { unit: introduced.unit, length: introduced.length + 1 } : null
+}
+
+interface TrailingQuantity {
+  readonly quantity: number
+  readonly unit: Unit | null
+  readonly name: string
+}
+
+/**
+ * "Filet de canard 400g", "Pain brioché - 2 pcs": the quantity written after
+ * the name. Only taken when a unit or a separating dash makes it unambiguous,
+ * so "pizza 4 fromages" and "yaourt 0%" keep their number in the name.
+ */
+function readTrailingQuantity(input: string, tokens: readonly Token[]): TrailingQuantity | null {
+  for (let at = tokens.length - 1; at >= 1; at -= 1) {
+    const read = readQuantity(tokens, at)
+    if (!read) {
+      continue
+    }
+
+    let end = at + read.length
+    let unit = read.unit
+    if (unit === null && end < tokens.length) {
+      const found = readUnit(tokens, end)
+      if (found) {
+        unit = found.unit
+        end += found.length
+      }
+    }
+
+    const start = tokens[at]?.start ?? 0
+    const before = input.slice(0, start)
+    const dashed = /[-–—]\s*$/.test(before)
+    const name = before.replace(/[\s\-–—:]+$/, '').trim()
+    if (end === tokens.length && (unit !== null || dashed) && name !== '') {
+      return { quantity: read.value, unit, name }
+    }
+  }
+
+  return null
 }
 
 /**
@@ -355,7 +471,7 @@ export function parseQuickAdd(
   // A unit only ever qualifies a quantity, so without one there is nothing to
   // read: "feuille de laurier" names an ingredient, it does not count leaves.
   if (consumedQuantityOrUnit && unit === null) {
-    const found = readUnit(tokens, cursor)
+    const found = readUnitAfterQuantity(tokens, cursor)
     if (found) {
       cursor += found.length
       consumedQuantityOrUnit = true
@@ -368,6 +484,20 @@ export function parseQuickAdd(
 
   if (consumedQuantityOrUnit) {
     cursor = skipArticles(tokens, cursor)
+  }
+
+  if (!consumedQuantityOrUnit) {
+    const trailing = readTrailingQuantity(input, tokens)
+    if (trailing) {
+      const ingredient = resolveIngredient(trailing.name, ingredients)
+      return {
+        quantity: trailing.quantity,
+        unit: trailing.unit ?? ingredient?.defaultUnit ?? Unit.Piece,
+        name: trailing.name,
+        ingredient,
+        isVague: false,
+      }
+    }
   }
 
   const nameStart = tokens[cursor]?.start

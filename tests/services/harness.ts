@@ -1,7 +1,14 @@
 import { fr } from '../../src/ui/i18n/fr'
-import type { Clock, IdGenerator, RandomSource } from '../../src/application/ports'
+import {
+  CatalogFailure,
+  type Clock,
+  type IdGenerator,
+  type RandomSource,
+  type RecipeCatalog,
+} from '../../src/application/ports'
 import { createBackupService } from '../../src/application/services/backup-service'
 import { createCatalogService } from '../../src/application/services/catalog-service'
+import { createDiscoverService } from '../../src/application/services/discover-service'
 import { createImportService } from '../../src/application/services/import-service'
 import { createRecipeService } from '../../src/application/services/recipe-service'
 import { createShoppingListService } from '../../src/application/services/shopping-list-service'
@@ -54,6 +61,8 @@ export interface HarnessOptions {
   readonly fetchHtml?: (
     url: string,
   ) => Promise<{ ok: true; html: string } | { ok: false; reason: string }>
+  /** The « Découvrir » catalogue; unavailable unless a test provides one. */
+  readonly recipeCatalog?: RecipeCatalog
 }
 
 export async function createHarness(options: HarnessOptions = {}) {
@@ -77,6 +86,23 @@ export async function createHarness(options: HarnessOptions = {}) {
       options.fetchHtml ?? (async () => ({ ok: false as const, reason: 'no-proxy-configured' })),
   }
 
+  const recipeBook = createRecipeService({
+    recipes,
+    ingredients,
+    cookLogs,
+    lists,
+    settings,
+    clock,
+    ids,
+    photos,
+    random,
+    queue,
+  })
+
+  const recipeCatalog: RecipeCatalog = options.recipeCatalog ?? {
+    load: async () => ({ ok: false, reason: CatalogFailure.Unavailable }),
+  }
+
   return {
     db,
     clock,
@@ -92,18 +118,7 @@ export async function createHarness(options: HarnessOptions = {}) {
       ids,
       queue,
     }),
-    recipeBook: createRecipeService({
-      recipes,
-      ingredients,
-      cookLogs,
-      lists,
-      settings,
-      clock,
-      ids,
-      photos,
-      random,
-      queue,
-    }),
+    recipeBook,
     catalog: createCatalogService({
       ingredients,
       recipes,
@@ -114,6 +129,11 @@ export async function createHarness(options: HarnessOptions = {}) {
       defaultAisleNames: fr.aisleNames,
     }),
     imports: createImportService({ fetcher, ingredients, settings }),
+    discover: createDiscoverService({
+      catalog: recipeCatalog,
+      recipes,
+      saveRecipe: (input) => recipeBook.save(input),
+    }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),
   }

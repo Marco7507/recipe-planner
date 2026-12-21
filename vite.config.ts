@@ -39,7 +39,10 @@ export default defineConfig({
       workbox: {
         // The app shell is precached; every screen must work in airplane mode
         // on first load after installation (§10).
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // The chef catalogue (§5.11) too: « Découvrir » must work offline.
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}', 'catalog/*.json'],
+        // Workbox skips files over 2 MiB by default; the catalogue is ~1 MB.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         // A new worker takes over as soon as it is installed. Waiting for the

@@ -127,6 +127,82 @@ describe('parseQuickAdd — quantities', () => {
   })
 })
 
+describe('parseQuickAdd — professional and imported notations', () => {
+  it.each([
+    ['2càs huile', 2, Unit.Tablespoon, 'huile'],
+    ['2c.a.s. jus de citron', 2, Unit.Tablespoon, 'jus de citron'],
+    ['2 cuil. à soupe persil', 2, Unit.Tablespoon, 'persil'],
+    ['2 cuil. à café fond de veau', 2, Unit.Teaspoon, 'fond de veau'],
+    ['6pincées sel', 6, Unit.Pinch, 'sel'],
+    ['1,5bottes persil', 1.5, Unit.Bunch, 'persil'],
+    ['1tête ail', 1, Unit.Head, 'ail'],
+    ['½l lait', 0.5, Unit.Litre, 'lait'],
+    ['½botte coriandre', 0.5, Unit.Bunch, 'coriandre'],
+    ['1/2pc chou pointu', 0.5, Unit.Piece, 'chou pointu'],
+    ['200 pcs coques', 200, Unit.Piece, 'coques'],
+    ['1/3 de botte ciboulette', 1 / 3, Unit.Bunch, 'ciboulette'],
+  ])('reads "%s"', (input, quantity, unit, name) => {
+    expect(parseQuickAdd(input)).toMatchObject({ quantity, unit, name })
+  })
+
+  it('reads a range at its upper bound, so the list buys enough', () => {
+    expect(parseQuickAdd('15-20g piment')).toMatchObject({ quantity: 20, unit: Unit.Gram })
+    expect(parseQuickAdd('80 à 100g sucre')).toMatchObject({
+      quantity: 100,
+      unit: Unit.Gram,
+      name: 'sucre',
+    })
+    expect(parseQuickAdd('2 à 3 gousses d’ail')).toMatchObject({
+      quantity: 3,
+      unit: Unit.Clove,
+      name: 'ail',
+    })
+  })
+
+  it('drops the dash some sites put between the quantity and the name', () => {
+    expect(parseQuickAdd('2càs - Chocolat en poudre').name).toBe('Chocolat en poudre')
+  })
+
+  it('reads a quantity written after the name when a unit or a dash marks it', () => {
+    expect(parseQuickAdd('Filet de canard 400g', catalogue)).toMatchObject({
+      quantity: 400,
+      unit: Unit.Gram,
+      name: 'Filet de canard',
+    })
+    expect(parseQuickAdd('Mayonnaise au miel - 1 càs')).toMatchObject({
+      quantity: 1,
+      unit: Unit.Tablespoon,
+      name: 'Mayonnaise au miel',
+    })
+    expect(parseQuickAdd('Pain brioché - 2', catalogue)).toMatchObject({
+      quantity: 2,
+      unit: Unit.Piece,
+      name: 'Pain brioché',
+    })
+    expect(parseQuickAdd('lait 1 l', catalogue)).toMatchObject({
+      quantity: 1,
+      unit: Unit.Litre,
+      ingredient: { id: 'i-milk' },
+    })
+  })
+
+  it('keeps a trailing number that nothing marks as a quantity in the name', () => {
+    expect(parseQuickAdd('pizza 4 fromages')).toMatchObject({
+      quantity: null,
+      name: 'pizza 4 fromages',
+    })
+    expect(parseQuickAdd('yaourt 0%')).toMatchObject({ quantity: null, name: 'yaourt 0%' })
+  })
+
+  it.each([
+    ['PM Sel fin', 'Sel fin'],
+    ['QS - Pinces de langoustine', 'Pinces de langoustine'],
+    ['Quelques gouttes de vinaigre', 'vinaigre'],
+  ])('treats "%s" as unquantified', (input, name) => {
+    expect(parseQuickAdd(input)).toMatchObject({ quantity: null, name, isVague: true })
+  })
+})
+
 describe('parseQuickAdd — permissive input', () => {
   it('returns an empty parse for an empty input', () => {
     expect(parseQuickAdd('')).toMatchObject({ quantity: null, unit: null, name: '' })
