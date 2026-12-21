@@ -442,10 +442,25 @@ export function resolveIngredient(
   )
 }
 
+/**
+ * "un demi citron", "1 demi-botte de persil", "Demi-baguette": a half, said in
+ * words. The count before it is optional; "demi-sel", "demi-écrémé" and
+ * "demi-glace" describe an ingredient and are left alone.
+ */
+const HALF = /^\s*(?:(\d+)\s+|une?\s+)?demie?(?:-|\s+)(?!sel\b|[ée]cr[ée]m[ée]|glace\b)(?=\S)/i
+
 export function parseQuickAdd(
   input: string,
   ingredients: readonly Ingredient[] = [],
 ): QuickAddParse {
+  // Rewritten as a number, so the unit and the name after it are read as
+  // usual: "1 demi-botte persil" is half a bunch, like "½ botte persil".
+  const half = HALF.exec(input)
+  if (half) {
+    const count = half[1] === undefined ? 1 : Number(half[1])
+    return parseQuickAdd(`${count / 2} ${input.slice(half[0].length)}`, ingredients)
+  }
+
   const tokens = tokenize(input)
   let cursor = 0
   let quantity: number | null = null

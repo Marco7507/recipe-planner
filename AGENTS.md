@@ -198,7 +198,9 @@ Mechanisms that span several files:
   max time live in the URL query (`/recipes?q=…&tags=…&max=…`), replaced rather
   than pushed, so Back from a recipe restores them. On a phone nothing scrolls
   sideways: a few quick filters (or the active ones, removable) under the
-  search, everything else grouped in the « Filtres » panel.
+  search, everything else grouped in the « Filtres » panel. The same bar
+  serves « Découvrir » (`?view=discover`): a filter change keeps every other
+  query parameter, so it never flips the screen back to « Mes recettes ».
 - **The « Découvrir » catalogue** (SPEC §5.11) is a read-only JSON file in
   `public/catalog/`, behind the `RecipeCatalog` port, precached for offline
   use. Adding one of its recipes is the only import saved without the edit

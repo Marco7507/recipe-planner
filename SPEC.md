@@ -599,7 +599,10 @@ the parser reads those too:
   only when a unit or a separating dash marks it, so `pizza 4 fromages` and
   `yaourt 0%` keep their number;
 - `PM` (pour mémoire), `QS` (quantité suffisante) and `quelques gouttes de`
-  are vague quantifiers.
+  are vague quantifiers;
+- a half **in words** at the start (`un demi citron`, `1 demi-botte de persil`,
+  `Demi-baguette`, `3 demi-poivrons` → 1.5), while `demi-sel`, `demi-écrémé` and
+  `demi-glace` stay part of the name.
 
 `parse-ingredient-lines.ts` applies the above to a whole multiline block,
 returning one result per non-empty line and stripping leading `-`, `*` or `•`.
@@ -690,6 +693,25 @@ steps). Every screen showing one of its recipes names the source and links to it
   offers « Annuler » (the ordinary delete). A recipe whose source URL is
   already in the book is not added twice, and two overlapping adds of the same
   recipe share one save.
+- **Screens.** Recettes has a `Mes recettes | Découvrir` switch above the
+  search (`?view=discover`, replaced like the filters, so Back leaves the
+  screen). Switching keeps the search, so a dish missing from the book is
+  looked for in the catalogue at once. Découvrir reuses the search field and
+  filters — without the sort, which the catalogue has no history for — and
+  lists the matches under « Recettes de chefs · hors ligne », thirty at a time,
+  with a heart per card (filled when the source URL is already in the book;
+  tapping it then offers « Ouvrir »). The source and licence close the list.
+- **Detail** (`/recipes/discover/:id`, read-only): a name tile (the catalogue
+  has no photos), time, servings, difficulty, category, chef, introduction,
+  source and licence with a link to the original. `Ajouter à mes recettes`
+  (or `Dans mes recettes`, leading to the book's copy), then the servings
+  stepper with `Ajouter à la liste`, which adds the recipe to the book and to
+  the list in one tap. The ingredients are grouped by sub-preparation and shown
+  as §5.7 reads them, scaled from the recipe's servings to the household's
+  default, each with the aisle it will land in. Steps open on request.
+- **Failures** are screens, not errors: the catalogue not loaded (first opening
+  offline) or unreadable shows what happened with `Réessayer`; an id the
+  catalogue no longer has says so.
 
 ---
 
