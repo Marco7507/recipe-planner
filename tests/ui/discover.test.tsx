@@ -230,6 +230,17 @@ describe('a catalogue recipe', () => {
     ).toBeDefined()
   })
 
+  it('names its source at the very end, after the steps', async () => {
+    setup({ url: `/recipes/discover/${TART.id}` })
+
+    const steps = await screen.findByRole('button', { name: 'Voir les 2 étapes' })
+    const source = screen.getByText('Source : METRO France, Licence Ouverte 2.0 ·', {
+      exact: false,
+    })
+
+    expect(steps.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('reveals the steps on request', async () => {
     const { user } = setup({ url: `/recipes/discover/${TART.id}` })
 

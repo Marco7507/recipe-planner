@@ -702,13 +702,15 @@ steps). Every screen showing one of its recipes names the source and links to it
   with a heart per card (filled when the source URL is already in the book;
   tapping it then offers « Ouvrir »). The source and licence close the list.
 - **Detail** (`/recipes/discover/:id`, read-only): a name tile (the catalogue
-  has no photos), time, servings, difficulty, category, chef, introduction,
-  source and licence with a link to the original. `Ajouter à mes recettes`
+  has no photos), time, servings, difficulty, category, chef, introduction.
+  `Ajouter à mes recettes`
   (or `Dans mes recettes`, leading to the book's copy), then the servings
   stepper with `Ajouter à la liste`, which adds the recipe to the book and to
   the list in one tap. The ingredients are grouped by sub-preparation and shown
   as §5.7 reads them, scaled from the recipe's servings to the household's
-  default, each with the aisle it will land in. Steps open on request.
+  default, each with the aisle it will land in. Steps open on request. The
+  source and licence, with a link to the original, close the page: the licence
+  asks for them, the cook does not need them first.
 - **Failures** are screens, not errors: the catalogue not loaded (first opening
   offline) or unreadable shows what happened with `Réessayer`; an id the
   catalogue no longer has says so.

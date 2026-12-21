@@ -183,19 +183,6 @@ function CatalogRecipeView(props: { recipe: CatalogRecipe; source: CatalogSource
 
       {recipe.intro ? <p className="mt-3 leading-relaxed">{recipe.intro}</p> : null}
 
-      <p className="mt-3 text-xs text-ink-faint">
-        {fr.discover.source(source.name, source.licence)} ·{' '}
-        <a
-          href={recipe.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 underline decoration-line-strong underline-offset-2"
-        >
-          {fr.discover.viewSource}
-          <ExternalLink size={12} aria-hidden />
-        </a>
-      </p>
-
       <div className="mt-5">
         {inLibrary ? (
           <LibraryLink sourceUrl={recipe.sourceUrl} />
@@ -291,6 +278,20 @@ function CatalogRecipeView(props: { recipe: CatalogRecipe; source: CatalogSource
           </>
         )}
       </Section>
+
+      {/* Owed to the licence, but not what the page is for: it closes it. */}
+      <p className="border-t border-line pt-4 text-xs text-ink-faint">
+        {fr.discover.source(source.name, source.licence)} ·{' '}
+        <a
+          href={recipe.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 underline decoration-line-strong underline-offset-2"
+        >
+          {fr.discover.viewSource}
+          <ExternalLink size={12} aria-hidden />
+        </a>
+      </p>
 
       <div className="h-6" />
     </Screen>
