@@ -6,7 +6,7 @@ import { AisleErrorReason } from '../../domain/errors'
  * runtime i18n machinery, the UI is French and that is all.
  */
 export const fr = {
-  appName: 'Recipe Planner',
+  appName: 'Popote',
 
   aisleNames: {
     [Aisle.Produce]: 'Fruits & légumes',

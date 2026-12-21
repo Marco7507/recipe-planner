@@ -25,6 +25,9 @@ export class RecipePlannerDatabase extends Dexie {
   declare settings: Table<AppSettings, string>
   declare photos: Table<StoredPhoto, string>
 
+  // The IndexedDB name predates the app's rename to Popote and must never
+  // change: a new name opens an empty database, and every recipe and list on
+  // the phone would look gone.
   constructor(name = 'recipe-planner') {
     super(name)
 

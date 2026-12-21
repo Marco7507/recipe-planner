@@ -32,6 +32,16 @@ async function seedVersionOne(name: string, list: Record<string, unknown>): Prom
   legacy.close()
 }
 
+describe('the database name', () => {
+  it('stays the one installed phones already hold, whatever the app is called', () => {
+    const db = new RecipePlannerDatabase()
+
+    expect(db.name).toBe('recipe-planner')
+
+    db.close()
+  })
+})
+
 describe('upgrading a shopping list from v1 to v2', () => {
   it('merges the ticked keys and their baselines into one array', async () => {
     const name = `migration-${Math.random().toString(36).slice(2)}`

@@ -1,4 +1,4 @@
-# Recipe Planner — Technical Specification
+# Popote — Technical Specification
 
 > The product and technical specification the app was built from. Code
 > comments cite it by section (`§1.1`, `§8.6`…). It has been kept in step with
@@ -1001,7 +1001,8 @@ mentions are not counted as bought.
 - **Qu'est-ce que je peux cuisiner ?** — §5.9, with a
   `Tout ce qui est dans ma liste de courses` shortcut.
 - **Historique des listes**: archived lists with `Refaire cette liste`.
-- **Sauvegarde**: `Exporter en JSON` (full dump, photos base64-encoded) and
+- **Sauvegarde**: `Exporter en JSON` (full dump, photos base64-encoded, saved as
+  `popote-YYYY-MM-DD.json`) and
   `Importer` with a confirmation screen stating what will be overwritten.
   Non-negotiable while local-only: it is the only safety net.
 - **Proxy d'import**: `importProxyUrl` field, empty by default.
@@ -1030,7 +1031,8 @@ aisles and tags are English codes.
 
 ## 10. PWA
 
-`manifest.webmanifest` with `name`, `short_name`, `display: 'standalone'`,
+`manifest.webmanifest` with `name` and `short_name` both `Popote` (the label
+under the home-screen icon), `display: 'standalone'`,
 `theme_color`, `background_color`, `start_url: '/'`, `lang: 'fr'`, 192 px and
 512 px icons plus a `maskable` variant. Workbox precaches the app shell;
 the import proxy is `NetworkOnly`. No business data passes through the service
