@@ -59,6 +59,7 @@ const TAG_GROUPS: readonly (readonly [TagFamily, readonly Tag[]])[] = [
 ]
 
 const SORT_VALUES: readonly string[] = Object.values(Sort)
+const FILTER_PARAMS: readonly string[] = ['q', 'sort', 'tags', 'max']
 const TAG_VALUES: readonly string[] = Object.values(Tag)
 
 export interface RecipeFilters {
@@ -92,7 +93,13 @@ export function useRecipeFilters(): [RecipeFilters, SetRecipeFilters] {
 
   const update: SetRecipeFilters = (patch) => {
     const next = { ...filters, ...patch }
-    const search = new URLSearchParams()
+    // Starts from the current query so what other parts of the screen keep
+    // there — « Mes recettes » or « Découvrir » — survives a filter change.
+    const search = new URLSearchParams(params)
+
+    for (const key of FILTER_PARAMS) {
+      search.delete(key)
+    }
 
     if (next.search !== '') {
       search.set('q', next.search)
@@ -269,8 +276,11 @@ export function RecipeFiltersSheet(props: {
   filters: RecipeFilters
   onChange: SetRecipeFilters
   resultCount: number
+  /** « Découvrir » has no sort: the catalogue has no history to sort by. */
+  withSort?: boolean
 }) {
   const { filters, onChange } = props
+  const withSort = props.withSort ?? true
 
   return (
     <Sheet
@@ -295,17 +305,19 @@ export function RecipeFiltersSheet(props: {
       }
     >
       <div className="space-y-6 pb-2">
-        <Group title={fr.recipes.sort}>
-          {SORTS.map(([value, label]) => (
-            <Chip
-              key={value}
-              selected={filters.sort === value}
-              onClick={() => onChange({ sort: value })}
-            >
-              {label}
-            </Chip>
-          ))}
-        </Group>
+        {withSort ? (
+          <Group title={fr.recipes.sort}>
+            {SORTS.map(([value, label]) => (
+              <Chip
+                key={value}
+                selected={filters.sort === value}
+                onClick={() => onChange({ sort: value })}
+              >
+                {label}
+              </Chip>
+            ))}
+          </Group>
+        ) : null}
 
         <Group title={fr.recipes.prepTime}>
           {MAX_DURATIONS.map((minutes) => (

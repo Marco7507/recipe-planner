@@ -145,6 +145,30 @@ describe('parseQuickAdd — professional and imported notations', () => {
     expect(parseQuickAdd(input)).toMatchObject({ quantity, unit, name })
   })
 
+  it.each([
+    ['1 demi Yaourt nature', 0.5, Unit.Piece, 'Yaourt nature'],
+    ['1 demi-botte Persil plat', 0.5, Unit.Bunch, 'Persil plat'],
+    ['une demi botte de persil', 0.5, Unit.Bunch, 'persil'],
+    ['un demi citron', 0.5, Unit.Piece, 'citron'],
+    ['Demi-baguette pré-cuite', 0.5, Unit.Piece, 'baguette pré-cuite'],
+    ['3 demi-poivrons', 1.5, Unit.Piece, 'poivrons'],
+  ])('reads a half said in words: "%s"', (input, quantity, unit, name) => {
+    expect(parseQuickAdd(input)).toMatchObject({ quantity, unit, name })
+  })
+
+  it('leaves "demi" alone when it describes the ingredient', () => {
+    expect(parseQuickAdd('demi-sel')).toMatchObject({ quantity: null, name: 'demi-sel' })
+    expect(parseQuickAdd('125 g beurre demi-sel')).toMatchObject({
+      quantity: 125,
+      name: 'beurre demi-sel',
+    })
+    expect(parseQuickAdd('lait demi-écrémé')).toMatchObject({ name: 'lait demi-écrémé' })
+    expect(parseQuickAdd('30cl - Bouillon demi-glace')).toMatchObject({
+      quantity: 30,
+      name: 'Bouillon demi-glace',
+    })
+  })
+
   it('reads a range at its upper bound, so the list buys enough', () => {
     expect(parseQuickAdd('15-20g piment')).toMatchObject({ quantity: 20, unit: Unit.Gram })
     expect(parseQuickAdd('80 à 100g sucre')).toMatchObject({

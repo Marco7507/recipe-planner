@@ -47,7 +47,11 @@ terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
   whose quantities scale live with the servings stepper, and a full-screen cook
   mode that keeps the screen awake and offers a timer when a step mentions one.
   **Dernières courses** links back to the recipes from the last completed
-  shopping list with dishes, with the selected servings.
+  shopping list with dishes, with the selected servings. **Découvrir**, beside
+  your own recipes, searches 411 chef recipes shipped with the app (METRO, open
+  licence) with the same filters, offline too: a heart adds one to your book
+  (with « Annuler »), and its page shows the ingredients scaled to your
+  servings with the aisle each will go to, ready to put on the list.
 - **Stats** — most-selected dishes, never-cooked ones, what you have not cooked
   in a while, diet split, monthly diversity, most-bought ingredients.
   Recipes can be imported one at a time from a page, or several at once from
