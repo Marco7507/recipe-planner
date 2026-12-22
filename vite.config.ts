@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
-        name: 'Recipe Planner',
-        short_name: 'Recettes',
+        name: 'Popote',
+        short_name: 'Popote',
         description: 'Carnet de recettes et liste de courses, hors ligne.',
         lang: 'fr',
         start_url: '/',

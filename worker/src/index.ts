@@ -122,7 +122,7 @@ async function fetchFollowing(start: URL, signal: AbortSignal): Promise<Response
       signal,
       headers: {
         accept: 'text/html,application/xhtml+xml',
-        'user-agent': 'RecipePlannerImportProxy/1.0',
+        'user-agent': 'PopoteImportProxy/1.0',
       },
     })
 

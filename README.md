@@ -1,4 +1,4 @@
-# Recipe Planner
+# Popote
 
 An installable, offline-first PWA to keep a recipe book, build a shopping list
 from recipes and from free text, draw a random selection of dishes, and see what

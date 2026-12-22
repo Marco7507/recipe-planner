@@ -160,7 +160,7 @@ export function createBackupService(deps: BackupServiceDeps) {
     }
 
     if (!looksLikeBackup(parsed)) {
-      throw new Error('Backup file does not look like a Recipe Planner export')
+      throw new Error('Backup file does not look like a Popote export')
     }
 
     if (parsed.formatVersion > BACKUP_FORMAT_VERSION) {

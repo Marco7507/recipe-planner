@@ -7,7 +7,7 @@ it up to date in the same change as the code it describes.
 
 ## The project
 
-**Recipe Planner** — an installable, offline-first PWA: a recipe book, a
+**Popote** — an installable, offline-first PWA: a recipe book, a
 shopping list built from recipes and free text, a random menu generator, and
 statistics on what you actually cook. Single user, no account, no server:
 everything lives in IndexedDB on the device.

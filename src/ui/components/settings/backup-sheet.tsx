@@ -22,7 +22,7 @@ export function BackupSheet(props: SettingsSheetProps) {
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `recipe-planner-${new Date().toISOString().slice(0, 10)}.json`
+      anchor.download = `popote-${new Date().toISOString().slice(0, 10)}.json`
       anchor.click()
 
       // Revoking at once cancels the download in Safari, and so on an iPhone.
