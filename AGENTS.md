@@ -29,7 +29,6 @@ npm run test:e2e            # Playwright, Pixel 7 viewport; builds and serves on
                             # first time on a machine: npx playwright install chromium
 npm run format              # Prettier: no semicolons, single quotes, width 100, trailing commas
 node scripts/render-icons.mjs   # regenerate the app icons and favicon from their drawing
-node scripts/build-recipe-catalog.mjs <metro.json>  # rebuild public/catalog/ from the data.gouv.fr download (SPEC §5.11)
 ```
 
 One file or one test:
@@ -198,14 +197,10 @@ Mechanisms that span several files:
   max time live in the URL query (`/recipes?q=…&tags=…&max=…`), replaced rather
   than pushed, so Back from a recipe restores them. On a phone nothing scrolls
   sideways: a few quick filters (or the active ones, removable) under the
-  search, everything else grouped in the « Filtres » panel. The same bar
-  serves « Découvrir » (`?view=discover`): a filter change keeps every other
-  query parameter, so it never flips the screen back to « Mes recettes ».
-- **The « Découvrir » catalogue** (SPEC §5.11) is a read-only JSON file in
-  `public/catalog/`, behind the `RecipeCatalog` port, precached for offline
-  use. Adding one of its recipes is the only import saved without the edit
-  form; it goes through `recipeBook.save`, so §5.7 parsing applies as usual.
-  Every failure of an external source is a returned value, never a throw.
+  search, everything else grouped in the « Filtres » panel.
+- **External services sit behind a port** (the owner's rule): swapping one
+  never touches the app's code, every failure is a returned value, never a
+  throw, and the app keeps working offline with only that feature degraded.
 - **Imports never write without review.** One page (URL through the optional
   proxy in `worker/`, or pasted HTML; JSON-LD only) pre-fills the edit form.
   Several recipes from plain text (`domain/services/parse-recipe-text.ts`:

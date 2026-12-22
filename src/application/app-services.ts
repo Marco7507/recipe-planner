@@ -1,7 +1,6 @@
 import type { Clock, PhotoStore } from './ports'
 import type { BackupService } from './services/backup-service'
 import type { CatalogService } from './services/catalog-service'
-import type { DiscoverService } from './services/discover-service'
 import type { ImportService } from './services/import-service'
 import type { RecipeService } from './services/recipe-service'
 import type { ShoppingListService } from './services/shopping-list-service'
@@ -18,7 +17,6 @@ export interface AppServices {
   readonly recipeBook: RecipeService
   readonly catalog: CatalogService
   readonly imports: ImportService
-  readonly discover: DiscoverService
   readonly statistics: StatisticsService
   readonly backup: BackupService
   readonly photos: PhotoStore

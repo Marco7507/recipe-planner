@@ -7,7 +7,6 @@ import {
 } from 'react-router'
 import { TabBar } from './components/tab-bar'
 import { CookModePage } from './routes/cook-mode-page'
-import { DiscoverRecipePage } from './routes/discover-recipe-page'
 import { ListPage } from './routes/list-page'
 import { RecipeDetailPage } from './routes/recipe-detail-page'
 import { RecipeEditPage } from './routes/recipe-edit-page'
@@ -43,7 +42,6 @@ const router = createBrowserRouter([
       { path: '/', element: <ListPage /> },
       { path: '/recipes', element: <RecipesPage /> },
       { path: '/recipes/new', element: <RecipeEditPage /> },
-      { path: '/recipes/discover/:id', element: <DiscoverRecipePage /> },
       { path: '/recipes/:id', element: <RecipeDetailPage /> },
       { path: '/recipes/:id/edit', element: <RecipeEditPage /> },
       { path: '/recipes/:id/cook', element: <CookModePage /> },
