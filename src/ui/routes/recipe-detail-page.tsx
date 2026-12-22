@@ -7,7 +7,7 @@ import { Button, IconButton } from '../components/button'
 import { Tagline } from '../components/chip'
 import { EmptyState, Screen, Section } from '../components/layout'
 import { RecipeThumb } from '../components/recipe-thumb'
-import { Sheet } from '../components/sheet'
+import { closeSheetBeforeLeaving, Sheet } from '../components/sheet'
 import { Stepper } from '../components/stepper'
 import { useToast } from '../components/toast'
 import { formatDuration } from '../format/date'
@@ -15,6 +15,7 @@ import { formatNumber, formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /** Recipe detail (SPEC.md §8.3). */
 
@@ -95,6 +96,9 @@ export function RecipeDetailPage() {
     setBusy(true)
 
     try {
+      // Deleting empties this page, which would close the sheet at the same
+      // moment as the navigation below — and leave you on the deleted recipe.
+      await closeSheetBeforeLeaving(() => setConfirmDelete(false))
       await recipeBook.delete(found.id)
       toast({ message: fr.recipes.deleted(found.name) })
       // Replaced, so going back does not land on the page of a deleted recipe.
@@ -111,7 +115,7 @@ export function RecipeDetailPage() {
       title={found.name}
       back
       actions={
-        <Link to={`/recipes/${found.id}/edit`}>
+        <Link to={`/recipes/${found.id}/edit`} data-testid={TestId.RecipeEdit}>
           <IconButton label={fr.common.edit} tabIndex={-1}>
             <Pencil size={18} />
           </IconButton>
@@ -120,7 +124,7 @@ export function RecipeDetailPage() {
     >
       <RecipeThumb recipe={found} className="mt-3 h-44 w-full" />
 
-      <p className="mt-3 text-sm text-ink-muted">
+      <p className="mt-3 text-sm text-ink-muted" data-testid={TestId.RecipeSummary}>
         {[`${found.servings} ${fr.common.servings}`, formatDuration(found.durationMinutes)]
           .filter(Boolean)
           .join(' · ')}
@@ -130,7 +134,7 @@ export function RecipeDetailPage() {
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {found.tags.map((tag) => (
             <li key={tag}>
-              <Tagline>{formatTag(tag)}</Tagline>
+              <Tagline testId={TestId.RecipeTag}>{formatTag(tag)}</Tagline>
             </li>
           ))}
         </ul>
@@ -146,6 +150,7 @@ export function RecipeDetailPage() {
           icon={<Plus size={18} />}
           disabled={busy}
           onClick={() => void addToList()}
+          data-testid={TestId.RecipeAddToList}
         >
           {fr.recipes.addToList}
         </Button>
@@ -162,6 +167,7 @@ export function RecipeDetailPage() {
               return (
                 <li
                   key={`${line.ingredientId}-${index}`}
+                  data-testid={TestId.RecipeIngredient}
                   className="flex justify-between gap-3 py-2.5"
                 >
                   <span className={line.isOptional ? 'text-ink-muted' : ''}>
@@ -190,7 +196,7 @@ export function RecipeDetailPage() {
         ) : (
           <ol className="space-y-3">
             {found.steps.map((step, index) => (
-              <li key={index} className="flex gap-3">
+              <li key={index} data-testid={TestId.RecipeStep} className="flex gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-ink">
                   {index + 1}
                 </span>
@@ -203,7 +209,7 @@ export function RecipeDetailPage() {
 
       <div className="mt-6 mb-8 space-y-2">
         {found.steps.length > 0 ? (
-          <Link to={`/recipes/${found.id}/cook`} className="block">
+          <Link to={`/recipes/${found.id}/cook`} data-testid={TestId.RecipeCook} className="block">
             <Button variant="soft" size="lg" fullWidth icon={<ChefHat size={18} />} tabIndex={-1}>
               {fr.recipes.cookMode}
             </Button>
@@ -216,6 +222,7 @@ export function RecipeDetailPage() {
           fullWidth
           icon={<UtensilsCrossed size={18} />}
           onClick={() => setRating(true)}
+          data-testid={TestId.RecipeLogCooking}
         >
           {fr.recipes.logCooking}
         </Button>
@@ -227,6 +234,7 @@ export function RecipeDetailPage() {
           icon={<Trash2 size={17} />}
           className="text-danger hover:bg-danger-soft"
           onClick={() => setConfirmDelete(true)}
+          data-testid={TestId.RecipeDelete}
         >
           {fr.common.delete}
         </Button>
@@ -241,6 +249,7 @@ export function RecipeDetailPage() {
               size="lg"
               disabled={busy}
               onClick={() => logCooking(value)}
+              data-testid={TestId.RecipeRating}
             >
               {fr.recipes.ratings[value]}
             </Button>
@@ -271,6 +280,7 @@ export function RecipeDetailPage() {
             className="bg-danger"
             disabled={busy}
             onClick={() => void remove()}
+            data-testid={TestId.RecipeDeleteConfirm}
           >
             {fr.common.delete}
           </Button>

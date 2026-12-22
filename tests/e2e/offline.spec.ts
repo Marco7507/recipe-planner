@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { TestId } from '../../src/ui/test-ids'
+import { recipeCard } from './support'
 
 /**
  * SPEC.md §10: the app must be fully functional in airplane mode, including on
@@ -10,7 +12,7 @@ test('works with the network cut off, and keeps what was typed offline', async (
   context,
 }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Liste de courses' })).toBeVisible()
+  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
 
   // Wait for the service worker to take control of the page.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
@@ -20,19 +22,23 @@ test('works with the network cut off, and keeps what was typed offline', async (
   await context.setOffline(true)
   await page.reload()
 
-  await expect(page.getByRole('heading', { name: 'Liste de courses' })).toBeVisible()
+  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
 
-  const quickAdd = page.getByLabel('Ajouter un article…')
+  const quickAdd = page.getByTestId(TestId.QuickAddInput)
   await quickAdd.fill('2 kg pommes de terre')
   await quickAdd.press('Enter')
-  await expect(page.getByText('pommes de terre', { exact: true })).toBeVisible()
+  await expect(
+    page.getByTestId(TestId.ShoppingLine).filter({ hasText: 'pommes de terre' }),
+  ).toBeVisible()
 
-  await page.getByRole('link', { name: 'Recettes' }).click()
-  await expect(page.getByRole('link', { name: /Gratin dauphinois/ })).toBeVisible()
+  await page.getByTestId(TestId.TabRecipes).click()
+  await expect(recipeCard(page, 'Gratin dauphinois')).toBeVisible()
 
   // And it survives a reload while still offline: the data is in IndexedDB.
   await page.goto('/')
-  await expect(page.getByText('pommes de terre', { exact: true })).toBeVisible()
+  await expect(
+    page.getByTestId(TestId.ShoppingLine).filter({ hasText: 'pommes de terre' }),
+  ).toBeVisible()
 
   await context.setOffline(false)
 })

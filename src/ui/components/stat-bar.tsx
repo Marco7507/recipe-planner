@@ -38,9 +38,15 @@ export function StatBar(props: {
   )
 }
 
-export function StatCard(props: { title: string; hint?: string; children: ReactNode }) {
+export function StatCard(props: {
+  title: string
+  hint?: string
+  testId?: string
+  children: ReactNode
+}) {
   return (
     <motion.section
+      data-testid={props.testId}
       initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}

@@ -10,6 +10,7 @@ import { fr } from '../i18n/fr'
 import { Button } from './button'
 import { Sheet } from './sheet'
 import { useToast } from './toast'
+import { TestId } from '../test-ids'
 
 /**
  * Importing several recipes at once from plain text — pasted, or read from a
@@ -132,6 +133,7 @@ export function BulkImportSheet(props: {
             size="lg"
             fullWidth
             onClick={analyse}
+            data-testid={TestId.BulkImportAnalyse}
             disabled={text.trim() === ''}
           >
             {fr.bulkImport.analyse}
@@ -153,6 +155,7 @@ export function BulkImportSheet(props: {
               fullWidth
               icon={<Download size={17} />}
               onClick={() => void save()}
+              data-testid={TestId.BulkImportSave}
               disabled={busy || selected.size === 0}
             >
               {fr.bulkImport.save(selected.size)}
@@ -183,6 +186,7 @@ export function BulkImportSheet(props: {
 
             <textarea
               value={text}
+              data-testid={TestId.BulkImportText}
               onChange={(event) => setText(event.target.value)}
               placeholder={fr.bulkImport.placeholder}
               aria-label={fr.bulkImport.title}
@@ -222,10 +226,11 @@ export function BulkImportSheet(props: {
 
             <ul className="mt-3 space-y-2">
               {candidates.map(({ recipe, isDuplicate }, index) => (
-                <li key={`${recipe.name}-${index}`}>
+                <li key={`${recipe.name}-${index}`} data-testid={TestId.BulkImportCandidate}>
                   <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface-raised p-3 has-checked:border-accent">
                     <input
                       type="checkbox"
+                      data-testid={TestId.BulkImportCandidateToggle}
                       checked={selected.has(index)}
                       onChange={() => toggle(index)}
                       className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]"

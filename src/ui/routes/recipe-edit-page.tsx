@@ -20,6 +20,7 @@ import { formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /**
  * New and edit are the same screen (SPEC.md §8.3). The only required field is
@@ -205,6 +206,7 @@ export function RecipeEditPage() {
           icon={<Check size={17} />}
           disabled={!loaded || name.trim() === '' || saving}
           onClick={() => void save()}
+          data-testid={TestId.RecipeFormSave}
         >
           {fr.common.save}
         </Button>
@@ -215,6 +217,7 @@ export function RecipeEditPage() {
           <span className="text-sm font-medium">{fr.edit.name}</span>
           <input
             value={name}
+            data-testid={TestId.RecipeFormName}
             onChange={(event) => setName(event.target.value)}
             placeholder={fr.edit.namePlaceholder}
             className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
@@ -251,6 +254,7 @@ export function RecipeEditPage() {
             <>
               <textarea
                 value={ingredientText}
+                data-testid={TestId.RecipeFormIngredients}
                 onChange={(event) => setIngredientText(event.target.value)}
                 placeholder={fr.edit.ingredientsPlaceholder}
                 aria-label={fr.edit.ingredients}
@@ -284,6 +288,7 @@ export function RecipeEditPage() {
           <span className="text-sm font-medium">{fr.edit.steps}</span>
           <textarea
             value={stepText}
+            data-testid={TestId.RecipeFormSteps}
             onChange={(event) => setStepText(event.target.value)}
             placeholder={fr.edit.stepsPlaceholder}
             rows={6}
@@ -296,6 +301,7 @@ export function RecipeEditPage() {
           className="flex min-h-11 w-full items-center gap-1.5 text-left text-sm font-medium text-accent"
           onClick={() => setShowMore(!showMore)}
           aria-expanded={showMore}
+          data-testid={TestId.RecipeFormMore}
         >
           <ChevronDown
             size={16}
@@ -312,6 +318,7 @@ export function RecipeEditPage() {
                 type="number"
                 inputMode="numeric"
                 value={duration}
+                data-testid={TestId.RecipeFormDuration}
                 onChange={(event) => setDuration(event.target.value)}
                 className="mt-1.5 min-h-12 w-full rounded-xl border border-line bg-surface-raised px-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
               />
@@ -324,6 +331,7 @@ export function RecipeEditPage() {
                   <Chip
                     key={tag}
                     selected={tags.includes(tag)}
+                    testId={TestId.RecipeFormTag}
                     onClick={() =>
                       setTags((current) =>
                         current.includes(tag)

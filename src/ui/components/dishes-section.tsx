@@ -6,6 +6,7 @@ import { useShoppingListService } from '../container-context'
 import { Button, ButtonLink, IconButton } from './button'
 import { Stepper } from './stepper'
 import { fr } from '../i18n/fr'
+import { TestId } from '../test-ids'
 
 /** The collapsible "Plats" section, with the two actions that fill the list. */
 export function DishesSection(props: {
@@ -23,6 +24,7 @@ export function DishesSection(props: {
         type="button"
         className="flex min-h-11 w-full items-center justify-between rounded-xl text-left"
         onClick={props.onToggle}
+        data-testid={TestId.DishesToggle}
         aria-expanded={props.open}
       >
         <span className="font-display text-lg font-semibold">
@@ -57,6 +59,7 @@ export function DishesSection(props: {
                 {entries.map(({ entry, recipe }) => (
                   <motion.div
                     key={entry.recipeId}
+                    data-testid={TestId.DishRow}
                     layout
                     initial={{ opacity: 0, y: -6 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -98,12 +101,14 @@ export function DishesSection(props: {
                   fullWidth
                   icon={<Sparkles size={17} />}
                   onClick={props.onGenerate}
+                  data-testid={TestId.GenerateDishes}
                 >
                   {fr.list.generate}
                 </Button>
 
                 <ButtonLink
                   to="/recipes"
+                  data-testid={TestId.AddRecipeLink}
                   variant="secondary"
                   size="lg"
                   fullWidth

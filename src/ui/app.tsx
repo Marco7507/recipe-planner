@@ -1,10 +1,6 @@
-import {
-  createBrowserRouter,
-  Outlet,
-  RouterProvider,
-  ScrollRestoration,
-  useMatch,
-} from 'react-router'
+import { createBrowserRouter, Outlet, ScrollRestoration, useMatch } from 'react-router'
+// From `/dom`: the other one ignores `flushSync`, which the recipe search needs.
+import { RouterProvider } from 'react-router/dom'
 import { TabBar } from './components/tab-bar'
 import { CookModePage } from './routes/cook-mode-page'
 import { ListPage } from './routes/list-page'

@@ -5,6 +5,7 @@ import { formatNumericDate } from '../format/date'
 import { formatNumber } from '../format/quantity'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { fr } from '../i18n/fr'
+import { TestId } from '../test-ids'
 
 export function RecentShoppingSection() {
   const shoppingList = useShoppingListService()
@@ -18,9 +19,16 @@ export function RecentShoppingSection() {
   }
 
   return (
-    <section aria-labelledby="recent-shopping-heading" className="mt-4">
+    <section
+      data-testid={TestId.RecentShopping}
+      aria-labelledby="recent-shopping-heading"
+      className="mt-4"
+    >
       <details className="group rounded-2xl border border-line bg-surface-raised shadow-sm">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <summary
+          data-testid={TestId.RecentShoppingToggle}
+          className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
+        >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-ink">
             <ShoppingBasket size={17} aria-hidden="true" />
           </span>
@@ -52,6 +60,7 @@ export function RecentShoppingSection() {
               ) : (
                 <Link
                   to={`/recipes/${recipeId}`}
+                  data-testid={TestId.RecentShoppingRecipe}
                   className="flex min-h-11 items-center gap-2 rounded-md py-2 hover:text-accent"
                 >
                   <span className="min-w-0 flex-1 wrap-break-word text-sm font-semibold">

@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { fr } from '../i18n/fr'
 import { IconButton } from './button'
+import { TestId } from '../test-ids'
 
 /**
  * A bottom sheet: the phone-shaped way to open a secondary screen without
@@ -18,6 +19,27 @@ import { IconButton } from './button'
 const openSheets: symbol[] = []
 
 const isInnermost = (id: symbol) => openSheets.at(-1) === id
+
+/**
+ * Closes the open sheet and waits until the history entry it pushed is gone.
+ *
+ * For a command that leaves the page the sheet belongs to. The browser goes
+ * back in its own time: navigating before it has done so lets that late "back"
+ * undo the navigation.
+ */
+export async function closeSheetBeforeLeaving(close: () => void): Promise<void> {
+  if (!window.history.state?.sheet) {
+    close()
+    return
+  }
+
+  const entryRemoved = new Promise<void>((resolve) => {
+    window.addEventListener('popstate', () => resolve(), { once: true })
+  })
+
+  close()
+  await entryRemoved
+}
 
 export function Sheet(props: {
   open: boolean
@@ -119,7 +141,11 @@ export function Sheet(props: {
           >
             <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
               <h2 className="text-lg font-semibold">{props.title}</h2>
-              <IconButton label={fr.common.close} onClick={() => onCloseRef.current()}>
+              <IconButton
+                data-testid={TestId.SheetClose}
+                label={fr.common.close}
+                onClick={() => onCloseRef.current()}
+              >
                 <X size={20} strokeWidth={2.2} />
               </IconButton>
             </div>

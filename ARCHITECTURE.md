@@ -182,7 +182,7 @@ There are component tests for the pieces that carry logic and end-to-end flows
 for the journeys. There is nothing in between — no test renders a full screen
 against real services. The seam is deliberate (component tests stub services,
 e2e uses the real app), but a bug that lives exactly in the wiring between a
-screen and a service is caught only by the five e2e flows.
+screen and a service is caught only by the e2e flows.
 
 ### 4.6 `parse-quick-add` and `infer-aisle` are big tables
 

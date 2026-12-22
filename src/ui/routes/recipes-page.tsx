@@ -21,6 +21,7 @@ import { useToast } from '../components/toast'
 import { formatDuration, formatRelativeDate } from '../format/date'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /** Recettes (SPEC.md §8.3). */
 
@@ -153,6 +154,7 @@ export function RecipesPage() {
           {visible.map((card) => (
             <motion.li
               key={card.recipe.id}
+              data-testid={TestId.RecipeCard}
               layout
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -162,6 +164,7 @@ export function RecipesPage() {
             >
               <Link
                 to={`/recipes/${card.recipe.id}`}
+                data-testid={TestId.RecipeCardLink}
                 className="flex min-w-0 flex-1 items-center gap-3"
               >
                 <RecipeThumb recipe={card.recipe} size={56} />
@@ -186,6 +189,7 @@ export function RecipesPage() {
               <IconButton
                 label={`${fr.recipes.addToList} — ${card.recipe.name}`}
                 variant="soft"
+                data-testid={TestId.RecipeCardAdd}
                 onClick={() => void addToList(card.recipe.id, card.recipe.name)}
               >
                 <Plus size={19} strokeWidth={2.5} />
@@ -210,6 +214,7 @@ export function RecipesPage() {
             >
               <Link
                 to="/recipes/new"
+                data-testid={TestId.RecipeMenuNew}
                 className="flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-surface-sunken"
                 onClick={() => setMenuOpen(false)}
               >
@@ -246,6 +251,7 @@ export function RecipesPage() {
               <button
                 type="button"
                 className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
+                data-testid={TestId.RecipeMenuImportMany}
                 onClick={() => {
                   setMenuOpen(false)
                   setImportingMany(true)
@@ -268,6 +274,7 @@ export function RecipesPage() {
           type="button"
           aria-label={menuOpen ? fr.common.close : fr.recipes.new}
           aria-expanded={menuOpen}
+          data-testid={TestId.RecipeMenuToggle}
           whileTap={{ scale: 0.92 }}
           className="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-float"
           onClick={() => setMenuOpen(!menuOpen)}

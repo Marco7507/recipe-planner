@@ -9,6 +9,7 @@ import { matchKey } from '../../domain/text'
 import { formatAisle } from '../format/aisle-label'
 import { formatQuantity } from '../format/quantity'
 import { fr } from '../i18n/fr'
+import { TestId } from '../test-ids'
 
 /**
  * The sticky quick-add field of SPEC.md §8.1, with a live parse preview and
@@ -129,6 +130,7 @@ export function QuickAddField(props: {
 
         <input
           ref={inputRef}
+          data-testid={TestId.QuickAddInput}
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value)
@@ -163,6 +165,7 @@ export function QuickAddField(props: {
         {parsed ? (
           <motion.div
             key="preview"
+            data-testid={TestId.QuickAddPreview}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}

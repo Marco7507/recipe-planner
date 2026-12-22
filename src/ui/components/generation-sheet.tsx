@@ -13,6 +13,7 @@ import { fr } from '../i18n/fr'
 import { RecipeThumb } from './recipe-thumb'
 import { Sheet } from './sheet'
 import { Stepper } from './stepper'
+import { TestId } from '../test-ids'
 
 /** The generation sheet of SPEC.md §8.2. */
 
@@ -179,6 +180,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
             fullWidth
             icon={<RefreshCw size={17} />}
             onClick={() => void draw(lockedSlots)}
+            data-testid={TestId.GenerationRerollAll}
             disabled={busy}
           >
             {fr.generate.rerollAll}
@@ -189,6 +191,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
             size="lg"
             fullWidth
             onClick={() => void commit()}
+            data-testid={TestId.GenerationCommit}
             disabled={busy || slots.length === 0}
           >
             {fr.generate.commit(slots.length)}
@@ -202,6 +205,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
             {slots.map((slot, index) => (
               <motion.li
                 key={slot.recipe.id}
+                data-testid={TestId.GeneratedDish}
                 layout
                 initial={{ opacity: 0, scale: 0.96, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -228,6 +232,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
                 <IconButton
                   label={slot.locked ? fr.generate.unlock : fr.generate.lock}
                   aria-pressed={slot.locked}
+                  data-testid={TestId.GeneratedDishLock}
                   onClick={() => toggleLock(index)}
                   className={slot.locked ? 'text-accent' : 'text-ink-faint'}
                 >

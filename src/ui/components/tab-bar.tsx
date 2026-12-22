@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { BarChart3, BookOpen, Settings, ShoppingBasket } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { fr } from '../i18n/fr'
+import { TestId } from '../test-ids'
 
 /**
  * The four tabs of SPEC.md §8, sitting above the home indicator thanks to
@@ -11,10 +12,10 @@ import { fr } from '../i18n/fr'
  */
 
 const TABS = [
-  { to: '/', label: fr.tabs.list, Icon: ShoppingBasket },
-  { to: '/recipes', label: fr.tabs.recipes, Icon: BookOpen },
-  { to: '/stats', label: fr.tabs.stats, Icon: BarChart3 },
-  { to: '/settings', label: fr.tabs.settings, Icon: Settings },
+  { to: '/', label: fr.tabs.list, testId: TestId.TabList, Icon: ShoppingBasket },
+  { to: '/recipes', label: fr.tabs.recipes, testId: TestId.TabRecipes, Icon: BookOpen },
+  { to: '/stats', label: fr.tabs.stats, testId: TestId.TabStats, Icon: BarChart3 },
+  { to: '/settings', label: fr.tabs.settings, testId: TestId.TabSettings, Icon: Settings },
 ] as const
 
 export function TabBar() {
@@ -27,9 +28,9 @@ export function TabBar() {
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <ul className="mx-auto flex max-w-xl px-2">
-        {TABS.map(({ to, label, Icon }) => (
+        {TABS.map(({ to, label, testId, Icon }) => (
           <li key={to} className="flex-1">
-            <NavLink to={to} end={to === '/'} className="block">
+            <NavLink to={to} end={to === '/'} className="block" data-testid={testId}>
               {({ isActive }) => (
                 <span className="relative flex min-h-15 flex-col items-center justify-center gap-1 py-2">
                   {isActive ? (

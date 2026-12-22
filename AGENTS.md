@@ -159,6 +159,8 @@ Mechanisms that span several files:
 - **Bottom sheets** (`ui/components/sheet.tsx`) push a history entry so the
   Android back gesture closes the top one, and keep a stack so only the
   innermost answers Escape and the page scroll unlocks when the last closes.
+  A command that leaves the page from inside a sheet closes it first with
+  `closeSheetBeforeLeaving`, or the late history "back" undoes the navigation.
 - **Failures are never silent.** A rejected command anywhere shows an error
   toast (`ToastProvider` listens for `unhandledrejection`); screens that can
   explain a failure catch it themselves.
@@ -195,7 +197,8 @@ Mechanisms that span several files:
   (unknown is not quick).
 - Recipe filters (`ui/components/recipe-filters.tsx`): search, sort, tags and
   max time live in the URL query (`/recipes?q=…&tags=…&max=…`), replaced rather
-  than pushed, so Back from a recipe restores them. On a phone nothing scrolls
+  than pushed, so Back from a recipe restores them, and with `flushSync`, so fast
+  typing on a slow phone never starts from stale filters. On a phone nothing scrolls
   sideways: a few quick filters (or the active ones, removable) under the
   search, everything else grouped in the « Filtres » panel.
 - **External services sit behind a port** (the owner's rule): swapping one
@@ -233,6 +236,14 @@ on fake-indexeddb, fresh database per test via `tests/support/database.ts`),
 here because `src/application/` may not import infrastructure), `ui/` (component
 tests; `renderInApp` in `tests/support/ui.tsx` stubs services), `fixtures/`
 (recipe HTML pages), `worker/`, `e2e/`.
+
+**End-to-end tests cover the main journeys only** (listed in SPEC §11.5); put
+variants and edge cases in the faster suites. They find elements with
+`getByTestId(TestId.X)`: the ids live in the `TestId` enum of
+`src/ui/test-ids.ts`, imported by both the components and the specs. Repeated
+elements share one id and are narrowed down by their text. `Chip`, `Tagline` and
+`StatCard` take a `testId` prop; the other primitives pass `data-testid` through.
+Component tests keep using roles and labels, which is what checks accessibility.
 
 ## Deployment and data
 

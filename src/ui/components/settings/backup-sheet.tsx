@@ -7,6 +7,7 @@ import { fr } from '../../i18n/fr'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
+import { TestId } from '../../test-ids'
 
 /** Export and restore — the only safety net while the app is local-only (§8.6). */
 export function BackupSheet(props: SettingsSheetProps) {
@@ -73,6 +74,7 @@ export function BackupSheet(props: SettingsSheetProps) {
         fullWidth
         icon={<Download size={17} />}
         onClick={() => void download()}
+        data-testid={TestId.BackupExport}
       >
         {fr.settings.backupExport}
       </Button>
@@ -82,6 +84,7 @@ export function BackupSheet(props: SettingsSheetProps) {
         {fr.settings.backupImport}
         <input
           type="file"
+          data-testid={TestId.BackupImport}
           accept="application/json,.json"
           className="sr-only"
           onChange={(event) => {
@@ -112,6 +115,7 @@ export function BackupSheet(props: SettingsSheetProps) {
             className="bg-danger"
             disabled={restoring}
             onClick={() => void restore()}
+            data-testid={TestId.BackupImportConfirm}
           >
             {fr.common.confirm}
           </Button>
