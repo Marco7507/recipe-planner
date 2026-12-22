@@ -2,7 +2,8 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import type { AppServices } from '../../src/application/app-services'
 import type { Subscribable } from '../../src/application/ports'
 import type { RecentShoppingRecipes } from '../../src/application/services/shopping-list-service'
@@ -156,6 +157,56 @@ describe('RecipesPage', () => {
 
     await waitFor(() => expect(shown()).toHaveLength(3))
     expect(screen.queryByRole('button', { name: /Retirer le filtre/ })).toBeNull()
+  })
+})
+
+describe('input faster than the phone can render', () => {
+  // Real events, without the wait for React that the testing helpers add: that
+  // wait is exactly what a slow phone does not give.
+  const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  const actEnvironment = environment.IS_REACT_ACT_ENVIRONMENT
+
+  afterEach(() => {
+    environment.IS_REACT_ACT_ENVIRONMENT = actEnvironment ?? true
+  })
+
+  /** Lets the navigation finish, but not a render put off until later. */
+  const navigationDone = async () => {
+    for (let turn = 0; turn < 20; turn += 1) {
+      await Promise.resolve()
+    }
+  }
+
+  const typeKey = async (input: HTMLInputElement, key: string) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setValue?.call(input, input.value + key)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await navigationDone()
+  }
+
+  it('keeps every letter typed in the search', async () => {
+    setup()
+    const input = screen.getByRole<HTMLInputElement>('searchbox')
+    environment.IS_REACT_ACT_ENVIRONMENT = false
+
+    for (const key of 'salade') {
+      await typeKey(input, key)
+    }
+
+    expect(input.value).toBe('salade')
+  })
+
+  it('does not bring cleared filters back when the search changes right after', async () => {
+    const { router, user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Végétarien' }))
+    const input = screen.getByRole<HTMLInputElement>('searchbox')
+    environment.IS_REACT_ACT_ENVIRONMENT = false
+
+    screen.getByRole('button', { name: 'Tout effacer' }).click()
+    await navigationDone()
+    await typeKey(input, 'b')
+
+    expect(router.state.location.search).toBe('?q=b')
   })
 })
 

@@ -111,7 +111,10 @@ export function useRecipeFilters(): [RecipeFilters, SetRecipeFilters] {
       search.set('max', String(next.maxDuration))
     }
 
-    setParams(search, { replace: true, preventScrollReset: true })
+    // Rendered at once, not as the low-priority update a navigation is by
+    // default: on a slow phone the next key or tap came before that render and
+    // started from the old filters, dropping letters and undoing « Tout effacer ».
+    setParams(search, { replace: true, preventScrollReset: true, flushSync: true })
   }
 
   return [filters, update]

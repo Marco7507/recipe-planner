@@ -197,7 +197,8 @@ Mechanisms that span several files:
   (unknown is not quick).
 - Recipe filters (`ui/components/recipe-filters.tsx`): search, sort, tags and
   max time live in the URL query (`/recipes?q=…&tags=…&max=…`), replaced rather
-  than pushed, so Back from a recipe restores them. On a phone nothing scrolls
+  than pushed, so Back from a recipe restores them, and with `flushSync`, so fast
+  typing on a slow phone never starts from stale filters. On a phone nothing scrolls
   sideways: a few quick filters (or the active ones, removable) under the
   search, everything else grouped in the « Filtres » panel.
 - **External services sit behind a port** (the owner's rule): swapping one
