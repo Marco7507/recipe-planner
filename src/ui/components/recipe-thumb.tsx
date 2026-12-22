@@ -69,6 +69,7 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
     }
   }, [container, photoId])
 
+  const hue = hueOf(props.recipe.name)
   const size = props.size
   const style = size === undefined ? undefined : { width: size, height: size }
 
@@ -85,37 +86,14 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
 
   // No photo: a gradient derived from the name, with the app's own soft ring so
   // a book of photo-less cards still looks deliberate rather than unfinished.
-  return <NameTile name={props.recipe.name} size={size} className={props.className} />
-}
-
-/**
- * The photo-less picture on its own, for recipes that have no photo to look
- * for — the chef catalogue ships none (§5.11). With `initial`, the first
- * letter of the name sits on it, so a page of tiles is easier to scan.
- */
-export function NameTile(props: {
-  name: string
-  size?: number | undefined
-  className?: string | undefined
-  initial?: boolean
-}) {
-  const hue = hueOf(props.name)
-  const size = props.size
-
   return (
     <div
       aria-hidden
       style={{
-        ...(size === undefined ? {} : { width: size, height: size }),
+        ...style,
         background: `linear-gradient(140deg, oklch(78% 0.1 ${hue}), oklch(60% 0.12 ${hue + 35}))`,
       }}
-      className={`flex shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
-    >
-      {props.initial ? (
-        <span className="font-display text-2xl font-semibold text-white/95 [text-shadow:0_1px_2px_rgb(0_0_0/0.25)]">
-          {props.name.trim().charAt(0).toUpperCase()}
-        </span>
-      ) : null}
-    </div>
+      className={`shrink-0 rounded-xl ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
+    />
   )
 }

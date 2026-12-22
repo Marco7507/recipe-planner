@@ -20,7 +20,6 @@ export function stubServices(overrides: Partial<AppServices> = {}): AppServices 
     recipeBook: new Proxy({}, { get: (_, key) => notWired(`recipeBook.${String(key)}`) }),
     catalog: new Proxy({}, { get: (_, key) => notWired(`catalog.${String(key)}`) }),
     imports: new Proxy({}, { get: (_, key) => notWired(`imports.${String(key)}`) }),
-    discover: new Proxy({}, { get: (_, key) => notWired(`discover.${String(key)}`) }),
     statistics: new Proxy({}, { get: (_, key) => notWired(`statistics.${String(key)}`) }),
     backup: new Proxy({}, { get: (_, key) => notWired(`backup.${String(key)}`) }),
     photos: new Proxy({}, { get: (_, key) => notWired(`photos.${String(key)}`) }),

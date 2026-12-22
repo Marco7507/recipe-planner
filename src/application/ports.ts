@@ -1,5 +1,4 @@
 import type { AppSettings } from '../domain/model/app-settings'
-import type { CatalogRecipe, CatalogSource } from '../domain/model/catalog-recipe'
 import type { CookLog } from '../domain/model/cook-log'
 import type {
   CookLogId,
@@ -105,31 +104,6 @@ export interface PhotoStore {
   put(id: PhotoId, blob: Blob): Promise<void>
   get(id: PhotoId): Promise<Blob | null>
   delete(id: PhotoId): Promise<void>
-}
-
-/** Why the bundled catalogue could not be read. Never thrown: returned (§5.11). */
-export enum CatalogFailure {
-  /** The file could not be fetched — offline before it was ever cached, typically. */
-  Unavailable = 'catalog-unavailable',
-  /** The file arrived but is not a catalogue this build understands. */
-  Invalid = 'catalog-invalid',
-}
-
-export type CatalogLoad =
-  | {
-      readonly ok: true
-      readonly recipes: readonly CatalogRecipe[]
-      readonly source: CatalogSource
-    }
-  | { readonly ok: false; readonly reason: CatalogFailure }
-
-/**
- * A read-only collection of recipes to discover (§5.11). The application does
- * not know where it comes from — a file shipped with the app today, anything
- * else tomorrow — and an adapter never rejects: every failure is a value.
- */
-export interface RecipeCatalog {
-  load(): Promise<CatalogLoad>
 }
 
 export interface DocumentFetcher {

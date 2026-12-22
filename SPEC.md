@@ -585,8 +585,8 @@ French unit spellings map to English unit codes (`cuillère à soupe`/`cs` → `
 parse to `quantity: null` rather than failing — per §1.1, imprecision is a valid
 input, not an error.
 
-Imported and professional recipes (§5.11) write quantities more loosely, and
-the parser reads those too:
+Imported and professional recipes write quantities more loosely, and the
+parser reads those too:
 
 - a unit glued to the number, accents and dots included: `2càs`, `2c.a.s.`,
   `6pincées`, `1,5bottes`, `½l`, `½botte`, `1/2pc`;
@@ -663,58 +663,6 @@ Period selector: 3 months / 12 months / all time. Outputs:
 5. distinct recipes per month (diversity), as a series;
 6. top 15 most purchased ingredients.
 
-### 5.11 Recipe catalogue (« Découvrir »)
-
-Recipes the user does not have yet, to search and add to the book like a
-favourite. The first source is the **METRO chef catalogue**, an open data set
-([data.gouv.fr](https://www.data.gouv.fr/datasets/recettes-de-chefs-pour-professionnels),
-Licence Ouverte 2.0, 411 recipes in French with quantities, servings, times and
-steps). Every screen showing one of its recipes names the source and links to it.
-
-- **Bundled, not fetched.** `scripts/build-recipe-catalog.mjs` turns the
-  downloaded JSON into `public/catalog/metro-recipes.json` (brand names removed,
-  text-only durations converted, step sections kept as a prefix). The service
-  worker precaches it, so the catalogue works offline once the app is installed.
-- **Behind a port.** `RecipeCatalog.load()` returns the recipes and their
-  source, or a `CatalogFailure` (`catalog-unavailable`, `catalog-invalid`) —
-  never a rejection. `infrastructure/static-recipe-catalog.ts` reads the file
-  lazily, checks every field, drops a malformed recipe rather than the file,
-  and retries after a failed load. Nothing outside it and the composition root
-  knows the catalogue is a file, or METRO's.
-- **Same filters as the book.** `domain/services/search-catalog.ts` searches
-  by name or ingredient text and applies the §8.2 tags and time limit; the
-  tags come from the category, only where the category states them for sure
-  (`viande` → main + meat, `vegetale` → vegetarian, …).
-- **Added in one step.** `discover-service.addToLibrary(id)` saves the recipe
-  through the recipe book's own `save`: its ingredient text goes through §5.7
-  like any pasted recipe, unknown ingredients are created with inferred aisles,
-  and the source URL is kept. This is the one import that does not open the
-  edit form first: the recipe is a curated, structured one, and the toast
-  offers « Annuler » (the ordinary delete). A recipe whose source URL is
-  already in the book is not added twice, and two overlapping adds of the same
-  recipe share one save.
-- **Screens.** Recettes has a `Mes recettes | Découvrir` switch above the
-  search (`?view=discover`, replaced like the filters, so Back leaves the
-  screen). Switching keeps the search, so a dish missing from the book is
-  looked for in the catalogue at once. Découvrir reuses the search field and
-  filters — without the sort, which the catalogue has no history for — and
-  lists the matches under « Recettes de chefs · hors ligne », thirty at a time,
-  with a heart per card (filled when the source URL is already in the book;
-  tapping it then offers « Ouvrir »). The source and licence close the list.
-- **Detail** (`/recipes/discover/:id`, read-only): a name tile (the catalogue
-  has no photos), time, servings, difficulty, category, chef, introduction.
-  `Ajouter à mes recettes`
-  (or `Dans mes recettes`, leading to the book's copy), then the servings
-  stepper with `Ajouter à la liste`, which adds the recipe to the book and to
-  the list in one tap. The ingredients are grouped by sub-preparation and shown
-  as §5.7 reads them, scaled from the recipe's servings to the household's
-  default, each with the aisle it will land in. Steps open on request. The
-  source and licence, with a link to the original, close the page: the licence
-  asks for them, the cook does not need them first.
-- **Failures** are screens, not errors: the catalogue not loaded (first opening
-  offline) or unreadable shows what happened with `Réessayer`; an id the
-  catalogue no longer has says so.
-
 ---
 
 ## 6. Ports and use cases
@@ -758,10 +706,6 @@ export interface DocumentFetcher {
   fetchHtml(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }>
 }
 
-export interface RecipeCatalog {
-  load(): Promise<CatalogLoad> // recipes + source, or a CatalogFailure (§5.11)
-}
-
 export interface RandomSource {
   next(): number
 }
@@ -781,7 +725,7 @@ lines in the UI acting on the JSON string that `backup-service.ts` produces.
 
 ### 6.2 Application services (`application/services/`)
 
-Seven services grouped by the aggregate they own, rather than one file per
+Six services grouped by the aggregate they own, rather than one file per
 operation (§2.3). Each is a factory taking its ports explicitly and returning an
 object of methods — no classes, no decorators, no container magic:
 
@@ -804,7 +748,6 @@ export function createShoppingListService(deps: {
 | `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                  |
 | `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                                                         |
 | `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                 |
-| `discover-service`      | `searchCatalog`, `findCatalogRecipe`, `observeLibrarySources`, `addToLibrary` (§5.11)                                                                                                                                                                                            |
 | `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                      |
 | `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                 |
 
