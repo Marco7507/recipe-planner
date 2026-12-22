@@ -15,6 +15,7 @@ import { formatAisle } from '../format/aisle-label'
 import { groupByAisle } from '../lines'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /** Liste (SPEC.md §8.1) — the default screen. */
 
@@ -57,7 +58,10 @@ export function ListPage() {
       title={fr.list.title}
       actions={
         hasLines ? (
-          <span className="shrink-0 rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-muted tabular-nums">
+          <span
+            className="shrink-0 rounded-full bg-surface-sunken px-3 py-1 text-xs font-semibold text-ink-muted tabular-nums"
+            data-testid={TestId.ShoppingCounter}
+          >
             {fr.list.counter(data?.checkedCount ?? 0, data?.totalCount ?? 0)}
           </span>
         ) : null
@@ -86,7 +90,7 @@ export function ListPage() {
       ) : null}
 
       {byAisle.map(([aisle, lines]) => (
-        <section key={aisle} className="pb-5">
+        <section key={aisle} data-testid={TestId.AisleSection} className="pb-5">
           <h2 className="sticky top-(--header-height) z-10 -mx-4 bg-surface/90 px-4 py-2 text-xs font-semibold tracking-[0.08em] wrap-break-word text-ink-faint uppercase backdrop-blur">
             {formatAisle(aisle, settings.data)}
           </h2>
@@ -114,6 +118,7 @@ export function ListPage() {
           fullWidth
           className="mb-6"
           onClick={() => setCompleting(true)}
+          data-testid={TestId.CompleteShopping}
         >
           {fr.list.complete}
         </Button>
@@ -167,6 +172,7 @@ function CompleteSheet(props: {
           icon={<Plus size={17} />}
           disabled={saving}
           onClick={() => void complete()}
+          data-testid={TestId.CompleteShoppingConfirm}
         >
           {fr.list.complete}
         </Button>

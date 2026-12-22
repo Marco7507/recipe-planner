@@ -7,12 +7,14 @@ export function Chip(props: {
   onClick: () => void
   children: ReactNode
   className?: string
+  testId?: string
 }) {
   return (
     <button
       type="button"
       onClick={props.onClick}
       aria-pressed={props.selected}
+      data-testid={props.testId}
       className={clsx(
         'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium',
         'active:scale-[0.97]',
@@ -28,9 +30,12 @@ export function Chip(props: {
 }
 
 /** A read-only label, for tags shown on a recipe. */
-export function Tagline(props: { children: ReactNode }) {
+export function Tagline(props: { children: ReactNode; testId?: string }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-line bg-surface-sunken px-2.5 py-1 text-xs font-medium text-ink-muted">
+    <span
+      data-testid={props.testId}
+      className="inline-flex items-center rounded-full border border-line bg-surface-sunken px-2.5 py-1 text-xs font-medium text-ink-muted"
+    >
       {props.children}
     </span>
   )

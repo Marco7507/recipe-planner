@@ -16,6 +16,7 @@ import { fr } from '../i18n/fr'
 import { Button } from './button'
 import { Chip } from './chip'
 import { Sheet } from './sheet'
+import { TestId } from '../test-ids'
 
 /**
  * Searching and filtering the recipe book, built for a phone.
@@ -153,6 +154,7 @@ export function RecipeFilterBar(props: {
             placeholder={fr.recipes.searchPlaceholder}
             aria-label={fr.recipes.searchPlaceholder}
             type="search"
+            data-testid={TestId.RecipeSearch}
             className="min-h-12 w-full rounded-2xl border border-line bg-surface-raised pr-4 pl-11 shadow-sm outline-none placeholder:text-ink-faint focus:border-accent focus:ring-4 focus:ring-accent/12"
           />
         </div>
@@ -160,6 +162,7 @@ export function RecipeFilterBar(props: {
         <button
           type="button"
           onClick={props.onOpenPanel}
+          data-testid={TestId.FiltersOpen}
           aria-label={active > 0 ? fr.recipes.filtersWithCount(active) : fr.recipes.filters}
           className={`relative flex min-h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 font-medium shadow-sm active:scale-[0.97] ${
             active > 0
@@ -235,6 +238,7 @@ function ActiveFilters(props: { filters: RecipeFilters; onChange: SetRecipeFilte
       <button
         type="button"
         className="min-h-10 rounded-full px-3 text-sm font-medium text-accent hover:bg-accent-soft"
+        data-testid={TestId.FiltersClear}
         onClick={() => onChange({ sort: Sort.Alphabetical, tags: [], maxDuration: null })}
       >
         {fr.recipes.clearFilters}
@@ -288,7 +292,13 @@ export function RecipeFiltersSheet(props: {
             {fr.recipes.resetFilters}
           </Button>
 
-          <Button variant="primary" size="lg" fullWidth onClick={props.onClose}>
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={props.onClose}
+            data-testid={TestId.FiltersApply}
+          >
             {fr.recipes.showResults(props.resultCount)}
           </Button>
         </div>
@@ -312,6 +322,7 @@ export function RecipeFiltersSheet(props: {
             <Chip
               key={minutes}
               selected={filters.maxDuration === minutes}
+              testId={TestId.FilterDuration}
               onClick={() =>
                 onChange({ maxDuration: filters.maxDuration === minutes ? null : minutes })
               }
@@ -327,6 +338,7 @@ export function RecipeFiltersSheet(props: {
               <Chip
                 key={tag}
                 selected={filters.tags.includes(tag)}
+                testId={TestId.FilterTag}
                 onClick={() => onChange({ tags: toggled(filters.tags, tag) })}
               >
                 {formatTag(tag)}

@@ -11,6 +11,7 @@ import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { formatCountdown, readStepDuration, useTimer } from '../hooks/use-timer'
 import { useWakeLock } from '../hooks/use-wake-lock'
+import { TestId } from '../test-ids'
 
 /**
  * Cook mode (SPEC.md §8.4): full screen, one step at a time, very large type,
@@ -121,13 +122,17 @@ export function CookModePage() {
           }
         }}
       >
-        <p className="text-sm font-semibold tracking-wide text-ink-faint uppercase">
+        <p
+          className="text-sm font-semibold tracking-wide text-ink-faint uppercase"
+          data-testid={TestId.CookProgress}
+        >
           {fr.cook.step(index + 1, steps.length)}
         </p>
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={index}
+            data-testid={TestId.CookStep}
             initial={{ opacity: 0, x: direction * 32 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: direction * -32 }}
@@ -203,13 +208,14 @@ export function CookModePage() {
           className="min-h-16"
           icon={<ChevronLeft size={20} />}
           onClick={() => go(index - 1)}
+          data-testid={TestId.CookPrevious}
           disabled={index === 0}
         >
           {fr.cook.previous}
         </Button>
 
         {isLast ? (
-          <Link to={`/recipes/${found.id}`} className="flex-1">
+          <Link to={`/recipes/${found.id}`} className="flex-1" data-testid={TestId.CookFinish}>
             <Button variant="primary" size="lg" fullWidth className="min-h-16" tabIndex={-1}>
               {fr.cook.finished}
             </Button>
@@ -222,6 +228,7 @@ export function CookModePage() {
             className="min-h-16"
             icon={<ChevronRight size={20} />}
             onClick={() => go(index + 1)}
+            data-testid={TestId.CookNext}
           >
             {fr.cook.next}
           </Button>

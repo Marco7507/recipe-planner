@@ -11,6 +11,7 @@ import { formatNumber } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /** Stats (SPEC.md §8.5) — the six statistics of §5.10. */
 
@@ -64,7 +65,7 @@ export function StatsPage() {
       ) : null}
 
       {(data?.topSelected.length ?? 0) > 0 ? (
-        <StatCard title={fr.stats.topSelected}>
+        <StatCard title={fr.stats.topSelected} testId={TestId.StatsTopSelected}>
           <ul>
             {data?.topSelected.map((entry, index) => (
               <StatBar
@@ -97,7 +98,7 @@ export function StatsPage() {
       ) : null}
 
       {cooked.length > 0 ? (
-        <StatCard title={fr.stats.lastCooked}>
+        <StatCard title={fr.stats.lastCooked} testId={TestId.StatsLastCooked}>
           <ul className="space-y-1">
             {cooked.slice(0, 10).map((entry) => (
               <li key={entry.recipe.id} className="flex justify-between gap-3 py-1 text-sm">

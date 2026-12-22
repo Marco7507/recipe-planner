@@ -5,6 +5,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { fr } from '../i18n/fr'
 import { IconButton } from './button'
+import { TestId } from '../test-ids'
 
 /** The scrolling frame every tab shares: a sticky header and room for the tab bar. */
 export function Screen(props: {
@@ -53,7 +54,12 @@ export function Screen(props: {
             </IconButton>
           ) : null}
 
-          <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">{props.title}</h1>
+          <h1
+            data-testid={TestId.ScreenTitle}
+            className="min-w-0 flex-1 truncate text-xl font-semibold"
+          >
+            {props.title}
+          </h1>
 
           {props.actions}
         </div>

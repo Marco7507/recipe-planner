@@ -8,6 +8,7 @@ import { useSubscribable } from '../../hooks/use-subscribable'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
+import { TestId } from '../../test-ids'
 
 function dateLabel(list: ShoppingList): string {
   const date = archiveDate(list)
@@ -45,6 +46,7 @@ export function HistorySheet(props: SettingsSheetProps) {
         {lists.map((list) => (
           <li
             key={list.id}
+            data-testid={TestId.HistoryEntry}
             className="flex items-center gap-3 rounded-2xl border border-line bg-surface-raised p-3"
           >
             <span className="min-w-0 flex-1 truncate text-sm">

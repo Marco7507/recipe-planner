@@ -4,6 +4,7 @@ import type { ShoppingListLine } from '../../application/services/shopping-list-
 import { IconButton } from './button'
 import { formatQuantities } from '../format/quantity'
 import { fr } from '../i18n/fr'
+import { TestId } from '../test-ids'
 
 /**
  * One shopping line. Tapping anywhere on it ticks it — that is the only thing
@@ -23,6 +24,7 @@ export function ShoppingLineRow(props: {
 
   return (
     <motion.li
+      data-testid={TestId.ShoppingLine}
       layout
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -43,6 +45,7 @@ export function ShoppingLineRow(props: {
         <button
           type="button"
           role="checkbox"
+          data-testid={TestId.ShoppingLineToggle}
           aria-checked={line.isChecked}
           aria-label={line.label}
           onClick={props.onToggle}

@@ -120,8 +120,8 @@ tests/             architecture/, repositories/, services/, ui/, support/, fixtu
 
 ## Testing
 
-Unit, component and integration tests (Vitest), plus 5 Playwright specs on a
-phone viewport. `npm run verify` runs all but the Playwright ones.
+Unit, component and integration tests (Vitest), plus Playwright specs of the
+main journeys on a phone viewport. `npm run verify` runs all but the Playwright ones.
 
 - **Domain** — covered exhaustively, including every row of the parsing and
   formatting tables, the generator's exact constraint-relaxation order, and the

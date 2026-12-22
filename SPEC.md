@@ -1060,6 +1060,20 @@ Fully deterministic, no DOM, and each test gets a fresh database.
    add to the list.
 3. Quick-add `2 kg pommes de terre` then `papier toilette` → both land in the
    correct aisles.
+4. Create a recipe → edit its name, ingredients, duration and tags → reload,
+   the changes are there → delete it, it leaves the book.
+5. Search the book → narrow with filters → open a recipe and come Back to the
+   same results → add it to the list.
+6. Follow a recipe in cook mode, forwards and back → rate it → it shows in the
+   statistics as cooked today.
+7. Paste several recipes as text → the one already in the book starts unticked →
+   the others are imported with their ingredients and steps.
+8. Export a backup → delete a recipe and add an item → restore the file → the
+   recipe is back and the later item is gone.
+
+Only the main journeys are tested this way; variants and edge cases belong to
+the faster suites above. Elements are found by `data-testid`, declared in
+`src/ui/test-ids.ts`.
 
 ### 11.6 Build exit criteria
 

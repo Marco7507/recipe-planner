@@ -23,6 +23,7 @@ import { TidySheet } from '../components/settings/tidy-sheet'
 import { Stepper } from '../components/stepper'
 import { fr } from '../i18n/fr'
 import { useSubscribable } from '../hooks/use-subscribable'
+import { TestId } from '../test-ids'
 
 /** Réglages (SPEC.md §8.6). */
 
@@ -111,11 +112,13 @@ export function SettingsPage() {
           <Row
             icon={<History size={18} />}
             label={fr.settings.history}
+            testId={TestId.SettingsHistory}
             onClick={() => setOpen('history')}
           />
           <Row
             icon={<Database size={18} />}
             label={fr.settings.backup}
+            testId={TestId.SettingsBackup}
             onClick={() => setOpen('backup')}
             last
           />
@@ -170,12 +173,14 @@ function Row(props: {
   label: string
   detail?: string
   last?: boolean
+  testId?: string
   onClick: () => void
 }) {
   return (
     <button
       type="button"
       onClick={props.onClick}
+      data-testid={props.testId}
       className={`flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-surface-sunken ${
         props.last ? '' : 'border-b border-line'
       }`}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { createBrowserRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppServices } from '../../src/application/app-services'
 import type { Subscribable } from '../../src/application/ports'
@@ -110,5 +110,66 @@ describe('RecipeDetailPage — adding to the list', () => {
 
     expect(await screen.findByText('Une erreur est survenue')).toBeDefined()
     expect(screen.queryByText('Ajouté à la liste')).toBeNull()
+  })
+})
+
+describe('RecipeDetailPage — deleting', () => {
+  it('goes to the recipe book, even when the page empties before the delete returns', async () => {
+    let emit: (value: Recipe | undefined) => void = () => undefined
+
+    const recipeBook = {
+      observeRecipe: (): Subscribable<Recipe | undefined> => ({
+        subscribe: (observer) => {
+          emit = (value) => observer.next(value)
+          emit(recipe)
+          return { unsubscribe: () => undefined }
+        },
+      }),
+      // The live query reports the deletion first, as the database does.
+      delete: vi.fn(async () => {
+        emit(undefined)
+        await new Promise((resolve) => setTimeout(resolve))
+      }),
+    }
+
+    const services = stubServices({
+      shoppingList: {
+        observeActiveList: () => of(listView([])),
+      } as unknown as AppServices['shoppingList'],
+      recipeBook: recipeBook as unknown as AppServices['recipeBook'],
+      catalog: {
+        observeIngredients: () => of([]),
+        observeSettings: () => of(defaultAppSettings(0)),
+      } as unknown as AppServices['catalog'],
+      photos: { get: async () => null } as unknown as AppServices['photos'],
+    })
+
+    // The real browser history: the sheet keeps an entry of its own in it.
+    window.history.replaceState(null, '', '/recipes/r1')
+    const router = createBrowserRouter([
+      { path: '/recipes', element: <p>Le carnet</p> },
+      { path: '/recipes/:id', element: <RecipeDetailPage /> },
+    ])
+
+    render(
+      <ContainerProvider container={services}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </ContainerProvider>,
+    )
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+
+    expect(await screen.findByText('« Taboulé » supprimée')).toBeDefined()
+    // Long enough for a late "back" to have undone the navigation.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(screen.getByText('Le carnet')).toBeDefined()
+    expect(window.location.pathname).toBe('/recipes')
+
+    router.dispose()
   })
 })

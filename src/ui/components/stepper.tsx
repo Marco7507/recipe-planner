@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { formatNumber } from '../format/quantity'
+import { TestId } from '../test-ids'
 
 /**
  * Servings go in half steps and never below a half portion (§14.4).
@@ -35,7 +36,10 @@ export function Stepper(props: {
         <Minus size={16} strokeWidth={2.5} />
       </button>
 
-      <span className="min-w-8 text-center text-sm font-semibold tabular-nums">
+      <span
+        data-testid={TestId.StepperValue}
+        className="min-w-8 text-center text-sm font-semibold tabular-nums"
+      >
         {formatNumber(props.value)}
         {props.suffix ? ` ${props.suffix}` : ''}
       </span>
@@ -46,6 +50,7 @@ export function Stepper(props: {
         onClick={() => set(props.value + step)}
         disabled={props.value >= max}
         aria-label={`${props.label} +`}
+        data-testid={TestId.StepperIncrease}
       >
         <Plus size={16} strokeWidth={2.5} />
       </button>
