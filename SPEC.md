@@ -926,7 +926,11 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
   and numeric date, and expands without changing the catalogue sort or filters. A deleted recipe is listed as
   unavailable, and completing a list of loose items does not hide these dishes.
 
-- Search by name and by ingredient. Beside the search field, a `Filtres`
+- Search by name and by ingredient (`domain/services/match-search.ts`): every
+  word typed must start a word of the recipe's name or of one of its
+  ingredients, in any order; link words (`et`, `à la`, `de`…), accents and
+  plurals do not count. `ricotta épinard` finds « Pâtes ricotta et épinards ».
+- Beside the search field, a `Filtres`
   button (with the number of active filters) opens a panel grouping every
   option — sort, preparation time (`≤ 15 min` / `30 min` / `45 min` / `1 h`; a
   recipe with no time given is left out), type, diet, occasion, family — as

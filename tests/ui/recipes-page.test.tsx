@@ -8,10 +8,11 @@ import type { Subscribable } from '../../src/application/ports'
 import type { RecentShoppingRecipes } from '../../src/application/services/shopping-list-service'
 import { defaultAppSettings } from '../../src/domain/model/app-settings'
 import { Tag } from '../../src/domain/model/tag'
+import { Unit } from '../../src/domain/model/unit'
 import { ContainerProvider } from '../../src/ui/container-context'
 import { ToastProvider } from '../../src/ui/components/toast'
 import { RecipesPage } from '../../src/ui/routes/recipes-page'
-import { aRecipe } from '../support/entities'
+import { anIngredient, aRecipe } from '../support/entities'
 import { stubServices } from '../support/ui'
 
 /**
@@ -34,14 +35,19 @@ const RECIPES = [
   aRecipe('unknown', { name: 'Soupe du jour', durationMinutes: null, tags: [Tag.DietVegetarian] }),
 ]
 
-const setup = (recent: RecentShoppingRecipes | null = null) => {
+const RICOTTA_PASTA = aRecipe('ricotta', {
+  name: 'Pâtes ricotta et épinards',
+  lines: [{ ingredientId: 'parmesan', quantity: 40, unit: Unit.Gram, isOptional: false }],
+})
+
+const setup = (recent: RecentShoppingRecipes | null = null, recipes = RECIPES) => {
   const services = stubServices({
     recipeBook: {
       observeCatalog: () =>
-        of(RECIPES.map((recipe) => ({ recipe, lastCookedAt: null, cookCount: 0 }))),
+        of(recipes.map((recipe) => ({ recipe, lastCookedAt: null, cookCount: 0 }))),
     } as unknown as AppServices['recipeBook'],
     catalog: {
-      observeIngredients: () => of([]),
+      observeIngredients: () => of([anIngredient('parmesan', { name: 'Parmesan' })]),
       observeSettings: () => of(defaultAppSettings(0)),
     } as unknown as AppServices['catalog'],
     shoppingList: {
@@ -107,6 +113,24 @@ describe('RecipesPage', () => {
     await waitFor(() => expect(shown()).toHaveLength(1))
     expect(shown()[0]).toContain('Salade express')
     expect(screen.getByRole('button', { name: 'Filtres, 1 actif' })).toBeDefined()
+  })
+
+  it('finds a dish from the words one remembers of it', async () => {
+    const { user } = setup(null, [...RECIPES, RICOTTA_PASTA])
+
+    await user.type(screen.getByRole('searchbox'), 'Ricotta épinard')
+
+    await waitFor(() => expect(shown()).toHaveLength(1))
+    expect(shown()[0]).toContain('Pâtes ricotta et épinards')
+  })
+
+  it('looks for each word in the name or the ingredients', async () => {
+    const { user } = setup(null, [...RECIPES, RICOTTA_PASTA])
+
+    await user.type(screen.getByRole('searchbox'), 'pâtes parmesan')
+
+    await waitFor(() => expect(shown()).toHaveLength(1))
+    expect(shown()[0]).toContain('Pâtes ricotta et épinards')
   })
 
   it('keeps the search and filters when coming back from a recipe', async () => {

@@ -4,7 +4,7 @@ import { BookOpen, ClipboardPaste, Files, Link2, Plus, Search, X } from 'lucide-
 import { Link, useSearchParams } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
 import { matchesTagFilter } from '../../domain/model/tag'
-import { matchKey } from '../../domain/text'
+import { matchesSearch, searchableWords, searchWords } from '../../domain/services/match-search'
 import { IconButton } from '../components/button'
 import { BulkImportSheet } from '../components/bulk-import-sheet'
 import { DiscoverResults } from '../components/discover-results'
@@ -83,13 +83,24 @@ export function RecipesPage() {
   // Path A of §7 needs a proxy; path B — pasting — never does.
   const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
 
-  const namesById = useMemo(
-    () => new Map((ingredients.data ?? []).map((item) => [item.id, matchKey(item.name)])),
-    [ingredients.data],
-  )
+  // Searching by ingredient is what makes a recipe book usable when you have
+  // half a cauliflower to use up.
+  const wordsByRecipe = useMemo(() => {
+    const namesById = new Map((ingredients.data ?? []).map((item) => [item.id, item.name]))
+
+    return new Map(
+      (cards.data ?? []).map(({ recipe }) => [
+        recipe.id,
+        searchableWords([
+          recipe.name,
+          ...recipe.lines.map((line) => namesById.get(line.ingredientId) ?? ''),
+        ]),
+      ]),
+    )
+  }, [cards.data, ingredients.data])
 
   const visible = useMemo(() => {
-    const needle = matchKey(search)
+    const wanted = searchWords(search)
 
     const filtered = (cards.data ?? []).filter((card) => {
       if (!matchesTagFilter(card.recipe.tags, tags)) {
@@ -104,17 +115,7 @@ export function RecipesPage() {
         return false
       }
 
-      if (needle === '') {
-        return true
-      }
-
-      if (matchKey(card.recipe.name).includes(needle)) {
-        return true
-      }
-
-      // Searching by ingredient is what makes a recipe book usable when you
-      // have half a cauliflower to use up.
-      return card.recipe.lines.some((line) => namesById.get(line.ingredientId)?.includes(needle))
+      return matchesSearch(wordsByRecipe.get(card.recipe.id) ?? [], wanted)
     })
 
     const sorted = [...filtered]
@@ -128,7 +129,7 @@ export function RecipesPage() {
     }
 
     return sorted
-  }, [cards.data, namesById, search, sort, tags, maxDuration])
+  }, [cards.data, wordsByRecipe, search, sort, tags, maxDuration])
 
   const now = Date.now()
 
