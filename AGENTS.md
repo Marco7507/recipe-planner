@@ -188,6 +188,11 @@ Mechanisms that span several files:
   `RecipeEntry.excludedIngredientIds`. The delete toast can undo it
   (`restoreLine`). Typing an item that is already ticked unticks it. Dishes
   already on the list are never offered by the generator.
+- **Correcting the catalogue** from the tidy-up: `mergeIngredient` repoints every
+  recipe and list from one ingredient to another, `discardIngredient` also takes
+  it off the active list. Both write through `IngredientRepository.correct`, one
+  transaction. A merge is the one write that reaches archived lists: it changes
+  which entry they point at, never what was bought.
 - **Archived lists are immutable** (`assertMutable`). Statistics count only
   completed lists, on the day they were completed; pantry staples a recipe merely
   mentions are not "bought". "Jamais cuisinées" / "Pas cuisiné depuis" ignore

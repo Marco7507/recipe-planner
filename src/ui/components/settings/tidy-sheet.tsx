@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useCatalogService } from '../../container-context'
 import { availableAisle, DEFAULT_AISLE_ORDER, type AisleId } from '../../../domain/model/aisle'
@@ -7,10 +8,11 @@ import type { Ingredient } from '../../../domain/model/ingredient'
 import { formatAisle } from '../../format/aisle-label'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
-import { Button } from '../button'
+import { Button, IconButton } from '../button'
 import { useToast } from '../toast'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
+import { TidyIngredientEditor } from './tidy-ingredient-editor'
 
 /**
  * "Ranger mes ingrédients" — the deferred half of §1.1: one tap per item, the
@@ -37,6 +39,9 @@ function TidyRun() {
   const toTidy = useSubscribable(() => catalog.observeIngredientsToTidy(), [catalog])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
 
+  const [editingId, setEditingId] = useState<IngredientId | null>(null)
+
+  // Filed, deleted or merged into another: either way, done with.
   const [filed, setFiled] = useState<ReadonlySet<IngredientId>>(new Set())
 
   // The run is mounted inside the sheet, so passing never changes the catalogue
@@ -49,6 +54,12 @@ function TidyRun() {
   const current = pending[0]
   const aisles = settings.data?.aisleOrder ?? DEFAULT_AISLE_ORDER
   const selected = current && availableAisle(current.aisle, aisles)
+
+  // No toast: it would sit on the aisles of the next ingredient.
+  const leave = (ingredient: Ingredient) => {
+    setFiled((previous) => new Set(previous).add(ingredient.id))
+    setEditingId(null)
+  }
 
   const file = (ingredient: Ingredient, aisle: AisleId) => {
     setFiled((previous) => new Set(previous).add(ingredient.id))
@@ -69,7 +80,9 @@ function TidyRun() {
 
   return (
     <>
-      <p className="mb-4 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
+      {editingId === null ? (
+        <p className="mb-4 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
+      ) : null}
 
       <AnimatePresence mode="wait" initial={false}>
         {!current ? (
@@ -89,39 +102,58 @@ function TidyRun() {
             exit={{ opacity: 0, x: -24, pointerEvents: 'none' }}
             transition={{ duration: 0.16 }}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-display text-xl font-semibold wrap-break-word">{current.name}</p>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {fr.settings.tidyCount(pending.length)}
-                </p>
-              </div>
-              <Button
-                className="shrink-0"
-                onClick={() => setSkipped((previous) => new Set(previous).add(current.id))}
-              >
-                {fr.settings.tidySkip}
-              </Button>
-            </div>
-
-            <ul className="mt-4 grid grid-cols-2 gap-2">
-              {aisles.map((aisle) => (
-                <li key={aisle}>
-                  <button
-                    type="button"
-                    aria-pressed={aisle === selected}
-                    className={`min-h-12 w-full rounded-xl border px-2 py-1 text-sm wrap-break-word transition-colors active:scale-[0.98] ${
-                      aisle === selected
-                        ? 'border-accent bg-accent text-accent-ink'
-                        : 'border-line hover:bg-surface-sunken'
-                    }`}
-                    onClick={() => file(current, aisle)}
+            {editingId === current.id ? (
+              <TidyIngredientEditor
+                ingredient={current}
+                onClose={() => setEditingId(null)}
+                onGone={() => leave(current)}
+              />
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-xl font-semibold wrap-break-word">
+                      {current.name}
+                    </p>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {fr.settings.tidyCount(pending.length)}
+                    </p>
+                  </div>
+                  <IconButton
+                    className="-mr-2 ml-auto"
+                    label={fr.settings.ingredientEditLabel(current.name)}
+                    onClick={() => setEditingId(current.id)}
                   >
-                    {formatAisle(aisle, settings.data)}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <Pencil size={18} />
+                  </IconButton>
+                  <Button
+                    className="shrink-0"
+                    onClick={() => setSkipped((previous) => new Set(previous).add(current.id))}
+                  >
+                    {fr.settings.tidySkip}
+                  </Button>
+                </div>
+
+                <ul className="mt-4 grid grid-cols-2 gap-2">
+                  {aisles.map((aisle) => (
+                    <li key={aisle}>
+                      <button
+                        type="button"
+                        aria-pressed={aisle === selected}
+                        className={`min-h-12 w-full rounded-xl border px-2 py-1 text-sm wrap-break-word transition-colors active:scale-[0.98] ${
+                          aisle === selected
+                            ? 'border-accent bg-accent text-accent-ink'
+                            : 'border-line hover:bg-surface-sunken'
+                        }`}
+                        onClick={() => file(current, aisle)}
+                      >
+                        {formatAisle(aisle, settings.data)}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

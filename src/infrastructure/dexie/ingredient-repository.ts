@@ -32,6 +32,16 @@ export function createDexieIngredientRepository(db: RecipePlannerDatabase): Ingr
       await db.ingredients.put({ ...found, deletedAt: at, updatedAt: at })
     },
 
+    async correct({ ingredients, recipes, lists }): Promise<void> {
+      // A recipe pointing at an ingredient that is gone loses that line, so a
+      // write that fails halfway must take the others back with it.
+      await db.transaction('rw', db.ingredients, db.recipes, db.shoppingLists, async () => {
+        await db.ingredients.bulkPut([...ingredients])
+        await db.recipes.bulkPut([...recipes])
+        await db.shoppingLists.bulkPut([...lists])
+      })
+    },
+
     observeAll() {
       return observeQuery(findAll)
     },

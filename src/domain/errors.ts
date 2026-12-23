@@ -1,3 +1,5 @@
+import type { IngredientId } from './model/identifiers'
+
 /** Domain-level failures the UI is expected to present, not crash on. */
 
 /**
@@ -19,6 +21,14 @@ export class IngredientInUseError extends Error {
     super(`Ingredient is used by ${recipeNames.length} recipe(s)`)
     this.name = 'IngredientInUseError'
     this.recipeNames = recipeNames
+  }
+}
+
+/** Renaming to a name another ingredient answers to would make typing it ambiguous. */
+export class IngredientNameTakenError extends Error {
+  constructor(readonly existingId: IngredientId) {
+    super('Another ingredient already answers to this name')
+    this.name = 'IngredientNameTakenError'
   }
 }
 

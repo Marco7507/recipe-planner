@@ -742,14 +742,14 @@ export function createShoppingListService(deps: {
 }
 ```
 
-| Service                 | Owns                                                                                                                                                                                                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists`, `observeRecentShoppingRecipes` |
-| `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                  |
-| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings`                                                                         |
-| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                 |
-| `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                      |
-| `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                 |
+| Service                 | Owns                                                                                                                                                                                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists`, `observeRecentShoppingRecipes`          |
+| `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                           |
+| `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `renameIngredient`, `mergeIngredient`, `discardIngredient`, `findIngredientUse`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings` |
+| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                          |
+| `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                               |
+| `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                          |
 
 `completeShopping` archives the active list (`status`, `closedAt`), creates a
 fresh active one, and optionally writes cook logs for the selected recipes in
@@ -944,7 +944,17 @@ mentions are not counted as bought.
   inferred aisle (`isAisleInferred: true`). Surfaced as an optional card
   (`14 ingrédients à ranger`) leading to a fast one-tap-per-item flow — aisle
   pre-suggested, confirm, correct or choose **Passer**. A skipped ingredient
-  remains pending and reappears the next time the sheet opens.
+  remains pending and reappears the next time the sheet opens. A pencil next to
+  the name swaps the aisles for a small form:
+  - **rename**: recipes and lists follow. The old name becomes an alias when it
+    was a misspelling or a more detailed form of the new one;
+  - **replace** by an ingredient already in the catalogue, suggested when the
+    names are close or offered when the new name is taken. After a confirmation,
+    the existing entry keeps its name and aisle and takes over every recipe line
+    and list item, archived lists included. Where one of the two lines was
+    ticked or struck off and the other was not, the result is a line to buy;
+  - **delete**, after a confirmation, which also takes it off the current list.
+    Refused while a recipe uses it (§14.1).
 - **Qu'est-ce que je peux cuisiner ?** — §5.9, with a
   `Tout ce qui est dans ma liste de courses` shortcut.
 - **Historique des listes**: archived lists with `Refaire cette liste`.
@@ -1145,7 +1155,8 @@ None of these may interrupt the build.
     visible; scaling is simply a no-op.
 11. **Auto-created ingredient duplicating an existing one under another
     spelling** → accepted. The fix is to add that spelling as an alias from the
-    catalogue, and `Ranger mes ingrédients` is where it surfaces. Never block
+    catalogue, or to replace one by the other from `Ranger mes ingrédients`,
+    where it surfaces. Never block
     entry to prevent it.
 12. **Empty recipe name** → the only hard validation in the app. `Enregistrer`
     stays disabled; no error message needed.

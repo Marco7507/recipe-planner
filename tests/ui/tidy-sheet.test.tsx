@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppServices } from '../../src/application/app-services'
@@ -7,6 +7,7 @@ import type { Subscribable } from '../../src/application/ports'
 import { Aisle } from '../../src/domain/model/aisle'
 import { defaultAppSettings } from '../../src/domain/model/app-settings'
 import type { Ingredient } from '../../src/domain/model/ingredient'
+import { IngredientNameTakenError } from '../../src/domain/errors'
 import { TidySheet } from '../../src/ui/components/settings/tidy-sheet'
 import { ToastProvider } from '../../src/ui/components/toast'
 import { anIngredient } from '../support/entities'
@@ -26,11 +27,16 @@ const of = <T,>(value: T): Subscribable<T> => ({
   },
 })
 
-const setup = (toTidy: readonly Ingredient[]) => {
+const setup = (toTidy: readonly Ingredient[], filed: readonly Ingredient[] = []) => {
   const catalog = {
     observeIngredientsToTidy: () => of(toTidy),
+    observeIngredients: () => of([...toTidy, ...filed]),
     observeSettings: () => of(defaultAppSettings(0)),
     confirmIngredientAisle: vi.fn().mockResolvedValue(undefined),
+    renameIngredient: vi.fn().mockResolvedValue(undefined),
+    mergeIngredient: vi.fn().mockResolvedValue(undefined),
+    discardIngredient: vi.fn().mockResolvedValue(undefined),
+    findIngredientUse: vi.fn().mockResolvedValue({ recipeNames: [], isOnList: true }),
   }
 
   renderInApp(
@@ -82,5 +88,72 @@ describe('TidySheet', () => {
     await user.click(screen.getByRole('button', { name: 'Autres' }))
 
     expect(await screen.findByText('Tout est rangé.')).toBeDefined()
+  })
+
+  describe('correcting the ingredient on screen', () => {
+    const typo = anIngredient('a', { name: 'tomatse', aliases: [], isAisleInferred: true })
+    const next = anIngredient('b', { name: 'truc bizarre', aliases: [], isAisleInferred: true })
+    const tomatoes = anIngredient('t', { name: 'tomates', aliases: [], isAisleInferred: false })
+
+    it('renames it, then lets it be filed', async () => {
+      const { catalog, user } = setup([typo, next])
+
+      await user.click(screen.getByRole('button', { name: 'Modifier tomatse' }))
+      const field = screen.getByRole('textbox', { name: 'Nom de l’ingrédient' })
+      await user.clear(field)
+      await user.type(field, 'courgettes{Enter}')
+
+      expect(catalog.renameIngredient).toHaveBeenCalledExactlyOnceWith('a', 'courgettes')
+      await user.click(await screen.findByRole('button', { name: 'Autres' }))
+      expect(catalog.confirmIngredientAisle).toHaveBeenCalledExactlyOnceWith('a', Aisle.Other)
+    })
+
+    it('replaces it by a similar ingredient, after asking', async () => {
+      const { catalog, user } = setup([typo, next], [tomatoes])
+
+      await user.click(screen.getByRole('button', { name: 'Modifier tomatse' }))
+      await user.click(await screen.findByRole('button', { name: 'tomates' }))
+      expect(catalog.mergeIngredient).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Remplacer' }))
+
+      expect(catalog.mergeIngredient).toHaveBeenCalledExactlyOnceWith('a', 't')
+      expect(await screen.findByText('truc bizarre')).toBeDefined()
+    })
+
+    it('offers the replacement when the new name is already taken', async () => {
+      const { catalog, user } = setup([typo], [tomatoes])
+      catalog.renameIngredient.mockRejectedValue(new IngredientNameTakenError('t'))
+
+      await user.click(screen.getByRole('button', { name: 'Modifier tomatse' }))
+      await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+      expect(await screen.findByText('Remplacer « tomatse » par « tomates » ?')).toBeDefined()
+    })
+
+    it('deletes it after a confirmation that mentions the shopping list', async () => {
+      const { catalog, user } = setup([typo, next])
+
+      await user.click(screen.getByRole('button', { name: 'Modifier tomatse' }))
+      await user.click(screen.getByRole('button', { name: 'Supprimer l’ingrédient' }))
+      expect(await screen.findByText(/retiré de votre liste de courses/)).toBeDefined()
+      expect(catalog.discardIngredient).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Supprimer' }))
+
+      expect(catalog.discardIngredient).toHaveBeenCalledExactlyOnceWith('a')
+      expect(await screen.findByText('truc bizarre')).toBeDefined()
+    })
+
+    it('says which recipes keep it from being deleted', async () => {
+      const { catalog, user } = setup([typo])
+      catalog.findIngredientUse.mockResolvedValue({ recipeNames: ['Sauce'], isOnList: false })
+
+      await user.click(screen.getByRole('button', { name: 'Modifier tomatse' }))
+      await user.click(screen.getByRole('button', { name: 'Supprimer l’ingrédient' }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert').textContent).toContain('Utilisé par : Sauce'),
+      )
+      expect(catalog.discardIngredient).not.toHaveBeenCalled()
+    })
   })
 })
