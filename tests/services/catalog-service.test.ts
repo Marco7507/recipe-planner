@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AisleErrorReason, IngredientInUseError } from '../../src/domain/errors'
 import { Aisle, DEFAULT_AISLE_ORDER } from '../../src/domain/model/aisle'
 import { collect, waitFor, waitForCount } from '../support/streams'
@@ -136,6 +136,162 @@ describe('catalog-service', () => {
         recipeNames: ['Sauce tomate'],
       })
       expect(await harness.repositories.ingredients.findAll()).toHaveLength(1)
+    })
+  })
+
+  describe('correcting an ingredient', () => {
+    const idOf = async (name: string): Promise<string> => {
+      const all = await harness.repositories.ingredients.findAll()
+      const found = all.find((item) => item.name === name)
+
+      if (!found) {
+        throw new Error(`Expected an ingredient named ${name}`)
+      }
+
+      return found.id
+    }
+
+    const listLines = async () => {
+      const stream = collect(harness.shoppingList.observeActiveList())
+      await waitForCount(stream.values, 1)
+      stream.unsubscribe()
+      return (stream.values.at(-1)?.lines ?? []).map((line) => ({
+        label: line.label,
+        isChecked: line.isChecked,
+        quantities: line.quantities,
+      }))
+    }
+
+    it('renames everywhere, keeping the tick and still waiting to be filed', async () => {
+      await harness.recipeBook.save({ name: 'Sauce', ingredientText: '400 g tomatse' })
+      await harness.shoppingList.addFreeItem('tomatse')
+      const id = await idOf('tomatse')
+      await harness.shoppingList.toggleLineChecked(`ingredient:${id}`, true)
+
+      await harness.catalog.renameIngredient(id, '  tomates ')
+
+      expect(await harness.repositories.ingredients.findById(id)).toMatchObject({
+        name: 'tomates',
+        aliases: ['tomatse'],
+        isAisleInferred: true,
+      })
+      expect(await listLines()).toEqual([{ label: 'tomates', isChecked: true, quantities: [] }])
+      expect((await harness.repositories.recipes.findAll())[0]?.lines[0]?.ingredientId).toBe(id)
+    })
+
+    it('does not let a wrong name lead to the right one afterwards', async () => {
+      await harness.shoppingList.addFreeItem('lait')
+      await harness.catalog.renameIngredient(await idOf('lait'), 'beurre')
+      await harness.shoppingList.addFreeItem('lait')
+
+      expect((await listLines()).map((line) => line.label).sort()).toEqual(['beurre', 'lait'])
+    })
+
+    it('refuses a name another ingredient answers to, and says which', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.shoppingList.addFreeItem('tomatse')
+      const existingId = await idOf('tomates')
+
+      await expect(
+        harness.catalog.renameIngredient(await idOf('tomatse'), 'Tomate'),
+      ).rejects.toMatchObject({ name: 'IngredientNameTakenError', existingId })
+      expect(await idOf('tomatse')).toBeDefined()
+    })
+
+    it('ignores a blank name', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.catalog.renameIngredient(await idOf('tomates'), '  ')
+      expect(await idOf('tomates')).toBeDefined()
+    })
+
+    it('merges a near twin into the ingredient already there', async () => {
+      await harness.recipeBook.save({ name: 'Sauce', ingredientText: '400 g tomates' })
+      await harness.recipeBook.save({ name: 'Salade', ingredientText: '200 g tomates bien mûres' })
+      const recipes = await harness.repositories.recipes.findAll()
+      for (const recipe of recipes) {
+        await harness.shoppingList.addRecipe(recipe.id, recipe.servings)
+      }
+
+      const to = await idOf('tomates')
+      await harness.catalog.mergeIngredient(await idOf('tomates bien mûres'), to)
+
+      expect(await listLines()).toEqual([
+        { label: 'tomates', isChecked: false, quantities: [{ value: 600, unit: Unit.Gram }] },
+      ])
+      expect(
+        (await harness.repositories.recipes.findAll()).map((recipe) => recipe.lines[0]),
+      ).toEqual([
+        expect.objectContaining({ ingredientId: to }),
+        expect.objectContaining({ ingredientId: to }),
+      ])
+
+      // Importing the same recipe again must not bring the twin back.
+      await harness.recipeBook.save({ name: 'Encore', ingredientText: 'tomates bien mûres' })
+      expect(await harness.repositories.ingredients.findAll()).toHaveLength(1)
+    })
+
+    it('keeps past shopping in the statistics after a merge', async () => {
+      await harness.shoppingList.addFreeItem('tomates')
+      await harness.shoppingList.completeShopping()
+      await harness.shoppingList.addFreeItem('tomatse')
+      await harness.shoppingList.completeShopping()
+      const to = await idOf('tomates')
+
+      await harness.catalog.mergeIngredient(await idOf('tomatse'), to)
+
+      const archived = await harness.repositories.lists.findArchived(10)
+      expect(archived.map((list) => list.freeItems[0]?.ingredientId)).toEqual([to, to])
+    })
+
+    it('leaves everything as it was when a merge cannot be written', async () => {
+      await harness.recipeBook.save({ name: 'Sauce', ingredientText: 'tomatse' })
+      await harness.shoppingList.addFreeItem('tomatse')
+      await harness.shoppingList.addFreeItem('tomates')
+      const read = async () => ({
+        ingredients: await harness.repositories.ingredients.findAll(),
+        recipes: await harness.repositories.recipes.findAll(),
+        lists: await harness.repositories.lists.findAll(),
+      })
+      const before = await read()
+      const failing = vi.spyOn(harness.db.shoppingLists, 'bulkPut').mockImplementation(() => {
+        throw new Error('disk full')
+      })
+
+      await expect(
+        harness.catalog.mergeIngredient(await idOf('tomatse'), await idOf('tomates')),
+      ).rejects.toThrow('disk full')
+      failing.mockRestore()
+
+      expect(await read()).toEqual(before)
+    })
+
+    it('takes a discarded ingredient off the shopping list', async () => {
+      await harness.shoppingList.addFreeItem('tomatse')
+      await harness.shoppingList.addFreeItem('lait')
+      const id = await idOf('tomatse')
+      await harness.shoppingList.toggleLineChecked(`ingredient:${id}`, true)
+      expect(await harness.catalog.findIngredientUse(id)).toEqual({
+        recipeNames: [],
+        isOnList: true,
+      })
+
+      await harness.catalog.discardIngredient(id)
+
+      expect((await listLines()).map((line) => line.label)).toEqual(['lait'])
+      expect((await harness.repositories.lists.getActive())?.checkedLines).toEqual([])
+      expect(await harness.repositories.ingredients.findById(id)).toBeNull()
+    })
+
+    it('does not discard an ingredient a recipe uses, and leaves it on the list', async () => {
+      await harness.recipeBook.save({ name: 'Sauce tomate', ingredientText: 'tomates' })
+      await harness.shoppingList.addFreeItem('tomates')
+      const id = await idOf('tomates')
+
+      expect((await harness.catalog.findIngredientUse(id)).recipeNames).toEqual(['Sauce tomate'])
+      await expect(harness.catalog.discardIngredient(id)).rejects.toMatchObject({
+        recipeNames: ['Sauce tomate'],
+      })
+      expect(await listLines()).toHaveLength(1)
     })
   })
 

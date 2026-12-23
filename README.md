@@ -55,7 +55,7 @@ terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
 - **Réglages** — add, rename, delete and reorder aisles, manage pantry staples
   with a search field and an **Ajouter** button, edit the ingredient catalogue,
   tidy auto-filed ingredients with the option to skip an item until the next
-  session, check what you can cook, review past lists, and export a full JSON
+  session, rename it, delete it or replace it by one you already have, check what you can cook, review past lists, and export a full JSON
   backup with photos.
 
 Two ideas drive the whole thing:

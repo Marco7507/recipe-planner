@@ -107,6 +107,7 @@ export async function createHarness(options: HarnessOptions = {}) {
     catalog: createCatalogService({
       ingredients,
       recipes,
+      lists,
       settings,
       clock,
       ids,

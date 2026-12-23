@@ -1,20 +1,36 @@
 import { defaultAppSettings, type AppSettings } from '../../domain/model/app-settings'
 import { Aisle, isAisle, MAX_AISLE_NAME_LENGTH, type AisleId } from '../../domain/model/aisle'
-import { AisleError, AisleErrorReason, IngredientInUseError } from '../../domain/errors'
-import { foldText } from '../../domain/text'
+import {
+  AisleError,
+  AisleErrorReason,
+  IngredientInUseError,
+  IngredientNameTakenError,
+} from '../../domain/errors'
+import { foldText, matchKey } from '../../domain/text'
 import type { IngredientId } from '../../domain/model/identifiers'
 import type { Ingredient } from '../../domain/model/ingredient'
+import {
+  aliasesTakingOver,
+  mergeInList,
+  mergeInRecipe,
+  withoutIngredient,
+} from '../../domain/services/correct-catalog'
 import {
   parseIngredientLines,
   type ParsedIngredientLine,
 } from '../../domain/services/parse-ingredient-lines'
-import { parseQuickAdd, type QuickAddParse } from '../../domain/services/parse-quick-add'
+import {
+  parseQuickAdd,
+  resolveIngredient,
+  type QuickAddParse,
+} from '../../domain/services/parse-quick-add'
 import type {
   Clock,
   IdGenerator,
   IngredientRepository,
   RecipeRepository,
   SettingsRepository,
+  ShoppingListRepository,
   Subscribable,
 } from '../ports'
 import { mapSubscribable } from '../reactive'
@@ -30,9 +46,16 @@ export type IngredientPatch = Partial<
   Pick<Ingredient, 'aisle' | 'defaultUnit' | 'aliases' | 'isPantryStaple'>
 >
 
+export interface IngredientUse {
+  /** The recipes that prevent deleting it (§14.1). */
+  readonly recipeNames: readonly string[]
+  readonly isOnList: boolean
+}
+
 export interface CatalogServiceDeps {
   readonly ingredients: IngredientRepository
   readonly recipes: RecipeRepository
+  readonly lists: ShoppingListRepository
   readonly settings: SettingsRepository
   readonly clock: Clock
   readonly ids: IdGenerator
@@ -42,7 +65,7 @@ export interface CatalogServiceDeps {
 }
 
 export function createCatalogService(deps: CatalogServiceDeps) {
-  const { ingredients, recipes, settings, clock, ids, defaultAisleNames, queue } = deps
+  const { ingredients, recipes, lists, settings, clock, ids, defaultAisleNames, queue } = deps
 
   const currentSettings = async (): Promise<AppSettings> =>
     (await settings.get()) ?? defaultAppSettings(clock.now())
@@ -53,6 +76,14 @@ export function createCatalogService(deps: CatalogServiceDeps) {
   const requireAisle = (current: AppSettings, id: AisleId): void => {
     if (!current.aisleOrder.includes(id)) {
       throw new AisleError(AisleErrorReason.Unavailable)
+    }
+  }
+
+  const requireUnused = async (id: IngredientId): Promise<void> => {
+    const users = await recipes.findByIngredient(id)
+
+    if (users.length > 0) {
+      throw new IngredientInUseError(users.map((recipe) => recipe.name))
     }
   }
 
@@ -135,17 +166,133 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       await updateIngredient(id, { isPantryStaple })
     },
 
+    /**
+     * Recipes and lists point at the id, so they show the new name at once.
+     * A name another ingredient already answers to is refused, naming that
+     * ingredient: the two are the same product, which `mergeIngredient` settles.
+     */
+    async renameIngredient(id: IngredientId, name: string): Promise<void> {
+      await queue.run([DataLock.Ingredients], async () => {
+        const all = await ingredients.findAll()
+        const found = all.find((ingredient) => ingredient.id === id)
+        const trimmed = name.trim()
+
+        if (!found || trimmed === '' || trimmed === found.name) {
+          return
+        }
+
+        const taken = resolveIngredient(
+          trimmed,
+          all.filter((ingredient) => ingredient.id !== id),
+        )
+
+        if (taken) {
+          throw new IngredientNameTakenError(taken.id)
+        }
+
+        const key = matchKey(trimmed)
+        const aliases = found.aliases.filter((alias) => matchKey(alias) !== key)
+
+        await ingredients.save({
+          ...found,
+          name: trimmed,
+          aliases: aliasesTakingOver({ name: trimmed, aliases }, [found.name]),
+          updatedAt: clock.now(),
+        })
+      })
+    },
+
+    /**
+     * Makes two entries for the same product one: `to` keeps its name and its
+     * aisle, and takes the place of `from` in every recipe and list. Archived
+     * lists follow, or the statistics would forget what was bought.
+     */
+    async mergeIngredient(from: IngredientId, to: IngredientId): Promise<void> {
+      await queue.run(
+        [DataLock.Ingredients, DataLock.Recipes, DataLock.ShoppingLists],
+        async () => {
+          const [source, target] = await Promise.all([
+            ingredients.findById(from),
+            ingredients.findById(to),
+          ])
+
+          if (!source || !target || from === to) {
+            return
+          }
+
+          const at = clock.now()
+          const merge = { from, to }
+          const allRecipes = await recipes.findAll()
+          const allLists = await lists.findAll()
+          const recipesById = new Map(allRecipes.map((recipe) => [recipe.id, recipe]))
+
+          const changedRecipes = allRecipes
+            .map((recipe) => mergeInRecipe(recipe, merge, at))
+            .filter((recipe) => recipe !== recipesById.get(recipe.id))
+          const changedLists = allLists
+            .map((list) => mergeInList(list, merge, recipesById, at))
+            .filter((list, index) => list !== allLists[index])
+
+          await ingredients.correct({
+            ingredients: [
+              {
+                ...target,
+                aliases: aliasesTakingOver(target, [source.name, ...source.aliases]),
+                updatedAt: at,
+              },
+              { ...source, deletedAt: at, updatedAt: at },
+            ],
+            recipes: changedRecipes,
+            lists: changedLists,
+          })
+        },
+      )
+    },
+
+    /** What deleting an ingredient would run into, or take with it. */
+    async findIngredientUse(id: IngredientId): Promise<IngredientUse> {
+      const [users, active] = await Promise.all([recipes.findByIngredient(id), lists.getActive()])
+
+      return {
+        recipeNames: users.map((recipe) => recipe.name),
+        isOnList: active?.freeItems.some((item) => item.ingredientId === id) ?? false,
+      }
+    },
+
+    /**
+     * Deletes an ingredient nobody wants any more, off the shopping list too.
+     * Refused while a recipe uses it, like `deleteIngredient`.
+     */
+    async discardIngredient(id: IngredientId): Promise<void> {
+      await queue.run(
+        [DataLock.Ingredients, DataLock.Recipes, DataLock.ShoppingLists],
+        async () => {
+          await requireUnused(id)
+          const found = await ingredients.findById(id)
+
+          if (!found) {
+            return
+          }
+
+          const at = clock.now()
+          const active = await lists.getActive()
+          const isOnList = active?.freeItems.some((item) => item.ingredientId === id)
+
+          await ingredients.correct({
+            ingredients: [{ ...found, deletedAt: at, updatedAt: at }],
+            recipes: [],
+            lists: active && isOnList ? [withoutIngredient(active, id, at)] : [],
+          })
+        },
+      )
+    },
+
     /** Blocked while a recipe still uses it, listing which ones (§14.1). */
     async deleteIngredient(id: IngredientId): Promise<void> {
       // Both locks: a recipe saved in between must not start using an
       // ingredient this has just decided nobody uses.
       await queue.run([DataLock.Ingredients, DataLock.Recipes], async () => {
-        const users = await recipes.findByIngredient(id)
-
-        if (users.length > 0) {
-          throw new IngredientInUseError(users.map((recipe) => recipe.name))
-        }
-
+        await requireUnused(id)
         await ingredients.softDelete(id, clock.now())
       })
     },

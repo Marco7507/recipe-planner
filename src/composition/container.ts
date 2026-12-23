@@ -95,6 +95,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
     catalog: createCatalogService({
       ingredients,
       recipes,
+      lists,
       settings,
       clock,
       ids,

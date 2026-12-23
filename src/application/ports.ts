@@ -57,12 +57,21 @@ export interface RecipeRepository {
   observeAll(): Subscribable<readonly Recipe[]>
 }
 
+/** Everything one correction of the catalogue changes, in recipes and lists too. */
+export interface CatalogCorrection {
+  readonly ingredients: readonly Ingredient[]
+  readonly recipes: readonly Recipe[]
+  readonly lists: readonly ShoppingList[]
+}
+
 export interface IngredientRepository {
   findById(id: IngredientId): Promise<Ingredient | null>
   findAll(): Promise<readonly Ingredient[]>
   save(ingredient: Ingredient): Promise<void>
   saveAll(ingredients: readonly Ingredient[]): Promise<void>
   softDelete(id: IngredientId, at: number): Promise<void>
+  /** Publishes the whole correction, or none of it. */
+  correct(correction: CatalogCorrection): Promise<void>
   observeAll(): Subscribable<readonly Ingredient[]>
 }
 
