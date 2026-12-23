@@ -13,12 +13,14 @@ import { Field, TextInput } from '../form-field'
 const MAX_SUGGESTIONS = 3
 
 /**
- * Corrects the ingredient on screen during the tidy-up (§8.6): another name,
- * the ingredient it duplicates, or nothing at all. It takes the place of the
- * aisles, so filing stays a single tap for everything that needs no correction.
+ * Corrects the name of an ingredient, or replaces it by the one it duplicates
+ * (SPEC.md §8.6). Shown in place of the screen it was opened from — the aisles
+ * of the tidy-up, the fields of the catalogue — so both stay uncluttered.
  */
-export function TidyIngredientEditor(props: {
+export function IngredientNameForm(props: {
   ingredient: Ingredient
+  /** For a screen that has no delete button of its own. */
+  canDelete?: boolean
   onClose: () => void
   /** The ingredient no longer exists: deleted, or replaced by another. */
   onGone: () => void
@@ -210,15 +212,17 @@ export function TidyIngredientEditor(props: {
           {fr.common.save}
         </Button>
       </div>
-      <Button
-        variant="danger"
-        fullWidth
-        icon={<Trash2 size={17} />}
-        disabled={busy}
-        onClick={() => void askToDelete()}
-      >
-        {fr.settings.ingredientDelete}
-      </Button>
+      {props.canDelete ? (
+        <Button
+          variant="danger"
+          fullWidth
+          icon={<Trash2 size={17} />}
+          disabled={busy}
+          onClick={() => void askToDelete()}
+        >
+          {fr.settings.ingredientDelete}
+        </Button>
+      ) : null}
     </form>
   )
 }

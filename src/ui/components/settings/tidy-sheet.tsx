@@ -11,8 +11,8 @@ import { useSubscribable } from '../../hooks/use-subscribable'
 import { Button, IconButton } from '../button'
 import { useToast } from '../toast'
 import { Sheet } from '../sheet'
+import { IngredientNameForm } from './ingredient-name-form'
 import type { SettingsSheetProps } from './sheet-props'
-import { TidyIngredientEditor } from './tidy-ingredient-editor'
 
 /**
  * "Ranger mes ingrédients" — the deferred half of §1.1: one tap per item, the
@@ -103,8 +103,9 @@ function TidyRun() {
             transition={{ duration: 0.16 }}
           >
             {editingId === current.id ? (
-              <TidyIngredientEditor
+              <IngredientNameForm
                 ingredient={current}
+                canDelete
                 onClose={() => setEditingId(null)}
                 onGone={() => leave(current)}
               />

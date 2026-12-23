@@ -6,13 +6,14 @@ import type { IngredientId } from '../../../domain/model/identifiers'
 import type { Ingredient } from '../../../domain/model/ingredient'
 import { COUNT_UNITS, Unit } from '../../../domain/model/unit'
 import { matchKey } from '../../../domain/text'
-import { Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '../button'
 import { Field, SelectInput, TextInput } from '../form-field'
 import { formatAisle } from '../../format/aisle-label'
 import { fr } from '../../i18n/fr'
 import { useSubscribable } from '../../hooks/use-subscribable'
 import { Sheet } from '../sheet'
+import { IngredientNameForm } from './ingredient-name-form'
 import type { SettingsSheetProps } from './sheet-props'
 import { useToast } from '../toast'
 
@@ -41,12 +42,16 @@ export function CatalogSheet(props: SettingsSheetProps) {
   // what the sheet shows is always what is stored, never a copy taken when it
   // opened and quietly written back later.
   const [editingId, setEditingId] = useState<IngredientId | null>(null)
-  const [aliasDraft, setAliasDraft] = useState('')
+  // Null until typed in: renaming can add an alias, and a draft taken when the
+  // editor opened would write the list back without it on closing.
+  const [aliasDraft, setAliasDraft] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
   const editing = (ingredients.data ?? []).find((item) => item.id === editingId) ?? null
 
   const openEditor = (ingredient: Ingredient) => {
     setEditingId(ingredient.id)
-    setAliasDraft(ingredient.aliases.join(', '))
+    setAliasDraft(null)
+    setRenaming(false)
   }
 
   const closeEditor = () => {
@@ -58,6 +63,10 @@ export function CatalogSheet(props: SettingsSheetProps) {
   }
 
   const saveAliases = (ingredient: Ingredient) => {
+    if (aliasDraft === null) {
+      return
+    }
+
     const aliases = splitAliases(aliasDraft)
 
     if (aliases.join(',') !== ingredient.aliases.join(',')) {
@@ -146,19 +155,42 @@ export function CatalogSheet(props: SettingsSheetProps) {
         title={editing?.name ?? ''}
         onClose={closeEditor}
         footer={
-          <Button
-            variant="danger"
-            size="lg"
-            fullWidth
-            icon={<Trash2 size={17} />}
-            onClick={() => editing && void remove(editing)}
-          >
-            {fr.common.delete}
-          </Button>
+          renaming ? null : (
+            <Button
+              variant="danger"
+              size="lg"
+              fullWidth
+              icon={<Trash2 size={17} />}
+              onClick={() => editing && void remove(editing)}
+            >
+              {fr.common.delete}
+            </Button>
+          )
         }
       >
-        {editing ? (
+        {editing && renaming ? (
+          <IngredientNameForm
+            ingredient={editing}
+            onClose={() => setRenaming(false)}
+            onGone={() => setEditingId(null)}
+          />
+        ) : null}
+
+        {editing && !renaming ? (
           <div className="space-y-4">
+            <div>
+              <p className="text-sm font-medium">{fr.settings.ingredientName}</p>
+              <button
+                type="button"
+                aria-label={fr.settings.ingredientEditLabel(editing.name)}
+                className="mt-1 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-3 py-2 text-left hover:bg-surface-sunken"
+                onClick={() => setRenaming(true)}
+              >
+                <span className="min-w-0 wrap-break-word">{editing.name}</span>
+                <Pencil size={16} className="shrink-0 text-ink-muted" aria-hidden />
+              </button>
+            </div>
+
             <Field label={fr.settings.ingredientAisle}>
               <SelectInput
                 value={availableAisle(editing.aisle, aisles)}
@@ -200,7 +232,7 @@ export function CatalogSheet(props: SettingsSheetProps) {
                 // A draft string, not the parsed list: parsing on every
                 // keystroke trimmed away the space in "tomate grappe" and the
                 // comma before a second alias as soon as they were typed.
-                value={aliasDraft}
+                value={aliasDraft ?? editing.aliases.join(', ')}
                 className="mt-1 w-full"
                 onChange={(event) => setAliasDraft(event.target.value)}
                 onBlur={() => saveAliases(editing)}

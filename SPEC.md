@@ -939,7 +939,8 @@ mentions are not counted as bought.
   When several results match, choose one from the list. Includes the
   `Masquer les articles de placard` toggle.
 - **Catalogue d'ingrédients**: search, edit aisle / default unit / aliases,
-  create, delete (blocked when in use, listing the recipes that use it).
+  create, delete (blocked when in use, listing the recipes that use it). A tap on
+  the name opens the rename and replace form described below.
 - **Ranger mes ingrédients**: batch tidy-up for everything auto-created with an
   inferred aisle (`isAisleInferred: true`). Surfaced as an optional card
   (`14 ingrédients à ranger`) leading to a fast one-tap-per-item flow — aisle
