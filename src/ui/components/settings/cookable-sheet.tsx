@@ -7,7 +7,7 @@ import { fr } from '../../i18n/fr'
 import { Sheet } from '../sheet'
 import type { SettingsSheetProps } from './sheet-props'
 
-/** "Qu'est-ce que je peux cuisiner ?" — the three sections of §5.9. */
+/** "Que puis-je cuisiner ?" — the three sections of §5.9. */
 export function CookableSheet(props: SettingsSheetProps) {
   const recipeBook = useRecipeService()
   const [results, setResults] = useState<readonly CookableRecipe[] | null>(null)
