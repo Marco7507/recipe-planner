@@ -1,48 +1,74 @@
-import { createBrowserRouter, Outlet, ScrollRestoration, useMatch } from 'react-router'
+import { useMotionValue } from 'motion/react'
+import { useRef, useState } from 'react'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router'
 // From `/dom`: the other one ignores `flushSync`, which the recipe search needs.
 import { RouterProvider } from 'react-router/dom'
 import { TabBar } from './components/tab-bar'
+import { scrollTabToTop, TabPager } from './components/tab-pager'
 import { CookModePage } from './routes/cook-mode-page'
-import { ListPage } from './routes/list-page'
 import { RecipeDetailPage } from './routes/recipe-detail-page'
 import { RecipeEditPage } from './routes/recipe-edit-page'
-import { RecipesPage } from './routes/recipes-page'
-import { SettingsPage } from './routes/settings-page'
-import { StatsPage } from './routes/stats-page'
+import { isTabPath, tabIndexOf, TabPath, TABS } from './tabs'
+
+/** Each tab's address as it was last left: Recettes keeps its filters there. */
+function useTabHrefs(): readonly string[] {
+  const { pathname, search } = useLocation()
+  const [searches, setSearches] = useState<Readonly<Record<string, string>>>({})
+
+  if (isTabPath(pathname)) {
+    const { path } = TABS[tabIndexOf(pathname)]!
+
+    if ((searches[path] ?? '') !== search) {
+      setSearches({ ...searches, [path]: search })
+    }
+  }
+
+  return TABS.map(({ path }) => path + (searches[path] ?? ''))
+}
 
 /**
- * What every screen sits in. The tab bar lives here, once, rather than inside
- * each screen: rebuilt on every navigation, its sliding pill was measured
- * against the scroll position of the page being left, and from the bottom of a
- * long page it flew in from off screen. Each screen also opens at the top, the
- * way a tab is expected to.
+ * What every screen sits in. The tabs and their bar live here, once, and stay
+ * mounted: the pages slide between each other, the pill follows them, and a tab
+ * is found again where it was left. The screens opened from a tab come through
+ * the outlet, over the hidden pager.
  */
 function Shell() {
   // Cook mode is full screen: no tab bar, no header (§8.4).
   const cooking = useMatch('/recipes/:id/cook')
+  const { pathname } = useLocation()
+  const pagerRef = useRef<HTMLDivElement>(null)
+  const progress = useMotionValue(tabIndexOf(pathname))
+  const hrefs = useTabHrefs()
+
+  const backToTop = (index: number) => {
+    if (isTabPath(pathname) && index === tabIndexOf(pathname)) {
+      scrollTabToTop(pagerRef.current, index)
+    }
+  }
 
   return (
     <>
+      <TabPager ref={pagerRef} progress={progress} hrefs={hrefs} />
       <Outlet />
-      {cooking ? null : <TabBar />}
+      {cooking ? null : <TabBar progress={progress} hrefs={hrefs} onTap={backToTop} />}
       <ScrollRestoration />
     </>
   )
 }
 
-/** The four tabs of SPEC.md §8, plus the screens they open. */
+/** The four tabs of SPEC.md §8, drawn by the pager, plus the screens they open. */
 const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
-      { path: '/', element: <ListPage /> },
-      { path: '/recipes', element: <RecipesPage /> },
+      { path: TabPath.List, element: null },
+      { path: TabPath.Recipes, element: null },
       { path: '/recipes/new', element: <RecipeEditPage /> },
       { path: '/recipes/:id', element: <RecipeDetailPage /> },
       { path: '/recipes/:id/edit', element: <RecipeEditPage /> },
       { path: '/recipes/:id/cook', element: <CookModePage /> },
-      { path: '/stats', element: <StatsPage /> },
-      { path: '/settings', element: <SettingsPage /> },
+      { path: TabPath.Stats, element: null },
+      { path: TabPath.Settings, element: null },
     ],
   },
 ])

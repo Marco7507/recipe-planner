@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   DIET_TAGS,
@@ -13,6 +13,7 @@ import {
 import { formatDuration } from '../format/date'
 import { formatTag, formatTagFamily } from '../format/tag-label'
 import { fr } from '../i18n/fr'
+import { useIsTabActive } from '../tab-active-context'
 import { Button } from './button'
 import { Chip } from './chip'
 import { Sheet } from './sheet'
@@ -77,7 +78,18 @@ export type SetRecipeFilters = (patch: Partial<RecipeFilters>) => void
  * does not undo a chip.
  */
 export function useRecipeFilters(): [RecipeFilters, SetRecipeFilters] {
-  const [params, setParams] = useSearchParams()
+  const [current, setParams] = useSearchParams()
+  const isActive = useIsTabActive()
+
+  // The page stays mounted while another one is on screen, whose address says
+  // nothing about these filters: it keeps the last ones that were its own.
+  const [own, setOwn] = useState(current)
+
+  if (isActive && own !== current) {
+    setOwn(current)
+  }
+
+  const params = isActive ? current : own
 
   const sortParam = params.get('sort') ?? ''
   const maxParam = Number(params.get('max'))

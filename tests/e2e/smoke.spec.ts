@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { recipeCard } from './support'
+import { openTab, recipeCard, screenTitle } from './support'
 
 /** The app must boot, seed itself and render — offline, on a phone. */
 test('boots, seeds and navigates between the four tabs', async ({ page }) => {
@@ -13,17 +13,17 @@ test('boots, seeds and navigates between the four tabs', async ({ page }) => {
   })
 
   await page.goto('/')
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
+  await expect(screenTitle(page)).toHaveText('Liste de courses')
 
-  await page.getByTestId(TestId.TabRecipes).click()
+  await openTab(page, TestId.TabRecipes)
   // The seed has to have landed for the book to have anything in it.
   await expect(recipeCard(page, 'Gratin dauphinois')).toBeVisible()
 
-  await page.getByTestId(TestId.TabStats).click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Statistiques')
+  await openTab(page, TestId.TabStats)
+  await expect(screenTitle(page)).toHaveText('Statistiques')
 
-  await page.getByTestId(TestId.TabSettings).click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Réglages')
+  await openTab(page, TestId.TabSettings)
+  await expect(screenTitle(page)).toHaveText('Réglages')
 
   expect(errors).toEqual([])
 })

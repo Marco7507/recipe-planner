@@ -794,6 +794,14 @@ Réglages. It was removed: nobody could tell from the app what to put there.
 
 Bottom tab bar, four tabs, respecting `env(safe-area-inset-bottom)`:
 **Liste** · **Recettes** · **Stats** · **Réglages**.
+
+**Swiping sideways moves between them**, the page following the finger and the
+bar's pill with it; past half the screen, or on a quick flick, the next page
+takes over. Tapping a tab slides there the same way. A tab is found again as it
+was left — scroll position, and the filters of Recettes — and tapping the tab
+you are on goes back to its top. Nothing swipes under a sheet or on the screens
+opened from a tab (recipe, form); cook mode has its own swipe (§8.4).
+
 Tap targets ≥ 44 px. No hover-dependent interaction. Light and dark via
 `prefers-color-scheme`. French decimal comma everywhere via `Intl.NumberFormat('fr-FR')`.
 
@@ -1062,6 +1070,8 @@ Fully deterministic, no DOM, and each test gets a fresh database.
    the others are imported with their ingredients and steps.
 8. Export a backup → delete a recipe and add an item → restore the file → the
    recipe is back and the later item is gone.
+9. Swipe across the four tabs and back → each is found as it was left, scrolling
+   down does not change tab, an open sheet holds the page still.
 
 Only the main journeys are tested this way; variants and edge cases belong to
 the faster suites above. Elements are found by `data-testid`, declared in

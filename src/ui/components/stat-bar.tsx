@@ -14,7 +14,9 @@ export function StatBar(props: {
   index?: number
 }) {
   return (
-    <li className="py-1.5">
+    // Grows each time it comes into view, not once when mounted: the tab is
+    // mounted off screen, before anyone has swiped to it.
+    <motion.li className="py-1.5" initial="empty" whileInView="full">
       <div className="flex items-baseline justify-between gap-3">
         <span className="truncate text-sm">{props.label}</span>
         <span className="shrink-0 text-sm font-medium text-ink-muted tabular-nums">
@@ -25,16 +27,20 @@ export function StatBar(props: {
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-sunken">
         <motion.div
           className={`h-full rounded-full ${props.muted ? 'bg-line-strong' : 'bg-accent'}`}
-          initial={{ width: 0 }}
-          animate={{ width: `${Math.max(2, Math.round(props.ratio * 100))}%` }}
-          transition={{
-            duration: 0.5,
-            delay: Math.min((props.index ?? 0) * 0.04, 0.4),
-            ease: [0.22, 1, 0.36, 1],
+          variants={{
+            empty: { width: 0 },
+            full: {
+              width: `${Math.max(2, Math.round(props.ratio * 100))}%`,
+              transition: {
+                duration: 0.5,
+                delay: Math.min((props.index ?? 0) * 0.04, 0.4),
+                ease: [0.22, 1, 0.36, 1],
+              },
+            },
           }}
         />
       </div>
-    </li>
+    </motion.li>
   )
 }
 

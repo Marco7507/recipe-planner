@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { recipeCard } from './support'
+import { openTab, recipeCard, screenTitle } from './support'
 
 /** Flow 5 of SPEC.md §11.5: from "what do I feel like?" to the shopping list. */
 test('finds a recipe by search and filters, and adds it to the list', async ({ page }) => {
@@ -25,7 +25,7 @@ test('finds a recipe by search and filters, and adds it to the list', async ({ p
 
   // Back from a recipe returns to the same search, not to the whole book.
   await page.getByTestId(TestId.RecipeCardLink).click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Salade de lentilles')
+  await expect(screenTitle(page)).toHaveText('Salade de lentilles')
   await page.goBack()
   await expect(search).toHaveValue('salade')
   await expect(cards).toHaveCount(1)
@@ -36,7 +36,7 @@ test('finds a recipe by search and filters, and adds it to the list', async ({ p
   await search.fill('')
   await expect(recipeCard(page, 'Gratin dauphinois')).toBeVisible()
 
-  await page.getByTestId(TestId.TabList).click()
+  await openTab(page, TestId.TabList)
   await expect(page.getByTestId(TestId.DishRow)).toHaveCount(1)
   await expect(page.getByTestId(TestId.DishRow)).toContainText('Salade de lentilles')
   await expect(

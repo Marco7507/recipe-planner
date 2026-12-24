@@ -152,12 +152,25 @@ Mechanisms that span several files:
   `infrastructure/dexie/database.ts` and a test in
   `tests/repositories/migration.test.ts` — and `backup-service.ts` must upgrade
   the same shape in an older export.
-- **App shell.** `ui/app.tsx` wraps every route in a shell that renders the tab
-  bar once (a `layoutRoot`, so its sliding pill ignores page scroll) and a
-  `ScrollRestoration`. Screens render `Screen` from `ui/components/layout.tsx`,
-  which measures its sticky header into `--header-height`.
-- **Bottom sheets** (`ui/components/sheet.tsx`) push a history entry so the
-  Android back gesture closes the top one, and keep a stack so only the
+- **App shell.** The shell in `ui/app.tsx` renders the four tabs once, side by
+  side, in `ui/components/tab-pager.tsx`, and the bar under them; the screens
+  opened from a tab come through the outlet, over the hidden pager. A swipe is
+  native scrolling with snap points, not script. Consequences to keep in mind:
+  - **All four tabs stay mounted**, so nothing in a tab may rely on being
+    mounted when it is opened, and each scrolls in its own box, not the window.
+    The ones not in front are `inert`.
+  - The address is the source of truth: a settled swipe navigates, a navigation
+    scrolls. A tab that keeps state in the URL checks `useIsTabActive()` first —
+    otherwise it reads its neighbour's.
+  - `position: fixed` inside a tab is fixed to that tab and slides with it; a
+    fixed strip wider than its buttons needs `pointer-events-none`, or it blocks
+    scrolling. What must cover the whole screen is portalled to the body.
+  - A focused field makes the browser snap back to its page: the pager blurs it
+    when a swipe starts.
+  - Screens render `Screen` from `ui/components/layout.tsx`, which measures its
+    sticky header into `--header-height`.
+- **Bottom sheets** (`ui/components/sheet.tsx`) are portalled to the body. They
+  push a history entry so the Android back gesture closes the top one, and keep a stack so only the
   innermost answers Escape and the page scroll unlocks when the last closes.
   A command that leaves the page from inside a sheet closes it first with
   `closeSheetBeforeLeaving`, or the late history "back" undoes the navigation.
@@ -246,7 +259,9 @@ tests; `renderInApp` in `tests/support/ui.tsx` stubs services), `fixtures/`
 variants and edge cases in the faster suites. They find elements with
 `getByTestId(TestId.X)`: the ids live in the `TestId` enum of
 `src/ui/test-ids.ts`, imported by both the components and the specs. Repeated
-elements share one id and are narrowed down by their text. `Chip`, `Tagline` and
+elements share one id and are narrowed down by their text. The other tabs are
+mounted too: use `openTab`, `screenTitle` and `onScreen` from
+`tests/e2e/support.ts` for what several tabs have. `Chip`, `Tagline` and
 `StatCard` take a `testId` prop; the other primitives pass `data-testid` through.
 Component tests keep using roles and labels, which is what checks accessibility.
 

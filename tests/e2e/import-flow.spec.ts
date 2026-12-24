@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { recipeCard } from './support'
+import { recipeCard, screenTitle } from './support'
 
 const TEXT = `# Tarte importée
 4 personnes · 1 h 20
@@ -42,7 +42,7 @@ test('imports the recipes pasted as text, except those already in the book', asy
   await expect(recipeCard(page, 'Gratin dauphinois')).toHaveCount(1)
   await recipeCard(page, 'Tarte importée').getByTestId(TestId.RecipeCardLink).click()
 
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Tarte importée')
+  await expect(screenTitle(page)).toHaveText('Tarte importée')
   await expect(page.getByTestId(TestId.RecipeSummary)).toHaveText('4 portions · 1 h 20')
   await expect(page.getByTestId(TestId.RecipeIngredient)).toHaveCount(2)
   await expect(page.getByTestId(TestId.RecipeStep)).toHaveCount(2)
