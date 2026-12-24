@@ -38,6 +38,9 @@ requests and pushes to `main`. See [the handoff checklist](AGENTS.md#before-hand
 
 ## What it does
 
+Four tabs, side by side: swipe with a finger to go from one to the next, and find
+each again where you left it.
+
 - **Liste** — a sticky quick-add field that parses as you type (`2 kg pommes de
 terre` → `2 kg · Pommes de terre · Fruits & légumes`), lines grouped under
   sticky aisle headers in your store's order, tap to tick, delete with undo,

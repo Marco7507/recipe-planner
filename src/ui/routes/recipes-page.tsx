@@ -195,8 +195,10 @@ export function RecipesPage() {
         </AnimatePresence>
       </ul>
 
+      {/* As wide as the page: only the button and its menu take touches, or a
+          finger scrolling the list from beside them would move nothing. */}
       <div
-        className="fixed inset-x-0 z-20 mx-auto flex max-w-xl flex-col items-end gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 z-20 mx-auto flex max-w-xl flex-col items-end gap-2 px-4 *:pointer-events-auto"
         style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
       >
         <AnimatePresence>

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { fr } from '../i18n/fr'
 import { IconButton } from './button'
@@ -7,8 +8,7 @@ import { TestId } from '../test-ids'
 
 /**
  * A bottom sheet: the phone-shaped way to open a secondary screen without
- * losing the one underneath. It slides in, the backdrop fades, and both respect
- * `prefers-reduced-motion` through Motion's own handling.
+ * losing the one underneath. It slides in while the backdrop fades.
  */
 /**
  * The sheets open right now, innermost last. Only the innermost one answers
@@ -109,7 +109,9 @@ export function Sheet(props: {
     }
   }, [open])
 
-  return (
+  // On the body: a tab is a box of its own that slides, and a sheet opened from
+  // one has to cover the tab bar and stay put.
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <div className="fixed inset-0 z-40 flex flex-col justify-end">
@@ -158,6 +160,7 @@ export function Sheet(props: {
           </motion.div>
         </div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

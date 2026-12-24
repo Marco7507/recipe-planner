@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
+import { onScreen, openTab, screenTitle } from './support'
 
 /** Flow 1 of SPEC.md §11.5, end to end through the real app. */
 test('a recipe goes from the book to the shop, and shows up in the statistics', async ({
@@ -11,7 +12,7 @@ test('a recipe goes from the book to the shop, and shows up in the statistics', 
   await expect(addRecipe.getByRole('button')).toHaveCount(0)
   await addRecipe.focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Recettes')
+  await expect(screenTitle(page)).toHaveText('Recettes')
 
   await page.goto('/recipes/new')
 
@@ -19,17 +20,17 @@ test('a recipe goes from the book to the shop, and shows up in the statistics', 
   await page.getByTestId(TestId.RecipeFormIngredients).fill('400 g tomates\n2 oignons')
   await page.getByTestId(TestId.RecipeFormSave).click()
 
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Tarte du test')
+  await expect(screenTitle(page)).toHaveText('Tarte du test')
 
   // The recipe was saved for 2 servings; ask for 3 and the quantities follow.
-  await page.getByTestId(TestId.StepperIncrease).click()
-  await page.getByTestId(TestId.StepperIncrease).click()
-  await expect(page.getByTestId(TestId.StepperValue)).toHaveText('3')
+  await onScreen(page, TestId.StepperIncrease).click()
+  await onScreen(page, TestId.StepperIncrease).click()
+  await expect(onScreen(page, TestId.StepperValue)).toHaveText('3')
 
   await page.getByTestId(TestId.RecipeAddToList).click()
 
-  await page.getByTestId(TestId.TabList).click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
+  await openTab(page, TestId.TabList)
+  await expect(screenTitle(page)).toHaveText('Liste de courses')
 
   // 400 g for 2 servings, scaled to 3.
   const tomatoes = page.getByTestId(TestId.ShoppingLine).filter({ hasText: 'tomates' })
@@ -46,8 +47,8 @@ test('a recipe goes from the book to the shop, and shows up in the statistics', 
   await page.getByTestId(TestId.CompleteShoppingConfirm).click()
   await expect(page.getByText('Votre liste est vide.')).toBeVisible()
 
-  await expect(page.getByTestId(TestId.RecentShopping)).toHaveCount(0)
-  await page.getByTestId(TestId.TabRecipes).click()
+  await expect(onScreen(page, TestId.RecentShopping)).toHaveCount(0)
+  await openTab(page, TestId.TabRecipes)
   const recent = page.getByTestId(TestId.RecentShopping)
   await expect(recent.locator('time')).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/)
   const recipe = recent.getByTestId(TestId.RecentShoppingRecipe)
@@ -61,14 +62,14 @@ test('a recipe goes from the book to the shop, and shows up in the statistics', 
   await expect(recipe).toContainText('Tarte du test')
   await expect(recipe).toContainText('3 portions')
   await recipe.click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Tarte du test')
+  await expect(screenTitle(page)).toHaveText('Tarte du test')
 
-  await page.getByTestId(TestId.TabSettings).click()
+  await openTab(page, TestId.TabSettings)
   await page.getByTestId(TestId.SettingsHistory).click()
   await expect(page.getByTestId(TestId.HistoryEntry)).toHaveCount(1)
   await page.getByTestId(TestId.SheetClose).click()
 
-  await page.getByTestId(TestId.TabStats).click()
+  await openTab(page, TestId.TabStats)
   const topSelected = page.getByTestId(TestId.StatsTopSelected)
   await expect(topSelected).toContainText('Tarte du test')
   await expect(topSelected).toContainText('1 fois')

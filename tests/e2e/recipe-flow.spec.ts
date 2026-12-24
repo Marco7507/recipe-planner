@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { createRecipe, recipeCard } from './support'
+import { createRecipe, recipeCard, screenTitle } from './support'
 
 /** Flow 4 of SPEC.md §11.5: the life of a recipe in the book. */
 test('creates a recipe, edits it, then deletes it', async ({ page }) => {
@@ -33,9 +33,9 @@ test('creates a recipe, edits it, then deletes it', async ({ page }) => {
   await page.getByTestId(TestId.RecipeFormSave).click()
 
   // Read back after a reload: what matters is what was stored.
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Tarte modifiée')
+  await expect(screenTitle(page)).toHaveText('Tarte modifiée')
   await page.reload()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Tarte modifiée')
+  await expect(screenTitle(page)).toHaveText('Tarte modifiée')
   await expect(page.getByTestId(TestId.RecipeSummary)).toContainText('45 min')
   await expect(page.getByTestId(TestId.RecipeTag)).toHaveText(['Végétarien'])
   await expect(ingredients).toHaveCount(3)
@@ -44,7 +44,7 @@ test('creates a recipe, edits it, then deletes it', async ({ page }) => {
   await page.getByTestId(TestId.RecipeDelete).click()
   await page.getByTestId(TestId.RecipeDeleteConfirm).click()
 
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Recettes')
+  await expect(screenTitle(page)).toHaveText('Recettes')
   await expect(recipeCard(page, 'Gratin dauphinois')).toBeVisible()
   await expect(recipeCard(page, 'Tarte modifiée')).toHaveCount(0)
 

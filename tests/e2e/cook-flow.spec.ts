@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { createRecipe } from './support'
+import { createRecipe, openTab, screenTitle } from './support'
 
 /** Flow 6 of SPEC.md §11.5: cooking a recipe step by step, and keeping track of it. */
 test('follows a recipe in cook mode and records that it was cooked', async ({ page }) => {
@@ -32,14 +32,14 @@ test('follows a recipe in cook mode and records that it was cooked', async ({ pa
   await expect(progress).toHaveText('Étape 3 / 3')
 
   await page.getByTestId(TestId.CookFinish).click()
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Soupe du test')
+  await expect(screenTitle(page)).toHaveText('Soupe du test')
 
   await page.getByTestId(TestId.RecipeLogCooking).click()
   await page.getByTestId(TestId.RecipeRating).filter({ hasText: 'Excellent' }).click()
 
   // The sheet covers the tab bar until it is gone.
   await expect(page.getByTestId(TestId.RecipeRating)).toHaveCount(0)
-  await page.getByTestId(TestId.TabStats).click()
+  await openTab(page, TestId.TabStats)
   const cooked = page.getByTestId(TestId.StatsLastCooked)
   await expect(cooked).toContainText('Soupe du test')
   await expect(cooked).toContainText("aujourd'hui")

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
-import { recipeCard } from './support'
+import { openTab, recipeCard, screenTitle } from './support'
 
 /**
  * SPEC.md §10: the app must be fully functional in airplane mode, including on
@@ -12,7 +12,7 @@ test('works with the network cut off, and keeps what was typed offline', async (
   context,
 }) => {
   await page.goto('/')
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
+  await expect(screenTitle(page)).toHaveText('Liste de courses')
 
   // Wait for the service worker to take control of the page.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
@@ -22,7 +22,7 @@ test('works with the network cut off, and keeps what was typed offline', async (
   await context.setOffline(true)
   await page.reload()
 
-  await expect(page.getByTestId(TestId.ScreenTitle)).toHaveText('Liste de courses')
+  await expect(screenTitle(page)).toHaveText('Liste de courses')
 
   const quickAdd = page.getByTestId(TestId.QuickAddInput)
   await quickAdd.fill('2 kg pommes de terre')
@@ -31,7 +31,7 @@ test('works with the network cut off, and keeps what was typed offline', async (
     page.getByTestId(TestId.ShoppingLine).filter({ hasText: 'pommes de terre' }),
   ).toBeVisible()
 
-  await page.getByTestId(TestId.TabRecipes).click()
+  await openTab(page, TestId.TabRecipes)
   await expect(recipeCard(page, 'Gratin dauphinois')).toBeVisible()
 
   // And it survives a reload while still offline: the data is in IndexedDB.
