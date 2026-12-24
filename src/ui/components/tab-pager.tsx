@@ -38,6 +38,12 @@ const PAGES: Record<TabPath, ReactElement> = {
   [TabPath.Settings]: <SettingsPage />,
 }
 
+/**
+ * Sliding to a tapped tab, whatever the distance. The browser's own smooth
+ * scroll takes twice as long and cannot be told otherwise.
+ */
+const SLIDE = { duration: 0.18, ease: [0.22, 1, 0.36, 1] } as const
+
 /** Without `scrollend` (Safari before 26.2), a pause this long ends the swipe. */
 const SETTLE_MS = 150
 
@@ -82,16 +88,42 @@ export function TabPager(props: {
     const slides = open && wasOpen.current
     wasOpen.current = open
 
+    // Snapping would pull each step of a slide back to a page. Set before the
+    // position is read, so a slide cut short by another tap carries on from there.
+    pager.style.scrollSnapType = slides ? 'none' : ''
+
     const left = index * pager.clientWidth
     setNearest(index)
 
-    if (Math.abs(pager.scrollLeft - left) > 1) {
-      slidingTo.current = slides ? index : null
-      pager.scrollTo({ left, behavior: slides ? 'smooth' : 'instant' })
+    if (!slides) {
+      pager.scrollTo({ left, behavior: 'instant' })
+      animate(progress, index, { type: 'spring', stiffness: 420, damping: 34 })
+      return
     }
 
-    if (!slides) {
-      animate(progress, index, { type: 'spring', stiffness: 420, damping: 34 })
+    // Already there: this navigation is the swipe itself, settled.
+    if (Math.abs(pager.scrollLeft - left) <= 1) {
+      pager.style.scrollSnapType = ''
+      return
+    }
+
+    slidingTo.current = index
+
+    const slide = animate(pager.scrollLeft, left, {
+      ...SLIDE,
+      onUpdate: (at) => {
+        pager.scrollLeft = at
+      },
+      onComplete: () => {
+        slidingTo.current = null
+        pager.style.scrollSnapType = ''
+      },
+    })
+
+    return () => {
+      slide.stop()
+      slidingTo.current = null
+      pager.style.scrollSnapType = ''
     }
   }, [index, open, pagerRef, progress])
 
@@ -100,16 +132,16 @@ export function TabPager(props: {
   const settle = () => {
     const pager = pagerRef.current
 
-    if (!pager || !open) {
+    // Every step of a slide "ends" a scroll: only a swipe has something to settle.
+    if (!pager || !open || slidingTo.current !== null) {
       return
     }
 
-    slidingTo.current = null
     const at = Math.round(pager.scrollLeft / pager.clientWidth)
     const isSnapped = Math.abs(pager.scrollLeft - at * pager.clientWidth) <= 2
     const href = hrefs[at]
 
-    // A slide replaced by another one can also "end", halfway between two pages.
+    // Between two pages, the swipe is still being settled.
     if (isSnapped && at !== index && href !== undefined) {
       void navigate(href)
     }
@@ -124,13 +156,14 @@ export function TabPager(props: {
 
     // A field left focused holds its page: when the layout changes mid-swipe the
     // browser snaps back to the page with the focus, and the swipe is undone.
+    const at = pager.scrollLeft / pager.clientWidth
+    const isSwiping = slidingTo.current === null && Math.abs(at - index) > 0.01
     const focused = document.activeElement
 
-    if (slidingTo.current === null && focused instanceof HTMLElement && pager.contains(focused)) {
+    if (isSwiping && focused instanceof HTMLElement && pager.contains(focused)) {
       focused.blur()
     }
 
-    const at = pager.scrollLeft / pager.clientWidth
     progress.stop()
     progress.set(at)
     setNearest(slidingTo.current ?? Math.round(at))
