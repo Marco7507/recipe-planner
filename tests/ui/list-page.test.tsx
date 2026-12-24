@@ -153,6 +153,17 @@ describe('ticking', () => {
     expect(shoppingList.toggleLineChecked).toHaveBeenCalledWith('ingredient:tomates', true)
   })
 
+  it('says when the last line goes in the basket, and only then', async () => {
+    const { user } = setup([line('tomates'), line('lait'), line('pain', { isChecked: true })])
+    await user.click(screen.getByRole('checkbox', { name: 'tomates' }))
+    expect(screen.queryByText('Tout est dans le panier')).toBeNull()
+    cleanup()
+
+    const last = setup([line('lait'), line('pain', { isChecked: true })])
+    await last.user.click(screen.getByRole('checkbox', { name: 'lait' }))
+    expect(await screen.findByText('Tout est dans le panier')).toBeDefined()
+  })
+
   it('unticks a line that is already ticked', async () => {
     const { shoppingList, user } = setup([line('tomates', { isChecked: true })])
 

@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react'
 import { formatNumber } from '../format/quantity'
 import { TestId } from '../test-ids'
+import { RollingNumber } from './rolling-number'
 
 /**
  * Servings go in half steps and never below a half portion (§14.4).
@@ -40,8 +41,10 @@ export function Stepper(props: {
         data-testid={TestId.StepperValue}
         className="min-w-8 text-center text-sm font-semibold tabular-nums"
       >
-        {formatNumber(props.value)}
-        {props.suffix ? ` ${props.suffix}` : ''}
+        <RollingNumber value={props.value}>
+          {formatNumber(props.value)}
+          {props.suffix ? ` ${props.suffix}` : ''}
+        </RollingNumber>
       </span>
 
       <button

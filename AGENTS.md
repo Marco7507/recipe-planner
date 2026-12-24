@@ -169,6 +169,11 @@ Mechanisms that span several files:
     when a swipe starts.
   - Screens render `Screen` from `ui/components/layout.tsx`, which measures its
     sticky header into `--header-height`.
+- **Animations across screens.** A recipe's photo travels between its card and its
+  page as a copy laid over the screen (`ui/photo-flight.ts`), because both exist
+  at once and the recipe loads after the page changes; no `layoutId` between
+  tabs and screens. What a screen makes the Liste tab do (count a dish, jump)
+  goes through `useListTab()`.
 - **Bottom sheets** (`ui/components/sheet.tsx`) are portalled to the body. They
   push a history entry so the Android back gesture closes the top one, and keep a stack so only the
   innermost answers Escape and the page scroll unlocks when the last closes.

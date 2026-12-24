@@ -9,6 +9,7 @@
 export enum TestId {
   // Shell
   TabList = 'tab-list',
+  TabListBadge = 'tab-list-badge',
   TabRecipes = 'tab-recipes',
   TabStats = 'tab-stats',
   TabSettings = 'tab-settings',

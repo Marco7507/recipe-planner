@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
-import { BookOpen, ClipboardPaste, Files, Plus, Search, X } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, ClipboardPaste, Files, Plus, Search, X, Check } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
 import { matchesTagFilter } from '../../domain/model/tag'
@@ -19,9 +19,18 @@ import { RecentShoppingSection } from '../components/recent-shopping-section'
 import { RecipeThumb } from '../components/recipe-thumb'
 import { useToast } from '../components/toast'
 import { formatDuration, formatRelativeDate } from '../format/date'
+import { buzzTick } from '../haptics'
 import { fr } from '../i18n/fr'
+import { useListTab } from '../list-tab-context'
+import { landOnCard, openWithPhoto } from '../photo-flight'
+import { useIsTabActive } from '../tab-active-context'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { TestId } from '../test-ids'
+
+const photoIn = (list: HTMLElement | null, recipeId: string) =>
+  [...(list?.querySelectorAll<HTMLElement>('[data-photo-of]') ?? [])].find(
+    (picture) => picture.dataset.photoOf === recipeId,
+  ) ?? null
 
 /** Recettes (SPEC.md §8.3). */
 
@@ -30,6 +39,7 @@ export function RecipesPage() {
   const catalog = useCatalogService()
   const shoppingList = useShoppingListService()
   const toast = useToast()
+  const listTab = useListTab()
 
   const cards = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
@@ -106,13 +116,25 @@ export function RecipesPage() {
     }
 
     try {
+      buzzTick()
       await shoppingList.addRecipe(recipeId)
+      listTab.receiveDish(photoIn(cardsRef.current, recipeId))
       toast({ message: `${name} · ${fr.recipes.addedToList}` })
     } catch (cause) {
       console.error(cause)
       toast({ message: fr.common.error })
     }
   }
+
+  // Back from a recipe: its picture shrinks into the card it came from.
+  const cardsRef = useRef<HTMLUListElement>(null)
+  const isActive = useIsTabActive()
+
+  useLayoutEffect(() => {
+    if (isActive) {
+      landOnCard((recipeId) => photoIn(cardsRef.current, recipeId))
+    }
+  }, [isActive])
 
   const hasRecipes = (cards.data ?? []).length > 0
 
@@ -145,7 +167,7 @@ export function RecipesPage() {
         <EmptyState icon={<Search size={26} />} title={fr.recipes.noResults} />
       ) : null}
 
-      <ul className="space-y-2.5 py-3">
+      <ul ref={cardsRef} className="space-y-2.5 py-3">
         <AnimatePresence initial={false}>
           {visible.map((card) => (
             <motion.li
@@ -161,9 +183,12 @@ export function RecipesPage() {
               <Link
                 to={`/recipes/${card.recipe.id}`}
                 data-testid={TestId.RecipeCardLink}
+                onClick={() =>
+                  openWithPhoto(card.recipe.id, photoIn(cardsRef.current, card.recipe.id))
+                }
                 className="flex min-w-0 flex-1 items-center gap-3"
               >
-                <RecipeThumb recipe={card.recipe} size={56} />
+                <RecipeThumb recipe={card.recipe} size={56} photoOf={card.recipe.id} />
 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-base font-semibold">
@@ -183,12 +208,23 @@ export function RecipesPage() {
               </Link>
 
               <IconButton
-                label={`${fr.recipes.addToList} — ${card.recipe.name}`}
+                label={`${onList.has(card.recipe.id) ? fr.recipes.alreadyOnList : fr.recipes.addToList} — ${card.recipe.name}`}
                 variant="soft"
                 data-testid={TestId.RecipeCardAdd}
                 onClick={() => void addToList(card.recipe.id, card.recipe.name)}
               >
-                <Plus size={19} strokeWidth={2.5} />
+                <motion.span
+                  key={onList.has(card.recipe.id) ? 'on-list' : 'off-list'}
+                  initial={{ scale: 0.3, rotate: -60, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  {onList.has(card.recipe.id) ? (
+                    <Check size={19} strokeWidth={2.5} />
+                  ) : (
+                    <Plus size={19} strokeWidth={2.5} />
+                  )}
+                </motion.span>
               </IconButton>
             </motion.li>
           ))}
