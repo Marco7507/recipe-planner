@@ -25,7 +25,13 @@ function hueOf(name: string): number {
 const FRESH_HUES_START = 125
 const FRESH_HUES_SPAN = 120
 
-export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: string }) {
+export function RecipeThumb(props: {
+  recipe: Recipe
+  size?: number
+  className?: string
+  /** Finds the picture on the page, to animate from or to it. */
+  photoOf?: string
+}) {
   const container = useContainer()
   const photoId = props.recipe.photoId
 
@@ -78,6 +84,7 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
       <img
         src={url}
         alt=""
+        data-photo-of={props.photoOf}
         style={style}
         className={`shrink-0 rounded-xl object-cover ring-1 ring-black/5 ring-inset ${props.className ?? ''}`}
       />
@@ -89,6 +96,7 @@ export function RecipeThumb(props: { recipe: Recipe; size?: number; className?: 
   return (
     <div
       aria-hidden
+      data-photo-of={props.photoOf}
       style={{
         ...style,
         background: `linear-gradient(140deg, oklch(78% 0.1 ${hue}), oklch(60% 0.12 ${hue + 35}))`,

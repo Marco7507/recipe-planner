@@ -8,6 +8,8 @@ import { scrollTabToTop, TabPager } from './components/tab-pager'
 import { CookModePage } from './routes/cook-mode-page'
 import { RecipeDetailPage } from './routes/recipe-detail-page'
 import { RecipeEditPage } from './routes/recipe-edit-page'
+import { useListTabEffects } from './hooks/use-list-tab-effects'
+import { ListTabContext } from './list-tab-context'
 import { isTabPath, tabIndexOf, TabPath, TABS } from './tabs'
 
 /** Each tab's address as it was last left: Recettes keeps its filters there. */
@@ -39,6 +41,8 @@ function Shell() {
   const pagerRef = useRef<HTMLDivElement>(null)
   const progress = useMotionValue(tabIndexOf(pathname))
   const hrefs = useTabHrefs()
+  const isListOpen = tabIndexOf(pathname) === tabIndexOf(TabPath.List)
+  const { listTab, iconRef, added } = useListTabEffects(isListOpen)
 
   const backToTop = (index: number) => {
     if (isTabPath(pathname) && index === tabIndexOf(pathname)) {
@@ -47,12 +51,20 @@ function Shell() {
   }
 
   return (
-    <>
+    <ListTabContext value={listTab}>
       <TabPager ref={pagerRef} progress={progress} hrefs={hrefs} />
       <Outlet />
-      {cooking ? null : <TabBar progress={progress} hrefs={hrefs} onTap={backToTop} />}
+      {cooking ? null : (
+        <TabBar
+          progress={progress}
+          hrefs={hrefs}
+          onTap={backToTop}
+          listIconRef={iconRef}
+          addedDishes={added}
+        />
+      )}
       <ScrollRestoration />
-    </>
+    </ListTabContext>
   )
 }
 

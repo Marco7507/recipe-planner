@@ -1,7 +1,10 @@
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { Plus, ShoppingBasket } from 'lucide-react'
-import type { ShoppingListView } from '../../application/services/shopping-list-view'
+import type {
+  ShoppingListLine,
+  ShoppingListView,
+} from '../../application/services/shopping-list-view'
 import { useCatalogService, useShoppingListService } from '../container-context'
 import { Button } from '../components/button'
 import { GenerationSheet } from '../components/generation-sheet'
@@ -13,7 +16,9 @@ import { Sheet } from '../components/sheet'
 import { useToast } from '../components/toast'
 import { formatAisle } from '../format/aisle-label'
 import { groupByAisle } from '../lines'
+import { buzzDone, buzzTick } from '../haptics'
 import { fr } from '../i18n/fr'
+import { useListTab } from '../list-tab-context'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { TestId } from '../test-ids'
 
@@ -23,6 +28,7 @@ export function ListPage() {
   const shoppingList = useShoppingListService()
   const catalog = useCatalogService()
   const toast = useToast()
+  const listTab = useListTab()
 
   const view = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
   const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
@@ -38,6 +44,24 @@ export function ListPage() {
   // A dish with no ingredient yet (only its name, §1.1) still makes a list
   // worth completing — otherwise it could never count in the statistics.
   const hasContent = hasLines || (data?.entries.length ?? 0) > 0
+
+  const toggleLine = async (line: ShoppingListLine) => {
+    const isLast =
+      !line.isChecked && data !== undefined && data.checkedCount + 1 === data.totalCount
+
+    if (isLast) {
+      buzzDone()
+    } else {
+      buzzTick()
+    }
+
+    await shoppingList.toggleLineChecked(line.key, !line.isChecked)
+
+    if (isLast) {
+      listTab.celebrate()
+      toast({ message: fr.list.allChecked })
+    }
+  }
 
   const removeLine = async (key: string, label: string) => {
     const removed = await shoppingList.removeLine(key)
@@ -67,11 +91,24 @@ export function ListPage() {
         ) : null
       }
       sticky={
-        <QuickAddField
-          ingredients={ingredients.data ?? []}
-          settings={settings.data}
-          onSubmit={(text) => void shoppingList.addFreeItem(text)}
-        />
+        <>
+          <QuickAddField
+            ingredients={ingredients.data ?? []}
+            settings={settings.data}
+            onSubmit={(text) => void shoppingList.addFreeItem(text)}
+          />
+
+          {/* The counter in the header says the same in figures. */}
+          {hasLines ? (
+            <motion.div
+              aria-hidden
+              className="absolute inset-x-0 -bottom-px h-0.75 origin-left bg-success"
+              initial={false}
+              animate={{ scaleX: (data?.checkedCount ?? 0) / (data?.totalCount ?? 1) }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            />
+          ) : null}
+        </>
       }
     >
       <DishesSection
@@ -101,7 +138,7 @@ export function ListPage() {
                 <ShoppingLineRow
                   key={line.key}
                   line={line}
-                  onToggle={() => void shoppingList.toggleLineChecked(line.key, !line.isChecked)}
+                  onToggle={() => void toggleLine(line)}
                   onRemove={() => void removeLine(line.key, line.label)}
                   onDismissBadge={() => void shoppingList.dismissQuantityBadge(line.key)}
                 />

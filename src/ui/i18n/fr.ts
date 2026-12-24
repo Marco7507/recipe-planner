@@ -61,6 +61,7 @@ export const fr = {
     empty: 'Votre liste est vide.',
     emptyHint: 'Ajoutez un article ou générez des plats.',
     counter: (checked: number, total: number) => `${checked} / ${total} articles`,
+    allChecked: 'Tout est dans le panier',
     dishes: 'Plats',
     dishesEmpty: 'Aucun plat sélectionné',
     generate: 'Générer des plats',

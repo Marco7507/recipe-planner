@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChefHat, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
@@ -14,6 +14,9 @@ import { formatDuration } from '../format/date'
 import { formatNumber, formatQuantity } from '../format/quantity'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
+import { useListTab } from '../list-tab-context'
+import { landOnRecipe, leaveRecipe } from '../photo-flight'
+import { RollingNumber } from '../components/rolling-number'
 import { useSubscribable } from '../hooks/use-subscribable'
 import { TestId } from '../test-ids'
 
@@ -26,6 +29,7 @@ export function RecipeDetailPage() {
   const shoppingList = useShoppingListService()
   const navigate = useNavigate()
   const toast = useToast()
+  const listTab = useListTab()
 
   const recipe = useSubscribable(() => recipeBook.observeRecipe(id), [recipeBook, id])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
@@ -45,7 +49,38 @@ export function RecipeDetailPage() {
   const found = recipe.data
   const wanted = servings ?? settings.data?.defaultServings ?? found?.servings ?? 2
 
-  if (recipe.isLoading) {
+  const photoRef = useRef<HTMLDivElement>(null)
+
+  // All of it at once: shown before the default servings and the names are
+  // known, the quantities would roll to their real value on every opening.
+  const isLoading = recipe.isLoading || settings.isLoading || ingredients.isLoading
+  const isShown = !isLoading && found !== undefined && found !== null
+
+  // The picture comes from the card that was tapped, and goes back to it.
+  useLayoutEffect(() => {
+    const holder = photoRef.current
+
+    if (!isShown || !holder) {
+      return
+    }
+
+    const picture = () => holder.firstElementChild as HTMLElement | null
+    const arriving = picture()
+
+    if (arriving) {
+      landOnRecipe(id, arriving)
+    }
+
+    return () => {
+      const leaving = picture()
+
+      if (leaving) {
+        leaveRecipe(id, leaving)
+      }
+    }
+  }, [id, isShown])
+
+  if (isLoading) {
     return (
       <Screen title={fr.common.loading} back>
         {null}
@@ -85,7 +120,10 @@ export function RecipeDetailPage() {
   const addToList = () =>
     isOnList
       ? run(() => shoppingList.changeEntryServings(found.id, wanted), fr.recipes.servingsUpdated)
-      : run(() => shoppingList.addRecipe(found.id, wanted), fr.recipes.addedToList)
+      : run(async () => {
+          await shoppingList.addRecipe(found.id, wanted)
+          listTab.receiveDish()
+        }, fr.recipes.addedToList)
 
   const logCooking = (value?: CookRating) => {
     setRating(false)
@@ -122,7 +160,9 @@ export function RecipeDetailPage() {
         </Link>
       }
     >
-      <RecipeThumb recipe={found} className="mt-3 h-44 w-full" />
+      <div ref={photoRef} className="pt-3">
+        <RecipeThumb recipe={found} className="h-44 w-full" />
+      </div>
 
       <p className="mt-3 text-sm text-ink-muted" data-testid={TestId.RecipeSummary}>
         {[`${found.servings} ${fr.common.servings}`, formatDuration(found.durationMinutes)]
@@ -177,11 +217,16 @@ export function RecipeDetailPage() {
                   </span>
 
                   <span className="shrink-0 font-medium text-ink-muted tabular-nums">
-                    {line.quantity === null
-                      ? ''
-                      : line.unit === null
-                        ? formatNumber(line.quantity * scale)
-                        : formatQuantity({ value: line.quantity * scale, unit: line.unit })}
+                    {line.quantity === null ? null : (
+                      <RollingNumber
+                        value={line.quantity * scale}
+                        delay={Math.min(index * 0.03, 0.3)}
+                      >
+                        {line.unit === null
+                          ? formatNumber(line.quantity * scale)
+                          : formatQuantity({ value: line.quantity * scale, unit: line.unit })}
+                      </RollingNumber>
+                    )}
                   </span>
                 </li>
               )

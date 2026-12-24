@@ -840,7 +840,9 @@ fractions (`½`, `¼`, `¾`), and is unit-tested separately.
   unticks it.
 - `Terminer les courses` archives the list, creates a new one, and offers to log
   the selected dishes as cooked.
-- Header counter: `12 / 27 articles`.
+- Header counter: `12 / 27 articles`, and a thin bar under the header that fills
+  with it. Ticking draws the tick and the line through the name, with a short
+  vibration; the last line says `Tout est dans le panier`.
 
 ### 8.2 Generation sheet
 
@@ -874,7 +876,10 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
   its count.
 - Search, sort and filters live in the URL, so Back from a recipe returns to
   the list as it was left.
-- Cards: photo, name, duration, last cooked.
+- Cards: photo, name, duration, last cooked, and a + that becomes a tick once the
+  dish is on the list. The photo flies to the Liste tab, which counts the dishes
+  added since it was last opened. Opening a card grows its photo into the
+  recipe's, and Back returns it to the card.
 - Sort: alphabetical / recently added / never cooked.
 - FAB → `Nouvelle recette` · `Coller une recette` ·
   `Importer plusieurs recettes` (plain text pasted or from a `.txt`/`.md` file,
