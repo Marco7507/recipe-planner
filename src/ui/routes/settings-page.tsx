@@ -1,16 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
+  Carrot,
   ChefHat,
   ChevronRight,
   Database,
   History,
   ListOrdered,
   Package,
-  Sparkles,
+  Users,
   Wand2,
 } from 'lucide-react'
 import { useCatalogService } from '../container-context'
-import { Button } from '../components/button'
 import { Screen } from '../components/layout'
 import { AislesSheet } from '../components/settings/aisles-sheet'
 import { BackupSheet } from '../components/settings/backup-sheet'
@@ -35,7 +35,6 @@ export function SettingsPage() {
   const toTidy = useSubscribable(() => catalog.observeIngredientsToTidy(), [catalog])
 
   const [open, setOpen] = useState<OpenSheet>(null)
-  const [tidyDismissed, setTidyDismissed] = useState(false)
   const [storageIsTight, setStorageIsTight] = useState(false)
 
   // IndexedDB is the only copy of the data, so a full quota is worth saying out
@@ -51,84 +50,78 @@ export function SettingsPage() {
 
   return (
     <Screen title={fr.settings.title}>
-      <div className="space-y-3 py-4">
+      <div className="space-y-6 py-4">
         {storageIsTight ? (
           <p className="rounded-2xl border border-danger/50 bg-danger-soft p-4 text-sm text-danger">
             {fr.settings.storageWarning}
           </p>
         ) : null}
 
-        {pendingTidy > 0 && !tidyDismissed ? (
-          <div className="rounded-2xl border border-accent/50 bg-accent-soft/40 p-4">
-            <p className="font-medium">{fr.settings.tidyCount(pendingTidy)}</p>
-            <p className="mt-1 text-sm text-ink-muted">{fr.settings.tidyExplain}</p>
-            <div className="mt-3 flex gap-2">
-              <Button
-                variant="primary"
-                icon={<Sparkles size={16} />}
-                className="flex-1"
-                onClick={() => setOpen('tidy')}
-              >
-                {fr.settings.tidy}
-              </Button>
-
-              <Button variant="ghost" onClick={() => setTidyDismissed(true)}>
-                {fr.settings.tidyDismiss}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface-raised">
-          <Row
-            icon={<ListOrdered size={18} />}
-            label={fr.settings.aisles}
-            onClick={() => setOpen('aisles')}
-          />
-          <Row
-            icon={<Package size={18} />}
-            label={fr.settings.pantry}
-            onClick={() => setOpen('pantry')}
-          />
-          <Row
-            icon={<Database size={18} />}
-            label={fr.settings.catalog}
-            detail={fr.settings.catalogCount(ingredients.data?.length ?? 0)}
-            onClick={() => setOpen('catalog')}
-          />
-          <Row
-            icon={<Wand2 size={18} />}
-            label={fr.settings.tidy}
-            onClick={() => setOpen('tidy')}
-          />
+        <Group title={fr.settings.groupDaily}>
           <Row
             icon={<ChefHat size={18} />}
             label={fr.settings.cookable}
+            hint={fr.settings.cookableHint}
             onClick={() => setOpen('cookable')}
           />
           <Row
             icon={<History size={18} />}
             label={fr.settings.history}
+            hint={fr.settings.historyHint}
             testId={TestId.SettingsHistory}
             onClick={() => setOpen('history')}
           />
+        </Group>
+
+        <Group title={fr.settings.groupIngredients}>
+          <Row
+            icon={<Wand2 size={18} />}
+            label={fr.settings.tidy}
+            hint={pendingTidy > 0 ? fr.settings.tidyCount(pendingTidy) : fr.settings.tidyDone}
+            highlighted={pendingTidy > 0}
+            onClick={() => setOpen('tidy')}
+          />
+          <Row
+            icon={<Carrot size={18} />}
+            label={fr.settings.catalog}
+            hint={fr.settings.catalogCount(ingredients.data?.length ?? 0)}
+            onClick={() => setOpen('catalog')}
+          />
+          <Row
+            icon={<Package size={18} />}
+            label={fr.settings.pantry}
+            hint={fr.settings.pantryRowHint}
+            onClick={() => setOpen('pantry')}
+          />
+          <Row
+            icon={<ListOrdered size={18} />}
+            label={fr.settings.aisles}
+            hint={fr.settings.aislesHint}
+            onClick={() => setOpen('aisles')}
+          />
+        </Group>
+
+        <Group title={fr.settings.groupPreferences}>
+          <div className="flex min-h-16 items-center gap-3 py-2 pr-2 pl-4">
+            <Users size={18} className="shrink-0 text-ink-faint" />
+            <span className="min-w-0 flex-1">{fr.settings.defaultServings}</span>
+            <Stepper
+              value={settings.data?.defaultServings ?? 2}
+              label={fr.settings.defaultServings}
+              onChange={(value) => void catalog.updateSettings({ defaultServings: value })}
+            />
+          </div>
+        </Group>
+
+        <Group title={fr.settings.groupData}>
           <Row
             icon={<Database size={18} />}
             label={fr.settings.backup}
+            hint={fr.settings.backupHint}
             testId={TestId.SettingsBackup}
             onClick={() => setOpen('backup')}
-            last
           />
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-line bg-surface-raised px-4 py-3">
-          <span>{fr.settings.defaultServings}</span>
-          <Stepper
-            value={settings.data?.defaultServings ?? 2}
-            label={fr.settings.defaultServings}
-            onChange={(value) => void catalog.updateSettings({ defaultServings: value })}
-          />
-        </div>
+        </Group>
       </div>
 
       <AislesSheet open={open === 'aisles'} onClose={() => setOpen(null)} />
@@ -142,27 +135,53 @@ export function SettingsPage() {
   )
 }
 
+function Group(props: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 px-1 text-sm font-semibold text-ink-muted">{props.title}</h2>
+      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface-raised">
+        {props.children}
+      </div>
+    </section>
+  )
+}
+
 function Row(props: {
   icon: ReactNode
   label: string
-  detail?: string
-  last?: boolean
+  /** What is behind the row, or how many things wait there. */
+  hint: string
+  /** Something waits behind this row. */
+  highlighted?: boolean
   testId?: string
   onClick: () => void
 }) {
+  const id = useId()
+
+  // The hint describes the button rather than naming it, so a screen reader
+  // announces « Placard », then what it is for.
   return (
     <button
       type="button"
       onClick={props.onClick}
       data-testid={props.testId}
-      className={`flex min-h-14 w-full items-center gap-3 px-4 text-left hover:bg-surface-sunken ${
-        props.last ? '' : 'border-b border-line'
-      }`}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={`${id}-hint`}
+      className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-sunken"
     >
-      <span className="text-ink-faint">{props.icon}</span>
-      <span className="flex-1">{props.label}</span>
-      {props.detail ? <span className="text-sm text-ink-muted">{props.detail}</span> : null}
-      <ChevronRight size={17} className="text-ink-faint" />
+      <span className="shrink-0 text-ink-faint">{props.icon}</span>
+      <span className="min-w-0 flex-1">
+        <span id={`${id}-label`} className="block">
+          {props.label}
+        </span>
+        <span
+          id={`${id}-hint`}
+          className={`block text-sm ${props.highlighted ? 'font-medium text-accent' : 'text-ink-muted'}`}
+        >
+          {props.hint}
+        </span>
+      </span>
+      <ChevronRight size={17} className="shrink-0 text-ink-faint" />
     </button>
   )
 }

@@ -910,6 +910,11 @@ mentions are not counted as bought.
 
 ### 8.6 Réglages (`/settings`)
 
+Entries sit under four headings, each with a line saying what it is for:
+**Au quotidien** (what can I cook, past lists), **Ingrédients et rayons**
+(tidy-up, catalogue, pantry, aisles), **Préférences** (default servings) and
+**Mes données** (backup).
+
 - **Gérer les rayons**: add, rename, delete and reorder aisles. Added aisles
   start at the end. Drag by the handle or use the arrows to reorder. Names are
   required, limited to 60 characters and compared without case or accents.
@@ -924,8 +929,8 @@ mentions are not counted as bought.
   create, delete (blocked when in use, listing the recipes that use it). A tap on
   the name opens the rename and replace form described below.
 - **Ranger mes ingrédients**: batch tidy-up for everything auto-created with an
-  inferred aisle (`isAisleInferred: true`). Surfaced as an optional card
-  (`14 ingrédients à ranger`) leading to a fast one-tap-per-item flow — aisle
+  inferred aisle (`isAisleInferred: true`). Its row says how many wait
+  (`14 ingrédients à ranger`) and opens a fast one-tap-per-item flow — aisle
   pre-suggested, confirm, correct or choose **Passer**. A skipped ingredient
   remains pending and reappears the next time the sheet opens. A pencil next to
   the name swaps the aisles for a small form:
@@ -938,7 +943,7 @@ mentions are not counted as bought.
     ticked or struck off and the other was not, the result is a line to buy;
   - **delete**, after a confirmation, which also takes it off the current list.
     Refused while a recipe uses it (§14.1).
-- **Qu'est-ce que je peux cuisiner ?** — §5.9, with a
+- **Que puis-je cuisiner ?** — §5.9, with a
   `Tout ce qui est dans ma liste de courses` shortcut.
 - **Historique des listes**: archived lists with `Refaire cette liste`.
 - **Sauvegarde**: `Exporter en JSON` (full dump, photos base64-encoded, saved as
