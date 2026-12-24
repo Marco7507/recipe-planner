@@ -72,6 +72,18 @@ export class RecipePlannerDatabase extends Dexie {
             delete list.checkedSnapshots
           }),
       )
+
+    /** v3 drops the address of the import proxy, a feature the app no longer has. */
+    this.version(3)
+      .stores({})
+      .upgrade((transaction) =>
+        transaction
+          .table<LegacyAppSettings>('settings')
+          .toCollection()
+          .modify((settings) => {
+            delete settings.importProxyUrl
+          }),
+      )
   }
 }
 
@@ -80,6 +92,11 @@ interface LegacyShoppingList extends ShoppingList {
   checkedKeys?: readonly string[]
   checkedSnapshots?: readonly CheckedLine[]
   checkedLines: CheckedLine[]
+}
+
+/** The settings before v3, as the upgrade above still finds them. */
+interface LegacyAppSettings extends AppSettings {
+  importProxyUrl?: string | null
 }
 
 /** Records a repository read must never hand back. */

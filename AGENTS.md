@@ -114,7 +114,7 @@ composition ──────────┴── infrastructure ────�
 | ----------------- | ------------------------------- | ------------------------------------------------------------- |
 | `domain/`         | `domain/` only, **no packages** | Immutable entities, units, pure services (parsers, generator) |
 | `application/`    | `domain/`, **no packages**      | `ports.ts`, services, read models, `reactive.ts`, task queue  |
-| `infrastructure/` | all but `ui/`                   | Dexie adapters, clock/ids/random, fetch proxy, image, seeding |
+| `infrastructure/` | all but `ui/`                   | Dexie adapters, clock/ids/random, image, seeding              |
 | `ui/`             | `application/`, `domain/`       | React, routes, components, `i18n/fr.ts`, formatting           |
 | `composition/`    | everything                      | `container.ts` — the only place adapters are instantiated     |
 
@@ -209,8 +209,8 @@ Mechanisms that span several files:
 - **External services sit behind a port** (the owner's rule): swapping one
   never touches the app's code, every failure is a returned value, never a
   throw, and the app keeps working offline with only that feature degraded.
-- **Imports never write without review.** One page (URL through the optional
-  proxy in `worker/`, or pasted HTML; JSON-LD only) pre-fills the edit form.
+- **Imports never write without review.** One page (its HTML, pasted; JSON-LD
+  only) pre-fills the edit form.
   Several recipes from plain text (`domain/services/parse-recipe-text.ts`:
   `# Name` per recipe, an optional `4 personnes · 1 h 20` line, ingredients, then
   steps) are listed with a checkbox each — names already in the book unticked —
@@ -240,7 +240,7 @@ on fake-indexeddb, fresh database per test via `tests/support/database.ts`),
 `FixedClock`, `SequentialIdGenerator`, seeded `mulberry32` — service tests live
 here because `src/application/` may not import infrastructure), `ui/` (component
 tests; `renderInApp` in `tests/support/ui.tsx` stubs services), `fixtures/`
-(recipe HTML pages), `worker/`, `e2e/`.
+(recipe HTML pages), `e2e/`.
 
 **End-to-end tests cover the main journeys only** (listed in SPEC §11.5); put
 variants and edge cases in the faster suites. They find elements with
@@ -254,8 +254,6 @@ Component tests keep using roles and labels, which is what checks accessibility.
 
 - `npm run build` produces a static `dist/`; host it anywhere. No server, no
   environment variables.
-- The import proxy in `worker/` (Cloudflare Worker) is optional and not
-  deployed; see `worker/README.md`.
 - The user's data exists only in IndexedDB on their device. The JSON backup in
   Réglages is the only safety net — never break restoring an older export.
 
@@ -267,4 +265,3 @@ Component tests keep using roles and labels, which is what checks accessibility.
 - `ARCHITECTURE.md` — why the code is shaped this way, and what is still wrong
   with it.
 - `README.md` — what the app does, for a person.
-- `worker/README.md` — the import proxy.

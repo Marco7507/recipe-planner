@@ -18,7 +18,7 @@ describe('DexieSettingsRepository', () => {
   })
 
   it('reads back exactly what was saved', async () => {
-    const settings = someSettings({ importProxyUrl: 'https://proxy.test' })
+    const settings = someSettings({ hidePantryStaples: false })
     await repository.save(settings)
     expect(await repository.get()).toEqual(settings)
   })

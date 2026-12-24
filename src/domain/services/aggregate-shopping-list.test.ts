@@ -75,7 +75,6 @@ const settings = (over: Partial<AppSettings> = {}): AppSettings => ({
   aisleOrder: DEFAULT_AISLE_ORDER,
   defaultServings: 2,
   hidePantryStaples: false,
-  importProxyUrl: null,
   seedVersion: 1,
   updatedAt: 0,
   ...over,

@@ -49,15 +49,6 @@ export default defineConfig({
         // the reload (update-banner.tsx), so nothing reloads by itself.
         skipWaiting: true,
         clientsClaim: true,
-        runtimeCaching: [
-          {
-            // The import proxy is the only network call the app makes, and it
-            // must never be served stale. No business data goes through the
-            // service worker — all of it lives in IndexedDB.
-            urlPattern: ({ url }) => url.origin !== self.location.origin,
-            handler: 'NetworkOnly',
-          },
-        ],
       },
     }),
   ],

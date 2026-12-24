@@ -51,9 +51,6 @@ export class SequentialIdGenerator implements IdGenerator {
 
 export interface HarnessOptions {
   readonly seed?: number
-  readonly fetchHtml?: (
-    url: string,
-  ) => Promise<{ ok: true; html: string } | { ok: false; reason: string }>
 }
 
 export async function createHarness(options: HarnessOptions = {}) {
@@ -71,11 +68,6 @@ export async function createHarness(options: HarnessOptions = {}) {
   const settings = createDexieSettingsRepository(db)
   const photos = createDexiePhotoStore(db)
   const snapshots = createDexieSnapshotStore(db)
-
-  const fetcher = {
-    fetchHtml:
-      options.fetchHtml ?? (async () => ({ ok: false as const, reason: 'no-proxy-configured' })),
-  }
 
   return {
     db,
@@ -114,7 +106,7 @@ export async function createHarness(options: HarnessOptions = {}) {
       queue,
       defaultAisleNames: fr.aisleNames,
     }),
-    imports: createImportService({ fetcher, ingredients, settings }),
+    imports: createImportService({ ingredients }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),
   }

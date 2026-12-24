@@ -110,11 +110,10 @@ generator and the statistics deterministic under test.
 src/
   domain/          model, units, services — pure, exhaustively tested
   application/     ports.ts, reactive.ts, task-queue.ts, services/, app-services.ts
-  infrastructure/  dexie/, system.ts, proxy-document-fetcher.ts, seed/
+  infrastructure/  dexie/, system.ts, seed/
   composition/     container.ts — one function, one object literal
   ui/              app.tsx, routes/, components/, hooks/, format/, i18n/fr.ts
 seed-data/         ingredients.json, recipes.json
-worker/            import proxy (not deployed)
 tests/             architecture/, repositories/, services/, ui/, support/, fixtures/, e2e/
 ```
 
@@ -149,18 +148,12 @@ they are the one thing that cannot be retrofitted once a sync layer exists.
 
 ## Importing a recipe from the web
 
-Two paths, and the second always works:
+Copy a recipe page's source into _Coller une recette_. It works offline, with no
+setup. The page's JSON-LD is parsed; there is no CSS scraping fallback, because
+that breaks on every site redesign.
 
-- **Paste** — copy a recipe page's source into _Coller une recette_. Offline, no
-  setup. The page's JSON-LD is parsed; there is no CSS scraping fallback,
-  because that breaks on every site redesign.
-- **URL** — needs the small Cloudflare Worker in `worker/`, since CORS stops a
-  static app from fetching a third-party page itself. It is **not deployed by
-  default**; see [`worker/README.md`](worker/README.md), then paste its URL into
-  _Réglages → Proxy d'import_.
-
-Either way the result pre-fills the edit form. A parsed recipe is never written
-straight to the database.
+The result pre-fills the edit form. A parsed recipe is never written straight to
+the database.
 
 **Several at once** — _Importer plusieurs recettes_ takes plain text, pasted or
 from a `.txt` / `.md` file: each recipe starts with `# Name`, optionally followed

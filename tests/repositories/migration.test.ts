@@ -1,8 +1,10 @@
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Unit } from '../../src/domain/model/unit'
-import { RecipePlannerDatabase } from '../../src/infrastructure/dexie/database'
+import { RecipePlannerDatabase, SETTINGS_KEY } from '../../src/infrastructure/dexie/database'
+import { createDexieSettingsRepository } from '../../src/infrastructure/dexie/settings-repository'
 import { createDexieShoppingListRepository } from '../../src/infrastructure/dexie/shopping-list-repository'
+import { someSettings } from '../support/entities'
 
 /**
  * Schema upgrades are the one piece of infrastructure that cannot be tested by
@@ -98,6 +100,33 @@ describe('upgrading a shopping list from v1 to v2', () => {
 
     expect(migrated?.checkedLines).toEqual([])
     expect(migrated?.recipeEntries).toHaveLength(1)
+
+    db.close()
+  })
+})
+
+describe('upgrading the settings from v2 to v3', () => {
+  it('drops the import proxy and keeps everything else', async () => {
+    const name = `migration-${Math.random().toString(36).slice(2)}`
+    databases.push(name)
+
+    const legacy = new Dexie(name)
+    legacy.version(2).stores({ settings: '' })
+    await legacy.open()
+    await legacy
+      .table('settings')
+      .put(
+        { ...someSettings({ defaultServings: 5 }), importProxyUrl: 'https://proxy.test' },
+        SETTINGS_KEY,
+      )
+    legacy.close()
+
+    const db = new RecipePlannerDatabase(name)
+    await db.open()
+
+    expect(await createDexieSettingsRepository(db).get()).toEqual(
+      someSettings({ defaultServings: 5 }),
+    )
 
     db.close()
   })
