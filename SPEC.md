@@ -910,6 +910,11 @@ mentions are not counted as bought.
 
 ### 8.6 Réglages (`/settings`)
 
+Entries sit under four headings, each with a line saying what it is for:
+**Au quotidien** (what can I cook, past lists), **Ingrédients et rayons**
+(tidy-up, catalogue, pantry, aisles), **Préférences** (default servings) and
+**Mes données** (backup).
+
 - **Gérer les rayons**: add, rename, delete and reorder aisles. Added aisles
   start at the end. Drag by the handle or use the arrows to reorder. Names are
   required, limited to 60 characters and compared without case or accents.
