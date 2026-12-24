@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { TestId } from '../../src/ui/test-ids'
 import { openTab, recipeCard, screenTitle } from './support'
 
@@ -26,6 +26,19 @@ async function swipe(
 
   await touch('touchEnd')
   await client.detach()
+}
+
+/** Pulls a sheet by its top, once it has stopped moving: a finger aims at what it sees. */
+async function pullDown(page: Page, handle: Locator, distance: number): Promise<void> {
+  let top = Number.NaN
+
+  await expect(async () => {
+    const before = top
+    top = (await handle.boundingBox())?.y ?? Number.NaN
+    expect(top).toBe(before)
+  }).toPass({ intervals: [100] })
+
+  await swipe(page, [120, top + 20], [120, top + 20 + distance])
 }
 
 const LEFT = [
@@ -80,7 +93,13 @@ test('swipes between the tabs, each found again as it was left', async ({ page }
   // A sheet holds the page still.
   await page.getByTestId(TestId.FiltersOpen).click()
   await swipe(page, ...RIGHT)
-  await page.getByTestId(TestId.SheetClose).click()
+
+  // Pulled a little it stays, pulled down it closes.
+  const handle = page.getByTestId(TestId.SheetHandle)
+  await pullDown(page, handle, 30)
+  await expect(handle).toBeInViewport({ ratio: 1 })
+  await pullDown(page, handle, 400)
+  await expect(handle).toHaveCount(0)
   await expect(screenTitle(page)).toHaveText('Recettes')
 
   await page.goBack()

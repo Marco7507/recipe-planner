@@ -7,6 +7,7 @@ import { DIET_TAGS, FAMILY_TAGS, OCCASION_TAGS, Tag } from '../../domain/model/t
 import { RelaxedConstraint, Weighting } from '../../domain/services/generate-meal-selection'
 import { Button, IconButton } from './button'
 import { Chip } from './chip'
+import { dealSlots } from '../deal-slots'
 import { formatDuration } from '../format/date'
 import { formatTag } from '../format/tag-label'
 import { fr } from '../i18n/fr'
@@ -20,7 +21,18 @@ import { TestId } from '../test-ids'
 interface Slot {
   readonly recipe: Recipe
   readonly locked: boolean
+  /** Which draw brought it: a dish drawn again is a new card, and turns over too. */
+  readonly draw: number
 }
+
+/** Turning a card over: the old dish to its edge, then the new one from there. */
+const TURN_AWAY_S = 0.13
+const TURN_BACK_S = 0.2
+
+/** The cards turn one after another, without making a long menu wait. */
+const turnDelay = (index: number) => Math.min(index, 6) * 0.045
+
+const isLocked = (slot: Slot) => slot.locked
 
 const DURATIONS = [30, 45, 60] as const
 
@@ -46,46 +58,37 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
   const [hasDrawn, setHasDrawn] = useState(false)
   const [failed, setFailed] = useState(false)
   const drawnForThisOpening = useRef(false)
+  const draws = useRef(0)
 
   /**
-   * Draws dishes for every slot not in `keep`. A reroll passes the dish it
-   * replaces as `exclude`, so the dice never bring the same dish back, and
-   * `replaceAt` so the new one lands where the old one was.
+   * Draws dishes for every slot that does not stay. A reroll passes the dish it
+   * replaces as `rerolled`, so the dice never bring the same dish back.
    */
-  const draw = async (
-    keep: readonly Slot[],
-    reroll?: { readonly exclude: Recipe; readonly replaceAt: number },
-  ) => {
+  const draw = async (stays: (slot: Slot, index: number) => boolean, rerolled?: Recipe) => {
     setBusy(true)
     setFailed(false)
 
     try {
-      const keepIds = keep.map((slot) => slot.recipe.id)
+      const keepIds = slots.filter(stays).map((slot) => slot.recipe.id)
       const result = await recipeBook.generateMeals({
         count,
         ...(tags.length > 0 ? { tags } : {}),
         ...(maxDuration === null ? {} : { maxDurationMinutes: maxDuration }),
         weighting,
         lockedRecipeIds: keepIds,
-        ...(reroll ? { excludedRecipeIds: [reroll.exclude.id] } : {}),
+        ...(rerolled ? { excludedRecipeIds: [rerolled.id] } : {}),
       })
 
-      const fresh = result.picked
-        .filter((recipe) => !keepIds.includes(recipe.id))
-        .map((recipe) => ({ recipe, locked: false }))
+      const picked = result.picked.filter((recipe) => !keepIds.includes(recipe.id))
+      // Nothing else to offer: keep the dish rather than lose the slot.
+      const recipes = rerolled ? [picked[0] ?? rerolled] : picked
 
-      if (reroll) {
-        // Nothing else to offer: keep the dish rather than lose the slot.
-        const replacement = fresh[0] ?? { recipe: reroll.exclude, locked: false }
-        const next = [...keep]
-        next.splice(reroll.replaceAt, 0, replacement)
-        setSlots(next)
-      } else {
-        setSlots([...keep, ...fresh])
-      }
+      draws.current += 1
+      const drawn = recipes.map((recipe) => ({ recipe, locked: false, draw: draws.current }))
+      setSlots(dealSlots(slots, stays, drawn))
 
       setRelaxed(result.relaxedConstraints)
-      setShortfall(reroll ? 0 : result.shortfall)
+      setShortfall(rerolled ? 0 : result.shortfall)
       setHasDrawn(true)
     } catch (cause) {
       console.error(cause)
@@ -116,7 +119,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
 
     if (!drawnForThisOpening.current) {
       drawnForThisOpening.current = true
-      void draw([])
+      void draw(isLocked)
     }
     // `draw` closes over the filters; reopening redraws with whatever they are now.
   }, [isOpen])
@@ -136,7 +139,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
     }
 
     drawnFilters.current = filtersKey
-    void draw(slots.filter((slot) => slot.locked))
+    void draw(isLocked)
   }, [filtersKey, isOpen, hasDrawn])
 
   const toggleTag = (tag: Tag) => {
@@ -165,8 +168,6 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
     }
   }
 
-  const lockedSlots = slots.filter((slot) => slot.locked)
-
   return (
     <Sheet
       open={props.open}
@@ -179,7 +180,7 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
             size="lg"
             fullWidth
             icon={<RefreshCw size={17} />}
-            onClick={() => void draw(lockedSlots)}
+            onClick={() => void draw(isLocked)}
             data-testid={TestId.GenerationRerollAll}
             disabled={busy}
           >
@@ -203,55 +204,77 @@ export function GenerationSheet(props: { open: boolean; onClose: () => void }) {
         <ul className="space-y-2">
           <AnimatePresence initial={false} mode="popLayout">
             {slots.map((slot, index) => (
+              // A place in the menu, not a dish: what changes in it turns over.
               <motion.li
-                key={slot.recipe.id}
+                key={index}
                 data-testid={TestId.GeneratedDish}
                 layout
                 initial={{ opacity: 0, scale: 0.96, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                className={`flex items-center gap-3 rounded-2xl border p-2 ${
-                  slot.locked ? 'border-accent bg-accent-soft/40' : 'border-line bg-surface-raised'
-                }`}
               >
-                <RecipeThumb recipe={slot.recipe} size={52} />
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.div
+                    key={`${slot.draw}-${slot.recipe.id}`}
+                    style={{ transformPerspective: 900 }}
+                    initial={{ rotateX: -90 }}
+                    animate={{
+                      rotateX: 0,
+                      transition: { duration: TURN_BACK_S, ease: 'easeOut' },
+                    }}
+                    // The dish turning away is already replaced: a tap on its
+                    // lock would lock the one not shown yet.
+                    exit={{
+                      rotateX: 90,
+                      pointerEvents: 'none',
+                      transition: {
+                        duration: TURN_AWAY_S,
+                        ease: 'easeIn',
+                        delay: turnDelay(index),
+                        pointerEvents: { duration: 0 },
+                      },
+                    }}
+                    className={`flex items-center gap-3 rounded-2xl border p-2 ${
+                      slot.locked
+                        ? 'border-accent bg-accent-soft/40'
+                        : 'border-line bg-surface-raised'
+                    }`}
+                  >
+                    <RecipeThumb recipe={slot.recipe} size={52} />
 
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{slot.recipe.name}</p>
-                  <p className="truncate text-xs text-ink-muted">
-                    {[
-                      formatDuration(slot.recipe.durationMinutes),
-                      ...slot.recipe.tags.map(formatTag),
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{slot.recipe.name}</p>
+                      <p className="truncate text-xs text-ink-muted">
+                        {[
+                          formatDuration(slot.recipe.durationMinutes),
+                          ...slot.recipe.tags.map(formatTag),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
 
-                <IconButton
-                  label={slot.locked ? fr.generate.unlock : fr.generate.lock}
-                  aria-pressed={slot.locked}
-                  data-testid={TestId.GeneratedDishLock}
-                  onClick={() => toggleLock(index)}
-                  className={slot.locked ? 'text-accent' : 'text-ink-faint'}
-                >
-                  {slot.locked ? <Lock size={17} /> : <LockOpen size={17} />}
-                </IconButton>
+                    <IconButton
+                      label={slot.locked ? fr.generate.unlock : fr.generate.lock}
+                      aria-pressed={slot.locked}
+                      data-testid={TestId.GeneratedDishLock}
+                      onClick={() => toggleLock(index)}
+                      className={slot.locked ? 'text-accent' : 'text-ink-faint'}
+                    >
+                      {slot.locked ? <Lock size={17} /> : <LockOpen size={17} />}
+                    </IconButton>
 
-                <IconButton
-                  label={fr.generate.reroll}
-                  disabled={busy}
-                  onClick={() =>
-                    void draw(
-                      slots.filter((_, at) => at !== index),
-                      { exclude: slot.recipe, replaceAt: index },
-                    )
-                  }
-                  className="text-ink-faint"
-                >
-                  <Dices size={18} />
-                </IconButton>
+                    <IconButton
+                      label={fr.generate.reroll}
+                      disabled={busy}
+                      onClick={() => void draw((_, at) => at !== index, slot.recipe)}
+                      className="text-ink-faint"
+                    >
+                      <Dices size={18} />
+                    </IconButton>
+                  </motion.div>
+                </AnimatePresence>
               </motion.li>
             ))}
           </AnimatePresence>

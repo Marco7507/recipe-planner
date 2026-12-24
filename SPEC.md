@@ -802,6 +802,10 @@ was left — scroll position, and the filters of Recettes — and tapping the ta
 you are on goes back to its top. Nothing swipes under a sheet or on the screens
 opened from a tab (recipe, form); cook mode has its own swipe (§8.4).
 
+**A sheet is pulled down by its top to close it**, the sheet following the finger;
+let go early and it comes back. The rest of the sheet only scrolls. Its button,
+the backdrop, Escape and the back gesture close it too.
+
 Tap targets ≥ 44 px. No hover-dependent interaction. Light and dark via
 `prefers-color-scheme`. French decimal comma everywhere via `Intl.NumberFormat('fr-FR')`.
 
@@ -851,7 +855,9 @@ and a `temps max` selector (30 / 45 / 60 / illimité); a weighting toggle
 (`Rotation équitable` / `Mes favoris` / `Au hasard`); result cards with photo,
 name, duration and tags, each carrying a **lock** toggle and an individual
 **reroll**; a `Tout relancer` button preserving locked cards; a warning banner
-when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
+when `relaxedConstraints` is non-empty; and `Ajouter les N plats`. A dish that is
+replaced turns over like a card, one after another; a locked one keeps its place
+and does not move.
 
 ### 8.3 Recettes (`/recipes`)
 
@@ -1066,7 +1072,7 @@ Fully deterministic, no DOM, and each test gets a fresh database.
 1. Create a recipe → add it at 3 servings → check the aggregated quantities →
    tick a line → complete shopping → it appears in history and the selection
    statistic increments.
-2. Generate 5 dishes → lock 2 cards → reroll all → the 2 locked are unchanged →
+2. Generate 5 dishes → lock 2 cards → reroll all → the 2 locked have not moved →
    add to the list.
 3. Quick-add `2 kg pommes de terre` then `papier toilette` → both land in the
    correct aisles.
@@ -1081,7 +1087,8 @@ Fully deterministic, no DOM, and each test gets a fresh database.
 8. Export a backup → delete a recipe and add an item → restore the file → the
    recipe is back and the later item is gone.
 9. Swipe across the four tabs and back → each is found as it was left, scrolling
-   down does not change tab, an open sheet holds the page still.
+   down does not change tab, an open sheet holds the page still and closes when
+   its top is pulled down.
 
 Only the main journeys are tested this way; variants and edge cases belong to
 the faster suites above. Elements are found by `data-testid`, declared in
