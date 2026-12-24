@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { BookOpen, ClipboardPaste, Files, Link2, Plus, Search, X } from 'lucide-react'
+import { BookOpen, ClipboardPaste, Files, Plus, Search, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCatalogService, useRecipeService, useShoppingListService } from '../container-context'
 import { matchesTagFilter } from '../../domain/model/tag'
@@ -33,18 +33,14 @@ export function RecipesPage() {
 
   const cards = useSubscribable(() => recipeBook.observeCatalog(), [recipeBook])
   const ingredients = useSubscribable(() => catalog.observeIngredients(), [catalog])
-  const settings = useSubscribable(() => catalog.observeSettings(), [catalog])
   const activeList = useSubscribable(() => shoppingList.observeActiveList(), [shoppingList])
 
   const [filters, setFilters] = useRecipeFilters()
   const { search, sort, tags, maxDuration } = filters
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [importing, setImporting] = useState<'url' | 'paste' | null>(null)
+  const [importing, setImporting] = useState(false)
   const [importingMany, setImportingMany] = useState(false)
-
-  // Path A of §7 needs a proxy; path B — pasting — never does.
-  const canImportFromUrl = (settings.data?.importProxyUrl ?? '').trim() !== ''
 
   // Searching by ingredient is what makes a recipe book usable when you have
   // half a cauliflower to use up.
@@ -224,24 +220,10 @@ export function RecipesPage() {
 
               <button
                 type="button"
-                className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken disabled:opacity-40"
-                disabled={!canImportFromUrl}
-                title={canImportFromUrl ? undefined : fr.import.failures['no-proxy-configured']}
-                onClick={() => {
-                  setMenuOpen(false)
-                  setImporting('url')
-                }}
-              >
-                <Link2 size={17} className="text-ink-faint" />
-                {fr.recipes.importUrl}
-              </button>
-
-              <button
-                type="button"
                 className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-sunken"
                 onClick={() => {
                   setMenuOpen(false)
-                  setImporting('paste')
+                  setImporting(true)
                 }}
               >
                 <ClipboardPaste size={17} className="text-ink-faint" />
@@ -260,12 +242,6 @@ export function RecipesPage() {
                 <Files size={17} className="text-ink-faint" />
                 {fr.recipes.importMany}
               </button>
-
-              {canImportFromUrl ? null : (
-                <p className="px-3 pt-1 pb-2 text-xs text-ink-faint">
-                  {fr.import.failures['no-proxy-configured']}
-                </p>
-              )}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -292,7 +268,7 @@ export function RecipesPage() {
         onChange={setFilters}
         resultCount={visible.length}
       />
-      <ImportSheet mode={importing} onClose={() => setImporting(null)} />
+      <ImportSheet open={importing} onClose={() => setImporting(false)} />
       <BulkImportSheet
         open={importingMany}
         onClose={() => setImportingMany(false)}

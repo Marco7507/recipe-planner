@@ -4,7 +4,7 @@ import { parseIngredientLines, type ParsedIngredientLine } from './parse-ingredi
 /**
  * Reads a recipe out of an HTML page's JSON-LD. See SPEC.md §5.8.
  *
- * No network access — fetching is a port (§7) — and no DOM: the domain has no
+ * No network access — the page is pasted (§7) — and no DOM: the domain has no
  * `document`, so the script blocks are pulled out with a regular expression and
  * handed to `JSON.parse`. There is deliberately no CSS-selector scraping
  * fallback: it breaks on every site redesign and would silently import rubbish.

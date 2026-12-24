@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Database,
   History,
-  Link2,
   ListOrdered,
   Package,
   Sparkles,
@@ -37,7 +36,6 @@ export function SettingsPage() {
 
   const [open, setOpen] = useState<OpenSheet>(null)
   const [tidyDismissed, setTidyDismissed] = useState(false)
-  const [proxy, setProxy] = useState<string | null>(null)
   const [storageIsTight, setStorageIsTight] = useState(false)
 
   // IndexedDB is the only copy of the data, so a full quota is worth saying out
@@ -50,7 +48,6 @@ export function SettingsPage() {
   }, [])
 
   const pendingTidy = toTidy.data?.length ?? 0
-  const proxyValue = proxy ?? settings.data?.importProxyUrl ?? ''
 
   return (
     <Screen title={fr.settings.title}>
@@ -132,29 +129,6 @@ export function SettingsPage() {
             onChange={(value) => void catalog.updateSettings({ defaultServings: value })}
           />
         </div>
-
-        <label className="block rounded-2xl border border-line bg-surface-raised p-4">
-          <span className="flex items-center gap-2 font-medium">
-            <Link2 size={17} className="text-ink-faint" />
-            {fr.settings.proxy}
-          </span>
-          <input
-            value={proxyValue}
-            onChange={(event) => setProxy(event.target.value)}
-            onBlur={() => {
-              void catalog.updateSettings({
-                importProxyUrl: proxyValue.trim() === '' ? null : proxyValue.trim(),
-              })
-
-              // Back to the stored value, so a later restore shows through.
-              setProxy(null)
-            }}
-            placeholder={fr.settings.proxyPlaceholder}
-            inputMode="url"
-            className="mt-2 min-h-12 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-accent focus:ring-4 focus:ring-accent/12"
-          />
-          <span className="mt-1 block text-sm text-ink-muted">{fr.settings.proxyHint}</span>
-        </label>
       </div>
 
       <AislesSheet open={open === 'aisles'} onClose={() => setOpen(null)} />

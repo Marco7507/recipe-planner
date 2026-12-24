@@ -18,7 +18,6 @@ import { createDexieRecipeRepository } from '../infrastructure/dexie/recipe-repo
 import { createDexieSettingsRepository } from '../infrastructure/dexie/settings-repository'
 import { createDexieShoppingListRepository } from '../infrastructure/dexie/shopping-list-repository'
 import { compressImage } from '../infrastructure/image-compression'
-import { createProxyDocumentFetcher } from '../infrastructure/proxy-document-fetcher'
 import { seedDatabaseIfNeeded } from '../infrastructure/seed/seed-database'
 import {
   createCryptoIdGenerator,
@@ -66,10 +65,6 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
   const photos = createDexiePhotoStore(db)
   const snapshots = createDexieSnapshotStore(db)
 
-  const fetcher = createProxyDocumentFetcher(
-    async () => (await settings.get())?.importProxyUrl ?? null,
-  )
-
   return {
     shoppingList: createShoppingListService({
       lists,
@@ -102,7 +97,7 @@ export function buildContainer(overrides: ContainerOverrides = {}): Container {
       queue,
       defaultAisleNames: fr.aisleNames,
     }),
-    imports: createImportService({ fetcher, ingredients, settings }),
+    imports: createImportService({ ingredients }),
     statistics: createStatisticsService({ recipes, ingredients, lists, cookLogs, clock }),
     backup: createBackupService({ snapshots, clock, queue }),
     photos,

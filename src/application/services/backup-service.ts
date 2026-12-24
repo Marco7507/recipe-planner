@@ -147,6 +147,22 @@ function upgradeList(list: LegacyList): ShoppingList {
   }
 }
 
+/** Settings as an older export wrote them, with the address of the removed import proxy. */
+interface LegacySettings extends AppSettings {
+  importProxyUrl?: string | null
+}
+
+function upgradeSettings(settings: LegacySettings | null): AppSettings | null {
+  if (!settings) {
+    return null
+  }
+
+  const upgraded = { ...settings }
+  delete upgraded.importProxyUrl
+
+  return upgraded
+}
+
 export function createBackupService(deps: BackupServiceDeps) {
   const { snapshots, clock, queue } = deps
 
@@ -179,7 +195,7 @@ export function createBackupService(deps: BackupServiceDeps) {
     ingredients: backup.ingredients,
     shoppingLists: (backup.shoppingLists as readonly LegacyList[]).map(upgradeList),
     cookLogs: backup.cookLogs,
-    settings: backup.settings,
+    settings: upgradeSettings(backup.settings),
     photos: (backup.photos ?? []).map((photo) => ({
       id: photo.id,
       blob: base64ToBlob(photo.data, photo.type),

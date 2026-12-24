@@ -7,7 +7,6 @@ export interface AppSettings {
   readonly aisleNames?: Readonly<Partial<Record<AisleId, string>>>
   readonly defaultServings: number
   readonly hidePantryStaples: boolean
-  readonly importProxyUrl: string | null
   readonly seedVersion: number
   readonly updatedAt: number
 }
@@ -20,7 +19,6 @@ export function defaultAppSettings(at: number): AppSettings {
     aisleOrder: DEFAULT_AISLE_ORDER,
     defaultServings: 2,
     hidePantryStaples: true,
-    importProxyUrl: null,
     seedVersion: 0,
     updatedAt: at,
   }

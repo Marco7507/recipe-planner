@@ -200,7 +200,6 @@ src/
       settings-repository.ts
       photo-store.ts
     system.ts                   # SystemClock, CryptoIdGenerator, WebCryptoRandomSource
-    proxy-document-fetcher.ts
     image-compression.ts        # canvas; called from ui/, not a port
     seed-database.ts
   composition/
@@ -222,9 +221,6 @@ src/
 seed-data/
   ingredients.json
   recipes.json
-worker/                         # import proxy, NOT deployed by the build
-  src/index.ts
-  wrangler.toml
 tests/
   architecture/
   repositories/                 # reusable adapter suites, cf. §11.3
@@ -395,7 +391,6 @@ export interface AppSettings {
   readonly aisleNames?: Readonly<Partial<Record<AisleId, string>>>
   readonly defaultServings: number // 2
   readonly hidePantryStaples: boolean // true
-  readonly importProxyUrl: string | null // null
   readonly seedVersion: number
   readonly updatedAt: number
 }
@@ -618,7 +613,7 @@ explicit keyword table — e.g. `lait|crème|beurre|yaourt|fromage` → `dairy`,
 ### 5.8 Recipe document parsing
 
 `domain/services/parse-recipe-document.ts` takes an **HTML string** and performs
-**no network access** — fetching is a port, cf. §7.
+**no network access** — the page is pasted, cf. §7.
 
 1. Find a `<script type="application/ld+json">` block containing a `Recipe`
    object, including nested in an `@graph` or an array.
@@ -702,10 +697,6 @@ export interface PhotoStore {
   delete(id: PhotoId): Promise<void>
 }
 
-export interface DocumentFetcher {
-  fetchHtml(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }>
-}
-
 export interface RandomSource {
   next(): number
 }
@@ -713,7 +704,7 @@ export interface RandomSource {
 
 `IngredientRepository`, `CookLogRepository` and `SettingsRepository` follow the
 same shape. All of them live in this **single file** — they are interfaces, they
-are read together, and splitting eleven of them across eleven files buys nothing.
+are read together, and splitting ten of them across ten files buys nothing.
 
 **No port exposes a transaction, a query builder, or anything resembling a Dexie
 or SQL concept.** Method names state intent.
@@ -747,7 +738,7 @@ export function createShoppingListService(deps: {
 | `shopping-list-service` | `observeActiveList` (aggregated read model), `addRecipe`, `removeRecipe`, `changeEntryServings`, `addFreeItem`, `removeFreeItem`, `toggleLineChecked`, `dismissQuantityBadge`, `completeShopping`, `restoreArchivedList`, `observeArchivedLists`, `observeRecentShoppingRecipes`          |
 | `recipe-service`        | `observeCatalog`, `save`, `delete`, `logCooking`, `rateCooking`, `generateMeals`, `commitGeneratedMeals`, `findCookableRecipes`                                                                                                                                                           |
 | `catalog-service`       | `observeIngredients`, `parseIngredientText`, `resolveOrCreateIngredients`, `saveIngredient`, `deleteIngredient`, `renameIngredient`, `mergeIngredient`, `discardIngredient`, `findIngredientUse`, `confirmIngredientAisle`, `saveAisle`, `deleteAisle`, `reorderAisles`, `updateSettings` |
-| `import-service`        | `importFromUrl`, `importFromHtml` — both returning a recipe draft, never writing                                                                                                                                                                                                          |
+| `import-service`        | `importFromHtml`, `readRecipesFromText` — both returning recipe drafts, never writing                                                                                                                                                                                                     |
 | `statistics-service`    | `observeStatistics(period)`                                                                                                                                                                                                                                                               |
 | `backup-service`        | `exportToJson`, `importFromJson`                                                                                                                                                                                                                                                          |
 
@@ -787,24 +778,15 @@ the production container and renders the app. Nothing else imports
 
 ---
 
-## 7. URL import — the two paths
+## 7. Importing a page
 
-CORS prevents a static PWA from fetching a third-party page. Both paths are
-implemented, the second guaranteeing the feature works with zero infrastructure.
+CORS prevents a static PWA from fetching a third-party page, and the app has no
+server to do it. So you paste the page's HTML into a textarea (`Coller une
+recette`), and `importFromHtml` runs it through the parser of §5.8. It works
+offline and needs no setup.
 
-**A. Proxy (nominal)** — `worker/` holds a Cloudflare Worker taking `?url=`,
-which validates the scheme is `https:`, rejects private and loopback addresses
-(SSRF), follows at most 3 redirects, caps the response at 2 MB, and returns the
-HTML with `Access-Control-Allow-Origin`. **The build writes the Worker and its
-`wrangler.toml` but does not deploy it** — deployment needs interactive auth.
-The Worker URL is set in Settings (`importProxyUrl`); while it is null, the
-"import from URL" action is disabled with an explanation.
-
-**B. Paste (always available)** — a textarea where you paste the page HTML, run
-through the exact same parser. Works offline, no dependency.
-
-`ProxyDocumentFetcher` implements `DocumentFetcher` for path A. Path B calls
-`importRecipeFromHtml` directly, bypassing the fetcher.
+Importing from an address went through an optional proxy whose URL was typed in
+Réglages. It was removed: nobody could tell from the app what to put there.
 
 ---
 
@@ -886,7 +868,7 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
   the list as it was left.
 - Cards: photo, name, duration, last cooked.
 - Sort: alphabetical / recently added / never cooked.
-- FAB → `Nouvelle recette` · `Importer depuis une URL` · `Coller une recette` ·
+- FAB → `Nouvelle recette` · `Coller une recette` ·
   `Importer plusieurs recettes` (plain text pasted or from a `.txt`/`.md` file,
   `# Name` per recipe, reviewed with a checkbox each before saving).
 - **Detail** (`/recipes/:id`): photo, reference servings, formatted ingredients,
@@ -963,7 +945,6 @@ mentions are not counted as bought.
   `popote-YYYY-MM-DD.json`) and
   `Importer` with a confirmation screen stating what will be overwritten.
   Non-negotiable while local-only: it is the only safety net.
-- **Proxy d'import**: `importProxyUrl` field, empty by default.
 
 ---
 
@@ -992,8 +973,8 @@ aisles and tags are English codes.
 `manifest.webmanifest` with `name` and `short_name` both `Popote` (the label
 under the home-screen icon), `display: 'standalone'`,
 `theme_color`, `background_color`, `start_url: '/'`, `lang: 'fr'`, 192 px and
-512 px icons plus a `maskable` variant. Workbox precaches the app shell;
-the import proxy is `NetworkOnly`. No business data passes through the service
+512 px icons plus a `maskable` variant. Workbox precaches the app shell.
+No business data passes through the service
 worker — everything lives in IndexedDB. A new service worker takes over as soon as
 it is installed (`skipWaiting`), and a `Nouvelle version disponible — Recharger`
 banner offers the reload — the page never reloads by itself. The app checks

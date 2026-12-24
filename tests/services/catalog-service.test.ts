@@ -389,7 +389,6 @@ describe('catalog-service', () => {
       expect(stream.values[0]).toMatchObject({
         defaultServings: 2,
         hidePantryStaples: true,
-        importProxyUrl: null,
         aisleOrder: DEFAULT_AISLE_ORDER,
       })
       stream.unsubscribe()
@@ -397,12 +396,11 @@ describe('catalog-service', () => {
 
     it('updates a single setting without touching the others', async () => {
       await harness.catalog.updateSettings({ defaultServings: 4 })
-      await harness.catalog.updateSettings({ importProxyUrl: 'https://proxy.test' })
+      await harness.catalog.updateSettings({ hidePantryStaples: false })
 
       expect(await harness.repositories.settings.get()).toMatchObject({
         defaultServings: 4,
-        importProxyUrl: 'https://proxy.test',
-        hidePantryStaples: true,
+        hidePantryStaples: false,
       })
     })
 

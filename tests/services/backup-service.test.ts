@@ -66,6 +66,18 @@ describe('backup-service', () => {
     expect(await (await restored.repositories.photos.get('photo-1'))?.text()).toBe('bytes')
   })
 
+  it('restores an export that still carries the removed import proxy', async () => {
+    await harness.catalog.updateSettings({ defaultServings: 4 })
+    const older = JSON.parse(await harness.backup.exportToJson())
+    older.settings.importProxyUrl = 'https://proxy.test'
+
+    await harness.backup.importFromJson(JSON.stringify(older))
+
+    const restored = await harness.repositories.settings.get()
+    expect(restored?.defaultServings).toBe(4)
+    expect(restored).not.toHaveProperty('importProxyUrl')
+  })
+
   it('restores custom aisle names, order and removed defaults together', async () => {
     await harness.catalog.saveAisle('Vrac')
     await harness.catalog.saveAisle('Produits frais', Aisle.Dairy)

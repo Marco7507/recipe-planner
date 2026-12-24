@@ -115,10 +115,6 @@ export interface PhotoStore {
   delete(id: PhotoId): Promise<void>
 }
 
-export interface DocumentFetcher {
-  fetchHtml(url: string): Promise<{ ok: true; html: string } | { ok: false; reason: string }>
-}
-
 /**
  * Everything the app owns, in one value. Tombstones are included on purpose: a
  * backup that forgets a deletion resurrects it on the next device.
