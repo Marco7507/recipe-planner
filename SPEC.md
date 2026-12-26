@@ -877,7 +877,8 @@ when `relaxedConstraints` is non-empty; and `Ajouter les N plats`.
 - Search, sort and filters live in the URL, so Back from a recipe returns to
   the list as it was left.
 - Cards: photo, name, duration, last cooked, and a + that becomes a tick once the
-  dish is on the list. The photo flies to the Liste tab, which counts the dishes
+  dish is on the list. The book scrolls far enough for the last card to
+  clear the floating + button. The photo flies to the Liste tab, which counts the dishes
   added since it was last opened. Opening a card grows its photo into the
   recipe's, and Back returns it to the card.
 - Sort: alphabetical / recently added / never cooked.

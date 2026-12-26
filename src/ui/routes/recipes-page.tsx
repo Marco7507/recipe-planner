@@ -167,7 +167,9 @@ export function RecipesPage() {
         <EmptyState icon={<Search size={26} />} title={fr.recipes.noResults} />
       ) : null}
 
-      <ul ref={cardsRef} className="space-y-2.5 py-3">
+      {/* The room below lets the last card scroll clear of the floating button,
+          which otherwise sits on that card's own « + » and takes its taps. */}
+      <ul ref={cardsRef} className="space-y-2.5 pt-3 pb-20">
         <AnimatePresence initial={false}>
           {visible.map((card) => (
             <motion.li

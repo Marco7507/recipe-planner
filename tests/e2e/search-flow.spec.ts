@@ -45,3 +45,29 @@ test('finds a recipe by search and filters, and adds it to the list', async ({ p
     page.getByTestId(TestId.ShoppingLine).filter({ hasText: 'lentilles' }).first(),
   ).toBeVisible()
 })
+
+/** Only a real layout shows this: the floating button used to sit on the last card's own « + ». */
+test('leaves the last recipe clear of the floating button', async ({ page }) => {
+  await page.goto('/recipes')
+
+  const lastAdd = page.getByTestId(TestId.RecipeCard).last().getByTestId(TestId.RecipeCardAdd)
+  const floating = page.getByTestId(TestId.RecipeMenuToggle)
+  await expect(lastAdd).toBeAttached()
+
+  // As far down as the book goes: there is no scrolling the card any higher.
+  // Asked again each time, because the cards settle after they appear.
+  await expect(async () => {
+    await lastAdd.evaluate((button) => {
+      for (let box = button.parentElement; box; box = box.parentElement) {
+        box.scrollTop = box.scrollHeight
+      }
+    })
+
+    const add = (await lastAdd.boundingBox())!
+    const fab = (await floating.boundingBox())!
+    expect(add.y + add.height).toBeLessThanOrEqual(fab.y)
+  }).toPass({ timeout: 5_000 })
+
+  await lastAdd.click()
+  await expect(page.getByTestId(TestId.TabListBadge)).toHaveText('1')
+})
