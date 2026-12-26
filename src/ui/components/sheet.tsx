@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react'
+import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { fr } from '../i18n/fr'
@@ -17,6 +17,10 @@ import { TestId } from '../test-ids'
  * out, and one Escape closed both.
  */
 const openSheets: symbol[] = []
+
+/** Let go past this share of its height, or faster than this, a sheet closes. */
+const CLOSING_SHARE = 0.3
+const CLOSING_SPEED_PX_S = 600
 
 const isInnermost = (id: symbol) => openSheets.at(-1) === id
 
@@ -49,6 +53,8 @@ export function Sheet(props: {
   footer?: ReactNode
 }) {
   const { open } = props
+  const dragControls = useDragControls()
+  const panelRef = useRef<HTMLDivElement>(null)
 
   // The latest onClose, without re-running the effect below on every render
   // (callers pass an inline arrow): re-running it would push a history entry
@@ -109,6 +115,27 @@ export function Sheet(props: {
     }
   }, [open])
 
+  // Only the top of the sheet pulls it: the rest scrolls, and a finger coming
+  // back up a long list must not close it.
+  const startDrag = (event: PointerEvent) => {
+    if (event.target instanceof Element && event.target.closest('button')) {
+      return
+    }
+
+    dragControls.start(event)
+  }
+
+  const endDrag = (_: unknown, { offset, velocity }: PanInfo) => {
+    const height = panelRef.current?.offsetHeight ?? Infinity
+    const thrown = velocity.y > CLOSING_SPEED_PX_S
+    // Pulled down, then pushed back up: a change of mind, however far it went.
+    const pushedBack = velocity.y < -CLOSING_SPEED_PX_S
+
+    if (thrown || (offset.y > height * CLOSING_SHARE && !pushedBack)) {
+      onCloseRef.current()
+    }
+  }
+
   // On the body: a tab is a box of its own that slides, and a sheet opened from
   // one has to cover the tab bar and stay put.
   return createPortal(
@@ -132,6 +159,7 @@ export function Sheet(props: {
           />
 
           <motion.div
+            ref={panelRef}
             role="dialog"
             aria-modal
             className="relative flex max-h-[88dvh] flex-col rounded-t-3xl border-t border-line bg-surface-overlay shadow-float"
@@ -140,8 +168,24 @@ export function Sheet(props: {
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 1 }}
+            dragMomentum={false}
+            dragTransition={{ bounceStiffness: 420, bounceDamping: 38 }}
+            onDragEnd={endDrag}
           >
-            <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+            <div
+              data-testid={TestId.SheetHandle}
+              onPointerDown={startDrag}
+              className="relative flex touch-none items-center justify-between gap-3 px-5 pt-5 pb-3 select-none"
+            >
+              <span
+                aria-hidden
+                className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong"
+              />
               <h2 className="text-lg font-semibold">{props.title}</h2>
               <IconButton
                 data-testid={TestId.SheetClose}

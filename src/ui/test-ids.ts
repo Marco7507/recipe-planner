@@ -15,6 +15,7 @@ export enum TestId {
   TabSettings = 'tab-settings',
   ScreenTitle = 'screen-title',
   SheetClose = 'sheet-close',
+  SheetHandle = 'sheet-handle',
   StepperIncrease = 'stepper-increase',
   StepperValue = 'stepper-value',
 

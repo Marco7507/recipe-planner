@@ -10,19 +10,20 @@ test('generates five dishes, keeps the two locked ones through a reroll', async 
   const cards = page.getByTestId(TestId.GeneratedDish)
   await expect(cards).toHaveCount(5)
 
-  await cards.nth(0).getByTestId(TestId.GeneratedDishLock).click()
+  // Not the first ones: a locked card also keeps its place.
   await cards.nth(1).getByTestId(TestId.GeneratedDishLock).click()
+  await cards.nth(3).getByTestId(TestId.GeneratedDishLock).click()
 
   const locked = [
-    (await cards.nth(0).textContent()) ?? '',
     (await cards.nth(1).textContent()) ?? '',
+    (await cards.nth(3).textContent()) ?? '',
   ]
 
   await page.getByTestId(TestId.GenerationRerollAll).click()
   await expect(cards).toHaveCount(5)
 
-  expect(await cards.nth(0).textContent()).toBe(locked[0])
-  expect(await cards.nth(1).textContent()).toBe(locked[1])
+  expect(await cards.nth(1).textContent()).toBe(locked[0])
+  expect(await cards.nth(3).textContent()).toBe(locked[1])
 
   await page.getByTestId(TestId.GenerationCommit).click()
 

@@ -179,6 +179,7 @@ Mechanisms that span several files:
   innermost answers Escape and the page scroll unlocks when the last closes.
   A command that leaves the page from inside a sheet closes it first with
   `closeSheetBeforeLeaving`, or the late history "back" undoes the navigation.
+  Only the top of a sheet drags it down: its content scrolls.
 - **Failures are never silent.** A rejected command anywhere shows an error
   toast (`ToastProvider` listens for `unhandledrejection`); screens that can
   explain a failure catch it themselves.
